@@ -49,6 +49,11 @@ class HandsPath(BaseModel):
     path: str = Field(min_length=1, max_length=500)
 
 
+class AgentTask(BaseModel):
+    folder: str = Field(min_length=1, max_length=100, description="Carpeta autorizada (no privada)")
+    task: str = Field(min_length=1, max_length=4_000, description="Qué quieres que haga")
+
+
 class ConfirmationRequest(BaseModel):
     action: str = Field(min_length=1, max_length=300, description="Qué se va a hacer")
     timeout: float | None = Field(None, ge=1, le=600, description="Segundos de espera")

@@ -13,6 +13,7 @@ import sys
 from ai.service import AIService
 from ai.stt import STTService
 from ai.tts import TTSService
+from core.agent import FolderAgent
 from core.audio_store import AudioStore
 from core.config import resolve_path
 from core.confirmations import ConfirmationRegistry
@@ -93,6 +94,11 @@ class MekaEngine(MediaMixin, AgendaMixin):
                 resolve_path(config.get("paths", {}).get("hands_dir", "data/hands")),
                 self.memory.db_path,
             ),
+        )
+
+        # Agente de carpetas (Claude Agent SDK): solo lectura y solo con las manos de MEKA
+        self.agent = FolderAgent(
+            config, self.hands, persona=self.persona, bus=self.bus, runs=self.runs
         )
 
         server = config.get("server", {})

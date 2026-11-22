@@ -1,6 +1,7 @@
 """Rutas de MEKA Core agrupadas por dominio. Una ruta nueva va al módulo de su dominio."""
 
 from server.routes import (
+    agent,
     confirmations,
     contract,
     conversation,
@@ -25,6 +26,7 @@ ROUTERS = [
     events.router,
     confirmations.router,
     hands.router,
+    agent.router,
     system.router,
     focus.router,
     tasks.router,

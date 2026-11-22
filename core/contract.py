@@ -31,9 +31,10 @@ Historial:
 - 1.11 Avisos también al móvil: `private` y `remote` en `reminder.due`; `remote` y
        `shareable` en `nudge` (T-058).
 - 1.12 Carátulas: `album` y `artwork` en `system.media`; `GET /v1/system/media/artwork` (T-060).
+- 1.13 Agente de carpetas (Claude Agent SDK): `GET /v1/agent` y `POST /v1/agent/tasks`. Aditivo.
 """
 
-CONTRACT_VERSION = "1.12"
+CONTRACT_VERSION = "1.13"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",

@@ -256,6 +256,29 @@ curl -s http://127.0.0.1:8765/v1/chat -H "Content-Type: application/json" \
   -d '{"session": "prueba", "user": "local", "text": "¡Hola!", "audio": false}'
 ```
 
+<details id="agente-de-carpetas">
+<summary><b>Agente de carpetas (Claude Agent SDK)</b></summary>
+
+Para tareas de varios pasos sobre una carpeta autorizada, como *«revisa mis Descargas y dime qué facturas hay de este mes»*: el agente planifica solo, lista, abre, compara y resume. Funciona con el [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) y está **apagado por defecto**.
+
+```bash
+pip install -r requirements-cloud.txt      # Incluye claude-agent-sdk (trae su propio binario, ~365 MB)
+# .env: ANTHROPIC_API_KEY=...   (el SDK no admite la sesión de claude.ai)
+# config.yml: agent.enabled: true  y al menos una carpeta en hands.folders
+curl -s http://127.0.0.1:8765/v1/agent/tasks -H "Content-Type: application/json" \
+  -d '{"folder": "descargas", "task": "¿Qué facturas hay de noviembre?"}'
+```
+
+| Límite | Cómo |
+|---|---|
+| Solo las manos de MEKA | Sin herramientas propias del SDK (`tools=[]`): ni terminal, ni escritura, ni web. Solo `listar`, `leer` y `buscar`, con las reglas de `hands` (nada fuera de la carpeta; `.env`, llaves y `.git` nunca) |
+| Lo demás, denegado | `permission_mode: dontAsk` y un hook `PreToolUse` que rechaza cualquier otra herramienta |
+| Nada de tu equipo | No carga settings, `CLAUDE.md`, skills ni servidores MCP de tu Claude Code (`setting_sources=[]`, `strict_mcp_config`) |
+| Privacidad | Es un cerebro en la nube: nunca entra en carpetas `private`, se apaga con `ai.local_only` y rechaza tareas con datos sensibles |
+| Coste | `agent.max_budget_usd` por tarea (0,50 US$ por defecto), `max_turns` y `timeout_seconds`; una tarea a la vez. Cada ejecución queda en el registro de ejecuciones (sin la tarea ni el resultado) |
+
+La mascota lo sigue con `agent.working` (también en cada paso), `agent.done` y `agent.error`. La escritura llegará como herramienta de MEKA que pide permiso y deja punto de restauración, cuando se resuelva el aislamiento (T-042).
+
 </details>
 
 ## ⚙️ Configuración
@@ -296,6 +319,7 @@ Los secretos van en `.env` y todo lo demás en [`config.yml`](config.yml).
 | `system.media` | `true` | Lo que suena en cualquier reproductor de Windows, **con su carátula** (`GET /v1/system/media/artwork`, solo se lee al cambiar de canción y nunca sale del equipo). |
 | Telegram en la isla | — | La isla muestra las notificaciones de **Telegram Desktop** si en Telegram activas *Ajustes → Notificaciones y sonidos → Usar notificaciones de Windows*. Con sus ventanas propias, Windows no las ve. |
 | `focus.default_minutes` / `allow_apps` / `battery_alert` | `25` / `[]` / `15` | **Modo concentración**: retiene notificaciones, música y avisos de agentes; los permisos, los errores, las apps de `allow_apps` y la batería crítica pasan igual. Al terminar, resumen de lo que esperó. |
+| `agent.enabled` / `model` / `max_budget_usd` | `false` / `claude-opus-5-5` / `0.50` | [Agente de carpetas](#agente-de-carpetas): tareas de varios pasos de solo lectura con el Claude Agent SDK. Requiere `ANTHROPIC_API_KEY`. |
 | `hands.folders` | `{}` | Carpetas que MEKA puede **leer** (nombre: ruta, o `{path, private}`). Fuera de ellas nada; `.env`, llaves, `.git` y similares nunca, aunque estén dentro. La escritura (`writable: true`, con permiso y deshacer) existe pero está **pospuesta** hasta aislar el sistema: no la actives todavía. |
 | `ai.history_size` | `20` | Mensajes recientes que recuerda por chat. |
 | `ai.providers.ollama.model` | `gemma3:12b` | Modelo de Ollama. Debe ser **multimodal** para ver fotos. |

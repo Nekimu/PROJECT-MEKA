@@ -4,6 +4,12 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Agente de carpetas (Claude Agent SDK)
+- **`core/agent/`, `GET /v1/agent` y `POST /v1/agent/tasks`**: tareas de varios pasos sobre una carpeta autorizada (*«¿qué facturas hay de noviembre en Descargas?»*) con el [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview). Apagado por defecto (`agent.enabled`).
+- **Solo puede usar las manos de MEKA**: sin herramientas propias del SDK (ni terminal, ni escritura, ni web), solo `listar`, `leer` y `buscar` con las reglas de `hands`. `dontAsk` + hook `PreToolUse` niegan todo lo demás; no carga la configuración de Claude Code del equipo.
+- Privacidad y coste: nunca entra en carpetas `private`, se apaga con `ai.local_only`, rechaza tareas con datos sensibles, presupuesto y pasos máximos por tarea, una tarea a la vez y registro de cada ejecución (sin contenido). La mascota lo sigue con `agent.*`. Contrato 1.13.
+- `claude-agent-sdk` en `requirements-cloud.txt`; requiere `ANTHROPIC_API_KEY`.
+
 ### Filosofía: compañera de productividad
 - El Tamagotchi pasa a ser solo **inspiración para interactuar y conversar** con el asistente. Sin mecánicas de cuidado (alimentar, energía, saciedad, ánimo, afecto, desbloqueos): MEKA ayuda, no distrae. `docs/VISION.md` actualizado.
 - **Modo concentración** (`core/focus.py`, `/v1/focus`): durante un bloque de trabajo el núcleo retiene notificaciones, música y avisos de agentes, deja pasar permisos, errores, apps importantes y la batería crítica, y al terminar envía un resumen de lo que esperó (`focus.started` / `focus.ended`, contrato 1.9).

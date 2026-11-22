@@ -135,6 +135,16 @@ proactive:                   # Hanna proactiva: revisa pendientes y notificacion
   desk_clients: ["pet"]      # Clientes que cuentan como "la isla está abierta"
   welcome_minutes: 20        # Al volver tras este tiempo fuera: «Mientras no estabas…» (0 = nunca)
 
+agent:                       # Agente de carpetas (Claude Agent SDK): tareas de varios pasos
+  enabled: false             # Requiere requirements-cloud.txt y ANTHROPIC_API_KEY en .env
+  model: "claude-opus-5-5"
+  effort: "medium"           # low | medium | high | xhigh | max (más = piensa más y cuesta más)
+  max_turns: 20              # Pasos máximos por tarea
+  max_budget_usd: 0.50       # Gasto máximo estimado por tarea; al llegar, se detiene
+  timeout_seconds: 300
+  # Solo lectura: usa listar/leer/buscar de las manos (nunca terminal, escritura ni web) y
+  # nunca entra en carpetas private. Se apaga con ai.local_only.
+
 hands:                       # Las "manos" de MEKA (fase 3): leer carpetas que tú autorizas
   enabled: true
   folders: {}                # Fuera de estas carpetas, nada. Ejemplos:
