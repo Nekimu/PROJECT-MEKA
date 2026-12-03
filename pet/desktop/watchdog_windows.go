@@ -5,12 +5,14 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime/debug"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -30,15 +32,36 @@ const (
 	hardShutdownTimeout           = 4 * time.Second
 	uiReadinessFirstTimeout       = 10 * time.Second
 	uiReadinessRecoveryWaitWindow = 8 * time.Second
+	th32csSnapProcess             = 0x00000002
+	processSynchronize            = 0x00100000
+	waitObject0                   = 0x00000000
+	waitTimeout                   = 0x00000102
 )
 
 var (
 	procCreateJobObjectW         = kernel32.NewProc("CreateJobObjectW")
 	procSetInformationJobObject  = kernel32.NewProc("SetInformationJobObject")
 	procAssignProcessToJobObject = kernel32.NewProc("AssignProcessToJobObject")
+	procCreateToolhelp32Snapshot = kernel32.NewProc("CreateToolhelp32Snapshot")
+	procProcess32FirstW          = kernel32.NewProc("Process32FirstW")
+	procProcess32NextW           = kernel32.NewProc("Process32NextW")
+	procWaitForSingleObject      = kernel32.NewProc("WaitForSingleObject")
 
 	desktopLogMu sync.Mutex
 )
+
+type processEntry32W struct {
+	dwSize              uint32
+	cntUsage            uint32
+	th32ProcessID       uint32
+	th32DefaultHeapID   uintptr
+	th32ModuleID        uint32
+	cntThreads          uint32
+	th32ParentProcessID uint32
+	pcPriClassBase      int32
+	dwFlags             uint32
+	szExeFile           [260]uint16
+}
 
 type jobObjectBasicLimitInformation struct {
 	PerProcessUserTimeLimit int64
@@ -210,6 +233,101 @@ func killProcessTreeByPID(pid int) {
 	_ = cmd.Run()
 }
 
+func snapshotProcesses() []processEntry32W {
+	if !procAvailable(procCreateToolhelp32Snapshot) || !procAvailable(procProcess32FirstW) || !procAvailable(procProcess32NextW) {
+		return nil
+	}
+	snap, _, _ := procCreateToolhelp32Snapshot.Call(th32csSnapProcess, 0)
+	if snap == 0 || snap == ^uintptr(0) {
+		return nil
+	}
+	defer func() {
+		if procAvailable(procCloseHandle) {
+			_, _, _ = procCloseHandle.Call(snap)
+		}
+	}()
+
+	var out []processEntry32W
+	var entry processEntry32W
+	entry.dwSize = uint32(unsafe.Sizeof(entry))
+	ok, _, _ := procProcess32FirstW.Call(snap, uintptr(unsafe.Pointer(&entry)))
+	for ok != 0 {
+		out = append(out, entry)
+		entry = processEntry32W{dwSize: uint32(unsafe.Sizeof(entry))}
+		ok, _, _ = procProcess32NextW.Call(snap, uintptr(unsafe.Pointer(&entry)))
+	}
+	return out
+}
+
+func assignChildProcessesToJob(job *processJob, parentPID uint32) int {
+	if job == nil || parentPID == 0 {
+		return 0
+	}
+	entries := snapshotProcesses()
+	assigned := 0
+	for _, entry := range entries {
+		if entry.th32ParentProcessID == parentPID && entry.th32ProcessID != parentPID {
+			if err := job.assignPID(int(entry.th32ProcessID)); err == nil {
+				assigned++
+			}
+		}
+	}
+	return assigned
+}
+
+func isLiveProcessPID(pid uint32) bool {
+	if pid == 0 || !procAvailable(procOpenProcess) || !procAvailable(procWaitForSingleObject) {
+		return false
+	}
+	hProc, _, _ := procOpenProcess.Call(processSynchronize, 0, uintptr(pid))
+	if hProc == 0 {
+		return false
+	}
+	defer func() {
+		if procAvailable(procCloseHandle) {
+			_, _, _ = procCloseHandle.Call(hProc)
+		}
+	}()
+	res, _, _ := procWaitForSingleObject.Call(hProc, 0)
+	return res == waitTimeout
+}
+
+func cleanupStaleMekaProcesses(selfPID uint32) int {
+	entries := snapshotProcesses()
+	if len(entries) == 0 {
+		return 0
+	}
+	staleMekaPIDs := make(map[uint32]bool)
+	for _, entry := range entries {
+		if entry.th32ProcessID == 0 || entry.th32ProcessID == selfPID {
+			continue
+		}
+		exeName := strings.ToLower(syscall.UTF16ToString(entry.szExeFile[:]))
+		if exeName == "meka.exe" || exeName == "meka-desktop.exe" {
+			staleMekaPIDs[entry.th32ProcessID] = true
+		}
+	}
+	if len(staleMekaPIDs) == 0 {
+		return 0
+	}
+	killed := 0
+	// Matar primero los hijos (msedgewebview2.exe / python.exe) para liberar mutex/pipes heredados aunque el padre esté zombi
+	for _, entry := range entries {
+		if entry.th32ProcessID == 0 || entry.th32ProcessID == selfPID {
+			continue
+		}
+		if staleMekaPIDs[entry.th32ParentProcessID] {
+			killProcessTreeByPID(int(entry.th32ProcessID))
+			killed++
+		}
+	}
+	for pid := range staleMekaPIDs {
+		killProcessTreeByPID(int(pid))
+		killed++
+	}
+	return killed
+}
+
 type coreRestartTracker struct {
 	mu       sync.Mutex
 	attempts []time.Time
@@ -254,15 +372,30 @@ func (c *coreRestartTracker) reset() {
 	c.backoff = 0
 }
 
+var (
+	coreHealthHTTPClient = &http.Client{
+		Timeout: 600 * time.Millisecond,
+		Transport: &http.Transport{
+			DisableKeepAlives: true,
+		},
+	}
+	localWebCheckHTTPClient = &http.Client{
+		Timeout: 500 * time.Millisecond,
+		Transport: &http.Transport{
+			DisableKeepAlives: true,
+		},
+	}
+)
+
 func isCoreHealthy(hostPort string) bool {
 	if hostPort == "" {
 		return false
 	}
-	client := &http.Client{Timeout: 600 * time.Millisecond}
-	resp, err := client.Get("http://" + hostPort + "/v1/health")
+	resp, err := coreHealthHTTPClient.Get("http://" + hostPort + "/v1/health")
 	if err != nil {
 		return false
 	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	_ = resp.Body.Close()
 	return resp.StatusCode == http.StatusOK
 }
@@ -271,12 +404,12 @@ func verifyLocalWebServer(addr string) error {
 	if addr == "" {
 		return fmt.Errorf("dirección HTTP local vacía")
 	}
-	client := &http.Client{Timeout: 500 * time.Millisecond}
 	url := "http://" + addr + "/healthz"
 	var lastErr error
 	for attempt := 0; attempt < 5; attempt++ {
-		resp, err := client.Get(url)
+		resp, err := localWebCheckHTTPClient.Get(url)
 		if err == nil {
+			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 			_ = resp.Body.Close()
 			if resp.StatusCode == http.StatusOK {
 				return nil
@@ -315,6 +448,7 @@ func startUIReadinessWatchdog(ctx context.Context, w webview2.WebView, targetURL
 			onRecover()
 		}
 		w.Dispatch(func() {
+			defer recoverAndLog("dispatch-ui-recover")
 			if ctx.Err() == nil {
 				w.Navigate(targetURL)
 			}
@@ -352,7 +486,10 @@ type shutdownCoordinator struct {
 	lastReason  string
 }
 
-func newShutdownCoordinator(cfg shutdownCoordinator) *shutdownCoordinator {
+func newShutdownCoordinator(cfg *shutdownCoordinator) *shutdownCoordinator {
+	if cfg == nil {
+		cfg = &shutdownCoordinator{}
+	}
 	if cfg.hardTimeout <= 0 {
 		cfg.hardTimeout = hardShutdownTimeout
 	}
@@ -360,7 +497,7 @@ func newShutdownCoordinator(cfg shutdownCoordinator) *shutdownCoordinator {
 		cfg.exitProcess = os.Exit
 	}
 	cfg.onDone = make(chan struct{})
-	return &cfg
+	return cfg
 }
 
 func (s *shutdownCoordinator) trigger(reason string) {
@@ -376,6 +513,7 @@ func (s *shutdownCoordinator) trigger(reason string) {
 
 		// Watchdog duro: garantiza que el proceso jamás quede colgado en WebView2/COM/Core
 		hardTimer := time.AfterFunc(s.hardTimeout, func() {
+			defer recoverAndLog("shutdown-hard-timer")
 			logDesktopEvent("WARN", "shutdown", fmt.Sprintf("Watchdog de cierre (%s) agotado; forzando salida limpia", s.hardTimeout))
 			if s.stopTray != nil {
 				func() { defer recoverAndLog("shutdown-tray-hard"); s.stopTray() }()
@@ -421,14 +559,14 @@ func (s *shutdownCoordinator) trigger(reason string) {
 				logDesktopEvent("WARN", "shutdown", "Timeout deteniendo Core; cerrando Job Object")
 			}
 		}
+		if s.terminateUI != nil {
+			func() { defer recoverAndLog("shutdown-ui"); s.terminateUI() }()
+		}
 		if s.closeJob != nil {
 			func() { defer recoverAndLog("shutdown-job"); s.closeJob() }()
 		}
 		if s.closeMutex != nil {
 			func() { defer recoverAndLog("shutdown-mutex"); s.closeMutex() }()
-		}
-		if s.terminateUI != nil {
-			func() { defer recoverAndLog("shutdown-ui"); s.terminateUI() }()
 		}
 
 		// Si terminateUI vuelve rápido, el main terminará normal; si se bloquea el loop WebView2, hardTimer actúa.

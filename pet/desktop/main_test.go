@@ -170,16 +170,17 @@ func TestResolveProjectRootAndLocalCoreURL(t *testing.T) {
 }
 
 func TestInstallerExecutableNameDetection(t *testing.T) {
-	if !isInstallerExecutableName(`C:\Temp\MEKA-Setup.exe`) {
+	tmp := t.TempDir()
+	if !isInstallerExecutableName(filepath.Join(tmp, "MEKA-Setup.exe")) {
 		t.Fatal("MEKA-Setup.exe debe detectarse como instalador")
 	}
-	if !isInstallerExecutableName(`C:\Temp\meka-instalador.exe`) {
+	if !isInstallerExecutableName(filepath.Join(tmp, "meka-instalador.exe")) {
 		t.Fatal("meka-instalador.exe debe detectarse como instalador")
 	}
-	if isInstallerExecutableName(`C:\Desktop\MEKA.exe`) {
+	if isInstallerExecutableName(filepath.Join(tmp, "MEKA.exe")) {
 		t.Fatal("MEKA.exe no debe tratarse como instalador")
 	}
-	if isInstallerExecutableName(`C:\Desktop\meka-desktop.exe`) {
+	if isInstallerExecutableName(filepath.Join(tmp, "meka-desktop.exe")) {
 		t.Fatal("meka-desktop.exe no debe tratarse como instalador")
 	}
 }
@@ -214,7 +215,10 @@ func TestResolveInstallPathsAndAppIcon(t *testing.T) {
 		t.Fatalf("readRootMarker = %q, want %q", got, root)
 	}
 
-	paths := resolveInstallPaths(`C:\LocalApp`, `C:\Roaming`, `C:\Users\Test`)
+	localApp := filepath.Join(tmp, "LocalApp")
+	roaming := filepath.Join(tmp, "Roaming")
+	profile := filepath.Join(tmp, "Profile")
+	paths := resolveInstallPaths(localApp, roaming, profile)
 	if !strings.HasSuffix(paths.InstalledExe, filepath.Join("Programs", "MEKA", "MEKA.exe")) {
 		t.Fatalf("InstalledExe inesperado: %s", paths.InstalledExe)
 	}
@@ -223,5 +227,53 @@ func TestResolveInstallPathsAndAppIcon(t *testing.T) {
 	}
 	if !strings.HasSuffix(paths.StartMenuLnk, filepath.Join("Start Menu", "Programs", "MEKA.lnk")) {
 		t.Fatalf("StartMenuLnk inesperado: %s", paths.StartMenuLnk)
+	}
+}
+
+func TestRedactUserPathAndFormatWebDirForDisplay(t *testing.T) {
+	tmp := t.TempDir()
+	profile := filepath.Join(tmp, "ProfileUser")
+	localApp := filepath.Join(profile, "AppData", "Local")
+	roaming := filepath.Join(profile, "AppData", "Roaming")
+
+	t.Setenv("USERPROFILE", profile)
+	t.Setenv("LOCALAPPDATA", localApp)
+	t.Setenv("APPDATA", roaming)
+
+	installedExe := filepath.Join(localApp, "Programs", "MEKA", "MEKA.exe")
+	if got := redactUserPath(installedExe); got != filepath.Join("%LOCALAPPDATA%", "Programs", "MEKA", "MEKA.exe") {
+		t.Fatalf("redactUserPath(localApp) = %q", got)
+	}
+
+	startLnk := filepath.Join(roaming, "Microsoft", "Windows", "Start Menu", "Programs", "MEKA.lnk")
+	if got := redactUserPath(startLnk); got != filepath.Join("%APPDATA%", "Microsoft", "Windows", "Start Menu", "Programs", "MEKA.lnk") {
+		t.Fatalf("redactUserPath(appData) = %q", got)
+	}
+
+	desktopExe := filepath.Join(profile, "Desktop", "MEKA.exe")
+	if got := redactUserPath(desktopExe); got != filepath.Join("%USERPROFILE%", "Desktop", "MEKA.exe") {
+		t.Fatalf("redactUserPath(profile) = %q", got)
+	}
+
+	// Un prefijo parcial distinto (ProfileUser2) no debe redactarse erróneamente.
+	sibling := filepath.Join(tmp, "ProfileUser2", "Desktop", "MEKA.exe")
+	if got := redactUserPath(sibling); got != sibling {
+		t.Fatalf("redactUserPath no debe coincidir con prefijo parcial: got %q, want %q", got, sibling)
+	}
+
+	// En mensajes de error con mayúsculas/minúsculas mixtas también debe redactarse.
+	errText := "open " + strings.ToLower(desktopExe) + ": access denied"
+	wantErr := "open " + strings.ToLower(filepath.Join("%USERPROFILE%", "Desktop", "MEKA.exe")) + ": access denied"
+	gotErr := sanitizeTextPaths(errText)
+	if !strings.EqualFold(gotErr, wantErr) || strings.Contains(strings.ToLower(gotErr), "profileuser") {
+		t.Fatalf("sanitizeTextPaths(%q) = %q, want %q", errText, gotErr, wantErr)
+	}
+
+	webDir, err := resolveWebDir("")
+	if err != nil {
+		t.Fatalf("resolveWebDir falló: %v", err)
+	}
+	if got := formatWebDirForDisplay(webDir); got != "pet/web" {
+		t.Fatalf("formatWebDirForDisplay(%q) = %q, want %q", webDir, got, "pet/web")
 	}
 }

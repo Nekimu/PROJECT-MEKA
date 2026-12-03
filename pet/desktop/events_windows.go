@@ -47,6 +47,11 @@ var (
 	procGetForegroundWindow           = user32.NewProc("GetForegroundWindow")
 	procGetWindowThreadProcessId      = user32.NewProc("GetWindowThreadProcessId")
 	procGetWindowTextW                = user32.NewProc("GetWindowTextW")
+	procGetClassNameW                 = user32.NewProc("GetClassNameW")
+	procIsIconic                      = user32.NewProc("IsIconic")
+	procMonitorFromWindow             = user32.NewProc("MonitorFromWindow")
+	procGetMonitorInfoW               = user32.NewProc("GetMonitorInfoW")
+	procKeybdEvent                    = user32.NewProc("keybd_event")
 
 	procGetTickCount               = kernel32.NewProc("GetTickCount")
 	procGetSystemPowerStatus       = kernel32.NewProc("GetSystemPowerStatus")
@@ -100,6 +105,10 @@ const (
 	qunsRunningD3DFullScreen = 3
 	qunsPresentationMode     = 4
 
+	wsMaximize              = 0x01000000
+	wsCaption               = 0x00C00000
+	monitorDefaultToNearest = 2
+
 	coinitMultithreaded = 0x0
 	clsctxAll           = 0x17
 	eRender             = 0
@@ -112,12 +121,19 @@ const (
 	idlePollInterval           = 1 * time.Second
 	idleHeartbeatInterval      = 15 * time.Second
 	powerPollInterval          = 5 * time.Second
-	contextPollInterval        = 1500 * time.Millisecond
+	contextPollInterval        = 750 * time.Millisecond
 	networkPollInterval        = 3 * time.Second
-	volumePollInterval         = 750 * time.Millisecond
+	volumePollInterval         = 1200 * time.Millisecond
 	screenshotCooldown         = 1200 * time.Millisecond
 	deviceDebounceDelay        = 350 * time.Millisecond
 )
+
+type monitorInfo struct {
+	cbSize    uint32
+	rcMonitor winRect
+	rcWork    winRect
+	dwFlags   uint32
+}
 
 type nativeEventEnvelope struct {
 	Type string `json:"type"`
@@ -316,6 +332,7 @@ func (e *nativeEventEmitter) emit(eventType string, data any) {
 		return
 	}
 	e.disp.Dispatch(func() {
+		defer recoverAndLog("emit-dispatch")
 		if e.ctx.Err() != nil {
 			return
 		}
@@ -325,15 +342,19 @@ func (e *nativeEventEmitter) emit(eventType string, data any) {
 
 // startWindowsEventMonitor lanza en segundo plano los monitores nativos de los 8 eventos
 // de Windows (`win.idle`, `win.power`, `win.session`, `win.device`, `win.screenshot`,
-// `win.context`, `win.network`, `win.volume`) cancelables limpiamente mediante `ctx`.
-func startWindowsEventMonitor(ctx context.Context, w webview2.WebView, hwnd uintptr) {
+// `win.context`, `win.network`, `win.volume`) y el detector de pantalla completa.
+func startWindowsEventMonitor(ctx context.Context, w webview2.WebView, hwnd uintptr, onFullscreen func(bool)) {
 	if ctx == nil || w == nil {
 		return
 	}
-	_ = runWindowsEventMonitors(ctx, w, hwnd)
+	_ = runWindowsEventMonitorsWithFullscreen(ctx, w, hwnd, onFullscreen)
 }
 
 func runWindowsEventMonitors(ctx context.Context, disp nativeDispatcher, ownerHwnd uintptr) *sync.WaitGroup {
+	return runWindowsEventMonitorsWithFullscreen(ctx, disp, ownerHwnd, nil)
+}
+
+func runWindowsEventMonitorsWithFullscreen(ctx context.Context, disp nativeDispatcher, ownerHwnd uintptr, onFullscreen func(bool)) *sync.WaitGroup {
 	var wg sync.WaitGroup
 	if ctx == nil || isNilDispatcher(disp) {
 		return &wg
@@ -361,7 +382,7 @@ func runWindowsEventMonitors(ctx context.Context, disp nativeDispatcher, ownerHw
 		runMessageSinkMonitor(ctx, emitter.emit, powerWakeCh)
 	})
 	launch(func() {
-		runContextMonitor(ctx, emitter.emit, ownerHwnd)
+		runContextMonitor(ctx, emitter.emit, ownerHwnd, onFullscreen)
 	})
 	launch(func() {
 		runNetworkMonitor(ctx, emitter.emit)
@@ -454,7 +475,9 @@ func runIdleMonitor(ctx context.Context, emit func(string, any)) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			check()
+			if islandVisible.Load() {
+				check()
+			}
 		}
 	}
 }
@@ -528,7 +551,9 @@ func runPowerMonitor(ctx context.Context, emit func(string, any), wakeCh <-chan 
 		case <-wakeCh:
 			check()
 		case <-ticker.C:
-			check()
+			if islandVisible.Load() {
+				check()
+			}
 		}
 	}
 }
@@ -682,6 +707,9 @@ func (s *messageSinkState) handleDeviceChange(wParam uintptr) {
 	if wParam != dbtDeviceArrival && wParam != dbtDeviceRemoveComplete {
 		return
 	}
+	if !islandVisible.Load() {
+		return
+	}
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
@@ -692,8 +720,9 @@ func (s *messageSinkState) handleDeviceChange(wParam uintptr) {
 		s.deviceTimer.Stop()
 	}
 	s.deviceTimer = time.AfterFunc(deviceDebounceDelay, func() {
+		defer recoverAndLog("device-debounce")
 		s.mu.Lock()
-		if s.closed || s.ctx.Err() != nil {
+		if s.closed || s.ctx.Err() != nil || !islandVisible.Load() {
 			s.mu.Unlock()
 			return
 		}
@@ -711,7 +740,7 @@ func (s *messageSinkState) handleDeviceChange(wParam uintptr) {
 }
 
 func (s *messageSinkState) handleClipboardUpdate() {
-	if !hasClipboardImage() {
+	if !islandVisible.Load() || !hasClipboardImage() {
 		return
 	}
 
@@ -735,8 +764,9 @@ func (s *messageSinkState) handleClipboardUpdate() {
 		s.screenshotTimer.Stop()
 	}
 	s.screenshotTimer = time.AfterFunc(settleDelay, func() {
+		defer recoverAndLog("screenshot-debounce")
 		s.mu.Lock()
-		if s.closed || s.ctx.Err() != nil {
+		if s.closed || s.ctx.Err() != nil || !islandVisible.Load() {
 			s.screenshotTimer = nil
 			s.mu.Unlock()
 			return
@@ -757,6 +787,7 @@ func (s *messageSinkState) handleClipboardUpdate() {
 func getMessageWindowProc() uintptr {
 	msgWindowCallbackMu.Do(func() {
 		msgWindowCallback = syscall.NewCallback(func(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
+			defer recoverAndLog("message-wndproc")
 			eventWindowMu.RLock()
 			state := eventWindowRegistry[hwnd]
 			eventWindowMu.RUnlock()
@@ -893,6 +924,7 @@ func runMessageSinkMonitor(ctx context.Context, emit func(string, any), powerWak
 	loopDone := make(chan struct{})
 	defer close(loopDone)
 	go func() {
+		defer recoverAndLog("message-sink-close")
 		select {
 		case <-ctx.Done():
 			if procAvailable(procPostMessageW) {
@@ -926,6 +958,9 @@ var (
 		"cursor.exe":          {},
 		"windsurf.exe":        {},
 		"antigravity.exe":     {},
+		"agy.exe":             {},
+		"claude.exe":          {},
+		"claude-code.exe":     {},
 		"zed.exe":             {},
 		"devenv.exe":          {},
 		"rider64.exe":         {},
@@ -962,6 +997,7 @@ var (
 		"zoom.exe":            {},
 		"teams.exe":           {},
 		"ms-teams.exe":        {},
+		"msteams.exe":         {},
 		"webex.exe":           {},
 		"ciscowebexstart.exe": {},
 		"skype.exe":           {},
@@ -1046,6 +1082,10 @@ func cleanAppDisplayName(procName, windowTitle string) string {
 		if strings.EqualFold(ext, ".exe") {
 			base = strings.TrimSuffix(base, ext)
 		}
+		lowBase := strings.ToLower(base)
+		if lowBase == "antigravity" || lowBase == "agy" {
+			return "Antigravity"
+		}
 		if base != "" {
 			return base
 		}
@@ -1079,16 +1119,28 @@ func classifyForegroundContext(procName, windowTitle string, quns uint32) (mode 
 	if strings.HasPrefix(p, "discord") && containsAny(t, "voice", "call", "llamada", "voz", "huddle", "meeting") {
 		return "meeting", app
 	}
+	if strings.HasPrefix(p, "slack") && containsAny(t, "huddle", "call", "llamada", "meeting") {
+		return "meeting", app
+	}
+	if strings.HasPrefix(p, "whatsapp") && containsAny(t, "call", "llamada", "video call", "videollamada") {
+		return "meeting", app
+	}
 	_, isBrowser := browserProcesses[p]
-	if isBrowser && (strings.HasPrefix(t, "meet - ") || containsAny(t, "google meet", "meet.google.com", "zoom meeting", "microsoft teams", "teams.microsoft.com", "jitsi", "webex", "slack huddle")) {
+	if isBrowser && (strings.HasPrefix(t, "meet - ") || containsAny(t, "google meet", "meet.google.com", "zoom meeting", "microsoft teams", "teams.microsoft.com", "teams.live.com", "reunión de teams", "jitsi", "webex", "slack huddle")) {
 		return "meeting", app
 	}
 
 	// 2. Desarrollo / programación
 	if _, ok := codingProcesses[p]; ok {
+		if (p == "electron.exe" || p == "code.exe" || p == "code - insiders.exe") && strings.Contains(t, "antigravity") {
+			return "coding", "Antigravity"
+		}
 		return "coding", app
 	}
-	if isBrowser && containsAny(t, "vscode.dev", "github.dev", "codespaces", "visual studio code", "stackblitz", "codesandbox") {
+	if isBrowser && containsAny(t, "vscode.dev", "github.dev", "codespaces", "idx.google.com", "antigravity", "visual studio code", "stackblitz", "codesandbox") {
+		if strings.Contains(t, "antigravity") {
+			return "coding", "Antigravity"
+		}
 		return "coding", app
 	}
 
@@ -1150,19 +1202,83 @@ func (c *contextDebounce) update(mode, app string) (winContextData, bool) {
 	return winContextData{Mode: mode, App: app}, true
 }
 
-func readForegroundContext(ownPID uint32, ownHwnd uintptr) (mode string, app string, ok bool) {
+func isIDEOrCodingExemption(procName, windowTitle string) bool {
+	p := strings.ToLower(strings.TrimSpace(filepath.Base(procName)))
+	if _, ok := codingProcesses[p]; ok {
+		return true
+	}
+	if _, isBrowser := browserProcesses[p]; isBrowser {
+		t := strings.ToLower(strings.TrimSpace(windowTitle))
+		if containsAny(t, "vscode.dev", "github.dev", "codespaces", "idx.google.com", "antigravity", "claude code", "stackblitz", "codesandbox") {
+			return true
+		}
+	}
+	return false
+}
+
+func isShellOrDesktopClass(className string) bool {
+	switch strings.ToLower(strings.TrimSpace(className)) {
+	case "progman", "workerw", "shell_traywnd", "shell_secondarytraywnd", "multitaskingviewframe", "foregroundstaging":
+		return true
+	default:
+		return false
+	}
+}
+
+func isWindowCoveringFullMonitor(win, mon, work winRect, style uintptr, className string) bool {
+	if mon.Right <= mon.Left || mon.Bottom <= mon.Top {
+		return false
+	}
+	if isShellOrDesktopClass(className) {
+		return false
+	}
+	coversMonitor := win.Left <= mon.Left && win.Top <= mon.Top && win.Right >= mon.Right && win.Bottom >= mon.Bottom
+	if !coversMonitor {
+		return false
+	}
+	// Si la barra de tareas está auto-oculta, distinguir ventana maximizada normal (WS_MAXIMIZE|WS_CAPTION) de fullscreen real (F11 / vídeo).
+	taskbarAutoHidden := (mon.Right-mon.Left)-(work.Right-work.Left) < 16 && (mon.Bottom-mon.Top)-(work.Bottom-work.Top) < 16
+	if taskbarAutoHidden && (style&wsMaximize) != 0 && (style&wsCaption) == wsCaption {
+		return false
+	}
+	return true
+}
+
+func shouldAutoHideIslandForForeground(procName, windowTitle, className string, win, mon, work winRect, style uintptr, quns uint32, sameMonitor bool) bool {
+	if !sameMonitor || isShellOrDesktopClass(className) {
+		return false
+	}
+	if isIDEOrCodingExemption(procName, windowTitle) {
+		return false
+	}
+	if quns == qunsRunningD3DFullScreen {
+		return true
+	}
+	return isWindowCoveringFullMonitor(win, mon, work, style, className)
+}
+
+type foregroundSnapshot struct {
+	fgHwnd           uintptr
+	mode             string
+	app              string
+	autoHide         bool
+	sameProcessOrOwn bool
+	ok               bool
+}
+
+func inspectForegroundContext(ownPID uint32, ownHwnd uintptr) foregroundSnapshot {
 	if !procAvailable(procGetForegroundWindow) || !procAvailable(procGetWindowThreadProcessId) {
-		return "", "", false
+		return foregroundSnapshot{}
 	}
 	fgHwnd, _, _ := procGetForegroundWindow.Call()
 	if fgHwnd == 0 || (ownHwnd != 0 && fgHwnd == ownHwnd) {
-		return "", "", false
+		return foregroundSnapshot{fgHwnd: fgHwnd, sameProcessOrOwn: true}
 	}
 
 	var pid uint32
 	_, _, _ = procGetWindowThreadProcessId.Call(fgHwnd, uintptr(unsafe.Pointer(&pid)))
 	if pid == 0 || pid == ownPID {
-		return "", "", false
+		return foregroundSnapshot{fgHwnd: fgHwnd, sameProcessOrOwn: true}
 	}
 
 	var procName string
@@ -1193,6 +1309,21 @@ func readForegroundContext(ownPID uint32, ownHwnd uintptr) (mode string, app str
 		}
 	}
 
+	var className string
+	if procAvailable(procGetClassNameW) {
+		buf := make([]uint16, 128)
+		n, _, _ := procGetClassNameW.Call(fgHwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+		if n > 0 && int(n) < len(buf) {
+			className = syscall.UTF16ToString(buf[:n])
+		}
+	}
+
+	var iconic bool
+	if procAvailable(procIsIconic) {
+		ret, _, _ := procIsIconic.Call(fgHwnd)
+		iconic = ret != 0
+	}
+
 	var quns uint32
 	if procAvailable(procSHQueryUserNotificationState) {
 		hr, _, _ := procSHQueryUserNotificationState.Call(uintptr(unsafe.Pointer(&quns)))
@@ -1201,11 +1332,47 @@ func readForegroundContext(ownPID uint32, ownHwnd uintptr) (mode string, app str
 		}
 	}
 
+	var autoHide bool
+	if !iconic && procAvailable(procGetWindowRect) && procAvailable(procMonitorFromWindow) && procAvailable(procGetMonitorInfoW) {
+		var win winRect
+		rRect, _, _ := procGetWindowRect.Call(fgHwnd, uintptr(unsafe.Pointer(&win)))
+		fgMon, _, _ := procMonitorFromWindow.Call(fgHwnd, monitorDefaultToNearest)
+		if rRect != 0 && fgMon != 0 {
+			var mi monitorInfo
+			mi.cbSize = uint32(unsafe.Sizeof(mi))
+			rMon, _, _ := procGetMonitorInfoW.Call(fgMon, uintptr(unsafe.Pointer(&mi)))
+			if rMon != 0 {
+				sameMonitor := true
+				if ownHwnd != 0 {
+					ownerMon, _, _ := procMonitorFromWindow.Call(ownHwnd, monitorDefaultToNearest)
+					if ownerMon != 0 {
+						sameMonitor = fgMon == ownerMon
+					}
+				}
+				style, _, _ := procGetWindowLongPtrW.Call(fgHwnd, gwlStyle)
+				autoHide = shouldAutoHideIslandForForeground(
+					procName, title, className, win, mi.rcMonitor, mi.rcWork, style, quns, sameMonitor,
+				)
+			}
+		}
+	}
+
 	m, a := classifyForegroundContext(procName, title, quns)
-	return m, a, true
+	return foregroundSnapshot{
+		fgHwnd:   fgHwnd,
+		mode:     m,
+		app:      a,
+		autoHide: autoHide,
+		ok:       true,
+	}
 }
 
-func runContextMonitor(ctx context.Context, emit func(string, any), ownerHwnd uintptr) {
+func readForegroundContext(ownPID uint32, ownHwnd uintptr) (mode string, app string, ok bool) {
+	snap := inspectForegroundContext(ownPID, ownHwnd)
+	return snap.mode, snap.app, snap.ok
+}
+
+func runContextMonitor(ctx context.Context, emit func(string, any), ownerHwnd uintptr, onFullscreen func(bool)) {
 	ticker := time.NewTicker(contextPollInterval)
 	defer ticker.Stop()
 
@@ -1217,12 +1384,38 @@ func runContextMonitor(ctx context.Context, emit func(string, any), ownerHwnd ui
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			mode, app, ok := readForegroundContext(ownPID, ownerHwnd)
-			if !ok {
+			if !islandVisible.Load() && !fullscreenAutoHidden.Load() {
 				continue
 			}
-			if evt, emitNow := tracker.update(mode, app); emitNow {
-				emit("win.context", evt)
+			snap := inspectForegroundContext(ownPID, ownerHwnd)
+			if snap.sameProcessOrOwn || !snap.ok {
+				continue
+			}
+
+			currentForegroundHwnd.Store(snap.fgHwnd)
+			if override := fullscreenOverrideHwnd.Load(); override != 0 && snap.fgHwnd != override {
+				fullscreenOverrideHwnd.Store(0)
+			}
+
+			effectiveAutoHide := snap.autoHide && snap.fgHwnd != fullscreenOverrideHwnd.Load()
+			if effectiveAutoHide {
+				if !fullscreenAutoHidden.Load() && !manualHidden.Load() {
+					fullscreenAutoHidden.Store(true)
+					if onFullscreen != nil {
+						onFullscreen(false)
+					}
+				}
+			} else if fullscreenAutoHidden.Load() {
+				fullscreenAutoHidden.Store(false)
+				if !manualHidden.Load() && onFullscreen != nil {
+					onFullscreen(true)
+				}
+			}
+
+			if islandVisible.Load() {
+				if evt, emitNow := tracker.update(snap.mode, snap.app); emitNow {
+					emit("win.context", evt)
+				}
 			}
 		}
 	}
@@ -1291,6 +1484,9 @@ func runNetworkMonitor(ctx context.Context, emit func(string, any)) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			if !islandVisible.Load() {
+				continue
+			}
 			online, ok := readInternetConnectedState()
 			if !ok {
 				continue
@@ -1316,14 +1512,17 @@ func shouldEmitVolumeChange(prev, curr winVolumeData) bool {
 }
 
 func comVtblCall(obj unsafe.Pointer, slot int, args ...uintptr) uintptr {
-	if obj == nil {
-		return 0x80004003 // E_POINTER
+	if obj == nil || slot < 0 || slot >= 32 {
+		return 0x80004003 // E_POINTER / E_INVALIDARG
 	}
 	vtblPtr := *(*unsafe.Pointer)(obj)
 	if vtblPtr == nil {
 		return 0x80004003
 	}
 	vtbl := (*[32]uintptr)(vtblPtr)
+	if vtbl[slot] == 0 {
+		return 0x80004003
+	}
 	callArgs := make([]uintptr, 0, 1+len(args))
 	callArgs = append(callArgs, uintptr(obj))
 	callArgs = append(callArgs, args...)
@@ -1466,7 +1665,120 @@ func runVolumeMonitor(ctx context.Context, emit func(string, any)) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			check()
+			if islandVisible.Load() {
+				check()
+			}
 		}
 	}
+}
+
+const (
+	vkVolumeMute     = 0xAD
+	vkVolumeDown     = 0xAE
+	vkVolumeUp       = 0xAF
+	vkMediaNextTrack = 0xB0
+	vkMediaPrevTrack = 0xB1
+	vkMediaPlayPause = 0xB3
+	keyeventfKeyUp   = 0x0002
+)
+
+func readSystemVolumeOnce() (winVolumeData, bool) {
+	enumerator, uninit, ok := initCoreAudioEnumerator()
+	if !ok {
+		return winVolumeData{}, false
+	}
+	defer uninit()
+	return readSystemVolumeFromEnumerator(enumerator)
+}
+
+func toggleSystemMuteNative() (winVolumeData, bool) {
+	enumerator, uninit, ok := initCoreAudioEnumerator()
+	if ok {
+		defer uninit()
+
+		var device unsafe.Pointer
+		hr := comVtblCall(enumerator, 4, eRender, eConsole, uintptr(unsafe.Pointer(&device)))
+		if int32(hr) >= 0 && device != nil {
+			defer comRelease(device)
+
+			var endpointVol unsafe.Pointer
+			hr = comVtblCall(
+				device,
+				3,
+				uintptr(unsafe.Pointer(&iidIAudioEndpointVolume)),
+				clsctxAll,
+				0,
+				uintptr(unsafe.Pointer(&endpointVol)),
+			)
+			if int32(hr) >= 0 && endpointVol != nil {
+				defer comRelease(endpointVol)
+
+				var curMute int32
+				hr = comVtblCall(endpointVol, 15, uintptr(unsafe.Pointer(&curMute)))
+				if int32(hr) >= 0 {
+					var nextMute int32
+					if curMute == 0 {
+						nextMute = 1
+					}
+					hr = comVtblCall(endpointVol, 14, uintptr(nextMute), 0)
+					if int32(hr) >= 0 {
+						return readSystemVolumeFromEnumerator(enumerator)
+					}
+				}
+			}
+		}
+	}
+
+	if procAvailable(procKeybdEvent) {
+		_, _, _ = procKeybdEvent.Call(uintptr(vkVolumeMute), 0, 0, 0)
+		_, _, _ = procKeybdEvent.Call(uintptr(vkVolumeMute), 0, keyeventfKeyUp, 0)
+		return readSystemVolumeOnce()
+	}
+	return winVolumeData{}, false
+}
+
+func sendMediaKeyNative(action string) bool {
+	if !procAvailable(procKeybdEvent) {
+		return false
+	}
+	var vk byte
+	switch strings.ToLower(strings.TrimSpace(action)) {
+	case "play_pause":
+		vk = vkMediaPlayPause
+	case "next":
+		vk = vkMediaNextTrack
+	case "previous":
+		vk = vkMediaPrevTrack
+	default:
+		return false
+	}
+	_, _, _ = procKeybdEvent.Call(uintptr(vk), 0, 0, 0)
+	_, _, _ = procKeybdEvent.Call(uintptr(vk), 0, keyeventfKeyUp, 0)
+	return true
+}
+
+func stepSystemVolumeNative(deltaPercent int) (winVolumeData, bool) {
+	if !procAvailable(procKeybdEvent) {
+		return readSystemVolumeOnce()
+	}
+	if deltaPercent == 0 {
+		return readSystemVolumeOnce()
+	}
+	vk := byte(vkVolumeUp)
+	absDelta := deltaPercent
+	if absDelta < 0 {
+		vk = byte(vkVolumeDown)
+		absDelta = -absDelta
+	}
+	steps := absDelta / 2
+	if steps < 1 {
+		steps = 1
+	} else if steps > 5 {
+		steps = 5
+	}
+	for i := 0; i < steps; i++ {
+		_, _, _ = procKeybdEvent.Call(uintptr(vk), 0, 0, 0)
+		_, _, _ = procKeybdEvent.Call(uintptr(vk), 0, keyeventfKeyUp, 0)
+	}
+	return readSystemVolumeOnce()
 }

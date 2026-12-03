@@ -46,6 +46,9 @@ func resolveInstallPaths(localAppData, appData, userProfile string) InstallPaths
 	}
 	if userProfile == "" {
 		userProfile = os.Getenv("USERPROFILE")
+		if userProfile == "" {
+			userProfile, _ = os.UserHomeDir()
+		}
 	}
 	installDir := filepath.Join(localAppData, "Programs", "MEKA")
 	desktopDir := filepath.Join(userProfile, "Desktop")
@@ -100,6 +103,9 @@ func resolveDesktopDir(userProfile string) string {
 
 func currentInstallPaths() InstallPaths {
 	userProfile := os.Getenv("USERPROFILE")
+	if userProfile == "" {
+		userProfile, _ = os.UserHomeDir()
+	}
 	paths := resolveInstallPaths(
 		os.Getenv("LOCALAPPDATA"),
 		os.Getenv("APPDATA"),
@@ -110,6 +116,17 @@ func currentInstallPaths() InstallPaths {
 		paths.DesktopLnk = filepath.Join(desktopDir, "MEKA.lnk")
 	}
 	return paths
+}
+
+func formatProjectRootForDisplay(projectRoot string) string {
+	clean := filepath.Clean(strings.TrimSpace(projectRoot))
+	if clean == "" || clean == "." {
+		return "<REPO_ROOT>"
+	}
+	if base := filepath.Base(clean); base != "" && base != "." && base != string(filepath.Separator) {
+		return base
+	}
+	return redactUserPath(clean)
 }
 
 func sameFilePath(a, b string) bool {
@@ -149,6 +166,15 @@ func copyFileOverwrite(src, dst string) error {
 		return err
 	}
 	if err := os.Rename(tmp, dst); err != nil {
+		oldPath := dst + ".old"
+		_ = os.Remove(oldPath)
+		if renameOldErr := os.Rename(dst, oldPath); renameOldErr == nil {
+			if retryErr := os.Rename(tmp, dst); retryErr == nil {
+				_ = os.Remove(oldPath)
+				return nil
+			}
+			_ = os.Rename(oldPath, dst)
+		}
 		_ = os.Remove(tmp)
 		return err
 	}
@@ -158,20 +184,24 @@ func copyFileOverwrite(src, dst string) error {
 func stopRunningMekaProcesses(currentExe string) {
 	// Primero intenta cierre ordenado vía WM_CLOSE para que la instancia anterior apague su árbol de Core.
 	if procAvailable(procFindWindowW) && procAvailable(procPostMessageW) {
-		if titlePtr, err := syscall.UTF16PtrFromString("MEKA Dynamic Island"); err == nil {
-			if existing, _, _ := procFindWindowW.Call(0, uintptr(unsafe.Pointer(titlePtr))); existing != 0 {
-				_, _, _ = procPostMessageW.Call(existing, wmClose, 0, 0)
-				deadline := time.Now().Add(1200 * time.Millisecond)
-				for time.Now().Before(deadline) {
-					time.Sleep(100 * time.Millisecond)
-					again, _, _ := procFindWindowW.Call(0, uintptr(unsafe.Pointer(titlePtr)))
-					if again == 0 {
-						break
+		for _, title := range []string{"MEKA Tray Host", "MEKA Dynamic Island"} {
+			if titlePtr, err := syscall.UTF16PtrFromString(title); err == nil {
+				if existing, _, _ := procFindWindowW.Call(0, uintptr(unsafe.Pointer(titlePtr))); existing != 0 {
+					_, _, _ = procPostMessageW.Call(existing, wmClose, 0, 0)
+					deadline := time.Now().Add(1200 * time.Millisecond)
+					for time.Now().Before(deadline) {
+						time.Sleep(100 * time.Millisecond)
+						again, _, _ := procFindWindowW.Call(0, uintptr(unsafe.Pointer(titlePtr)))
+						if again == 0 {
+							break
+						}
 					}
 				}
 			}
 		}
 	}
+
+	cleanupStaleMekaProcesses(uint32(os.Getpid()))
 
 	targets := []string{"MEKA.exe", "meka-desktop.exe", "desktop.exe"}
 	curBase := filepath.Base(currentExe)
@@ -185,6 +215,37 @@ func stopRunningMekaProcesses(currentExe string) {
 			CreationFlags: 0x08000000, // CREATE_NO_WINDOW
 		}
 		_ = cmd.Run()
+	}
+}
+
+// cleanupLegacyRadarStandalone stops any legacy standalone RadarNovedades.exe process and
+// removes its legacy HKCU Run autostart entry so alerts and tray icons never duplicate.
+func cleanupLegacyRadarStandalone() {
+	cmd := exec.Command("taskkill", "/T", "/F", "/IM", "RadarNovedades.exe")
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		HideWindow:    true,
+		CreationFlags: 0x08000000, // CREATE_NO_WINDOW
+	}
+	_ = cmd.Run()
+
+	if !procAvailable(procRegDeleteValueW) {
+		return
+	}
+	subPtr, err := syscall.UTF16PtrFromString(runRegistrySubkey)
+	if err != nil {
+		return
+	}
+	var h syscall.Handle
+	if err := syscall.RegOpenKeyEx(syscall.HKEY_CURRENT_USER, subPtr, 0, keySetValue, &h); err != nil {
+		return
+	}
+	defer syscall.RegCloseKey(h)
+
+	if valPtr, err := syscall.UTF16PtrFromString("RadarNovedades"); err == nil {
+		ret, _, _ := procRegDeleteValueW.Call(uintptr(h), uintptr(unsafe.Pointer(valPtr)))
+		if ret == 0 {
+			logDesktopEvent("INFO", "installer", "Eliminada entrada heredada de inicio automático RadarNovedades")
+		}
 	}
 }
 
@@ -220,7 +281,7 @@ func createWindowsShortcut(lnkPath, targetPath, workDir, iconPath, description s
 		CreationFlags: 0x08000000, // CREATE_NO_WINDOW
 	}
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("error creando acceso directo %s: %w (%s)", lnkPath, err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("error creando acceso directo %s: %s (%s)", redactUserPath(lnkPath), sanitizeTextPaths(err.Error()), sanitizeTextPaths(strings.TrimSpace(string(out))))
 	}
 	return nil
 }
@@ -229,7 +290,7 @@ func runInstaller(cfg Config, webDir string) error {
 	curExe, err := os.Executable()
 	if err != nil {
 		if !cfg.Silent {
-			showMessageBox("Instalador de MEKA", fmt.Sprintf("No se pudo ubicar el ejecutable: %v", err), mbOk|mbIconError)
+			showMessageBox("Instalador de MEKA", fmt.Sprintf("No se pudo ubicar el ejecutable: %s", sanitizeTextPaths(err.Error())), mbOk|mbIconError)
 		}
 		return err
 	}
@@ -241,24 +302,25 @@ func runInstaller(cfg Config, webDir string) error {
 	paths := currentInstallPaths()
 
 	stopRunningMekaProcesses(curExe)
+	cleanupLegacyRadarStandalone()
 
 	if err := os.MkdirAll(paths.InstallDir, 0755); err != nil {
 		if !cfg.Silent {
-			showMessageBox("Instalador de MEKA", fmt.Sprintf("No se pudo crear %s:\n%v", paths.InstallDir, err), mbOk|mbIconError)
+			showMessageBox("Instalador de MEKA", fmt.Sprintf("No se pudo crear %s:\n%s", redactUserPath(paths.InstallDir), sanitizeTextPaths(err.Error())), mbOk|mbIconError)
 		}
 		return err
 	}
 
 	if err := copyFileOverwrite(curExe, paths.InstalledExe); err != nil {
 		if !cfg.Silent {
-			showMessageBox("Instalador de MEKA", fmt.Sprintf("No se pudo copiar MEKA.exe:\n%v", err), mbOk|mbIconError)
+			showMessageBox("Instalador de MEKA", fmt.Sprintf("No se pudo copiar MEKA.exe:\n%s", sanitizeTextPaths(err.Error())), mbOk|mbIconError)
 		}
 		return err
 	}
 
 	if err := os.WriteFile(paths.RootMarker, []byte(projectRoot+"\n"), 0644); err != nil {
 		if !cfg.Silent {
-			showMessageBox("Instalador de MEKA", fmt.Sprintf("No se pudo guardar meka-root.txt:\n%v", err), mbOk|mbIconError)
+			showMessageBox("Instalador de MEKA", fmt.Sprintf("No se pudo guardar meka-root.txt:\n%s", sanitizeTextPaths(err.Error())), mbOk|mbIconError)
 		}
 		return err
 	}
@@ -268,45 +330,55 @@ func runInstaller(cfg Config, webDir string) error {
 		_ = copyFileOverwrite(iconSrc, paths.InstalledIcon)
 	}
 
+	desc := "MEKA · Compañera de Escritorio y Core Unificado"
+	desktopCopyFailed := false
 	if paths.DesktopExe != "" {
 		if err := copyFileOverwrite(curExe, paths.DesktopExe); err != nil {
-			if !cfg.Silent {
-				showMessageBox("Instalador de MEKA", fmt.Sprintf("No se pudo copiar MEKA.exe al Escritorio:\n%v", err), mbOk|mbIconError)
-			}
-			return err
+			desktopCopyFailed = true
+			logDesktopEvent("WARN", "installer", fmt.Sprintf("copy DesktopExe fallback to shortcut: %s", sanitizeTextPaths(err.Error())))
+		} else {
+			_ = os.Remove(filepath.Join(filepath.Dir(paths.DesktopExe), "MEKA-Setup.exe"))
 		}
-		_ = os.Remove(filepath.Join(filepath.Dir(paths.DesktopExe), "MEKA-Setup.exe"))
 	}
 	if paths.DesktopLnk != "" {
-		_ = os.Remove(paths.DesktopLnk)
+		if desktopCopyFailed {
+			_ = createWindowsShortcut(paths.DesktopLnk, paths.InstalledExe, projectRoot, paths.InstalledIcon, desc)
+		} else {
+			_ = os.Remove(paths.DesktopLnk)
+		}
 	}
 
-	desc := "MEKA · Compañera de Escritorio y Core Unificado"
 	if err := createWindowsShortcut(paths.StartMenuLnk, paths.InstalledExe, projectRoot, paths.InstalledIcon, desc); err != nil {
 		if !cfg.Silent {
-			showMessageBox("Instalador de MEKA", err.Error(), mbOk|mbIconError)
+			showMessageBox("Instalador de MEKA", sanitizeTextPaths(err.Error()), mbOk|mbIconError)
 		}
 		return err
 	}
 
 	autoStartStatus := "activo"
 	if err := setAutoStartEnabled(paths.InstalledExe, true); err != nil {
-		autoStartStatus = fmt.Sprintf("aviso: %v", err)
-		logDesktopEvent("WARN", "installer", fmt.Sprintf("No se pudo activar arranque automático: %v", err))
+		autoStartStatus = fmt.Sprintf("aviso: %s", sanitizeTextPaths(err.Error()))
+		logDesktopEvent("WARN", "installer", fmt.Sprintf("No se pudo activar arranque automático: %s", sanitizeTextPaths(err.Error())))
 	}
 
 	notifStatus := appUserModelID
 	if err := registerBackgroundNotificationApp(paths.InstalledExe, paths.InstalledIcon); err != nil {
-		notifStatus = fmt.Sprintf("aviso: %v", err)
-		logDesktopEvent("WARN", "installer", fmt.Sprintf("No se pudo registrar en notificaciones en segundo plano: %v", err))
+		notifStatus = fmt.Sprintf("aviso: %s", sanitizeTextPaths(err.Error()))
+		logDesktopEvent("WARN", "installer", fmt.Sprintf("No se pudo registrar en notificaciones en segundo plano: %s", sanitizeTextPaths(err.Error())))
 	}
 
+	displayInstalledExe := redactUserPath(paths.InstalledExe)
+	displayInstalledIcon := redactUserPath(paths.InstalledIcon)
+	displayProject := formatProjectRootForDisplay(projectRoot)
+	displayDesktopExe := redactUserPath(paths.DesktopExe)
+	displayStartMenuLnk := redactUserPath(paths.StartMenuLnk)
+
 	fmt.Printf("OK MEKA instalado correctamente\n")
-	fmt.Printf("   App:        %s\n", paths.InstalledExe)
-	fmt.Printf("   Icono:      %s\n", paths.InstalledIcon)
-	fmt.Printf("   Proyecto:   %s\n", projectRoot)
-	fmt.Printf("   Escritorio: %s\n", paths.DesktopExe)
-	fmt.Printf("   Menú:       %s\n", paths.StartMenuLnk)
+	fmt.Printf("   App:        %s\n", displayInstalledExe)
+	fmt.Printf("   Icono:      %s\n", displayInstalledIcon)
+	fmt.Printf("   Proyecto:   %s\n", displayProject)
+	fmt.Printf("   Escritorio: %s\n", displayDesktopExe)
+	fmt.Printf("   Menú:       %s\n", displayStartMenuLnk)
 	fmt.Printf("   Arranque:   %s\n", autoStartStatus)
 	fmt.Printf("   NotifApp:   %s\n", notifStatus)
 
@@ -319,9 +391,9 @@ func runInstaller(cfg Config, webDir string) error {
 				"• Arranque Windows: %s\n"+
 				"• Notificaciones: %s\n\n"+
 				"¿Deseas iniciar MEKA ahora?",
-			paths.InstalledExe,
-			paths.DesktopExe,
-			paths.StartMenuLnk,
+			displayInstalledExe,
+			displayDesktopExe,
+			displayStartMenuLnk,
 			autoStartStatus,
 			notifStatus,
 		)
@@ -376,7 +448,7 @@ func runUninstaller(cfg Config, _ string) error {
 	}
 
 	if len(errs) > 0 {
-		combined := strings.Join(errs, "; ")
+		combined := sanitizeTextPaths(strings.Join(errs, "; "))
 		logDesktopEvent("ERROR", "uninstaller", "Error eliminando archivos: "+combined)
 		if !cfg.Silent {
 			showMessageBox("Desinstalador de MEKA", "No se pudieron eliminar algunos archivos de MEKA:\n"+combined, mbOk|mbIconError)
@@ -384,7 +456,7 @@ func runUninstaller(cfg Config, _ string) error {
 		return fmt.Errorf("desinstalación incompleta: %s", combined)
 	}
 
-	fmt.Printf("OK MEKA desinstalado (%s)\n", paths.InstallDir)
+	fmt.Printf("OK MEKA desinstalado (%s)\n", redactUserPath(paths.InstallDir))
 	if !cfg.Silent {
 		showMessageBox("Desinstalador de MEKA", "Se han eliminado los accesos directos, arranque automático y la instalación local de MEKA.", mbOk|mbIconInfo)
 	}

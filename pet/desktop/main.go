@@ -24,7 +24,7 @@ import (
 const (
 	NotchWidth        = 236
 	NotchHeight       = 46
-	ExpandedWidth     = 330
+	ExpandedWidth     = 352
 	ExpandedHeight    = 434
 	FixedWindowWidth  = 400
 	FixedWindowHeight = 600
@@ -35,6 +35,8 @@ type Config struct {
 	Token          string
 	Skin           string
 	WebDir         string
+	RadarDir       string
+	RadarSheetURL  string
 	CoreMode       string
 	Debug          bool
 	SelfTest       bool
@@ -45,7 +47,15 @@ type Config struct {
 	EnableStartup  bool
 	DisableStartup bool
 	ShowWindow     bool
+	StartHidden    bool
 	ServeOnly      string
+}
+
+func resolveInitialWindowVisibility(cfg Config) bool {
+	if cfg.ShowWindow {
+		return true
+	}
+	return !cfg.StartHidden
 }
 
 func isInstallerExecutableName(exePath string) bool {
@@ -65,6 +75,8 @@ func parseFlags() Config {
 	flag.StringVar(&cfg.Token, "token", defaultToken, "Token opcional MEKA_API_TOKEN")
 	flag.StringVar(&cfg.Skin, "skin", "", "ID del personaje inicial (ej. hana, 2b, kiriko, marin, yotsuba)")
 	flag.StringVar(&cfg.WebDir, "web-dir", "", "Ruta a la carpeta pet/web (autodetectada si se omite)")
+	flag.StringVar(&cfg.RadarDir, "radar-dir", os.Getenv("MEKA_RADAR_DIR"), "Ruta opcional a la carpeta Radar de Novedades")
+	flag.StringVar(&cfg.RadarSheetURL, "radar-sheet-url", os.Getenv("MEKA_RADAR_SHEET_URL"), "URL opcional del Google Sheet compartido para Radar de Novedades")
 	flag.StringVar(&cfg.CoreMode, "core-mode", "core", "Modo de arranque unificado en segundo plano (core o all)")
 	flag.BoolVar(&cfg.Debug, "debug", false, "Habilitar herramientas de desarrollo (DevTools)")
 	flag.BoolVar(&cfg.SelfTest, "self-test", false, "Verificar servidor de assets Chibi y salir")
@@ -74,7 +86,8 @@ func parseFlags() Config {
 	flag.BoolVar(&cfg.Startup, "startup", false, "Arranque automático al iniciar sesión en Windows")
 	flag.BoolVar(&cfg.EnableStartup, "enable-startup", false, "Activar inicio automático con Windows y salir")
 	flag.BoolVar(&cfg.DisableStartup, "disable-startup", false, "Desactivar inicio automático con Windows y salir")
-	flag.BoolVar(&cfg.ShowWindow, "show", false, "Mostrar la Dynamic Island al iniciar en lugar de iniciar oculta en la bandeja")
+	flag.BoolVar(&cfg.ShowWindow, "show", false, "Mostrar la Dynamic Island al iniciar (valor por defecto)")
+	flag.BoolVar(&cfg.StartHidden, "hidden", false, "Iniciar oculta en la bandeja del sistema en lugar de mostrarse en pantalla")
 	flag.StringVar(&cfg.ServeOnly, "serve", "", "Solo servir en la dirección indicada (ej. 127.0.0.1:8080)")
 	flag.Parse()
 
@@ -114,7 +127,6 @@ func resolveWebDir(explicit string) (string, error) {
 			filepath.Join(exeDir, "pet", "web"),
 			filepath.Join(exeDir, "..", "pet", "web"),
 			filepath.Join(exeDir, "PROJECT-MEKA", "pet", "web"),
-			filepath.Join(exeDir, "Project MEKA", "PROJECT-MEKA", "pet", "web"),
 		)
 	}
 
@@ -124,17 +136,12 @@ func resolveWebDir(explicit string) (string, error) {
 		}
 	}
 
-	if userProfile := os.Getenv("USERPROFILE"); userProfile != "" {
-		candidates = append(candidates,
-			filepath.Join(userProfile, "Desktop", "Project MEKA", "PROJECT-MEKA", "pet", "web"),
-		)
-	}
-
 	if cwd, err := os.Getwd(); err == nil {
 		candidates = append(candidates,
 			filepath.Join(cwd, "web"),
 			filepath.Join(cwd, "..", "web"),
 			filepath.Join(cwd, "pet", "web"),
+			filepath.Join(cwd, "..", "pet", "web"),
 			filepath.Join(cwd, "PROJECT-MEKA", "pet", "web"),
 		)
 	}
@@ -179,6 +186,116 @@ func resolveProjectRoot(webDir string) string {
 		}
 	}
 	return ""
+}
+
+type userPathPrefix struct {
+	value string
+	label string
+}
+
+func collectUserPathPrefixes() []userPathPrefix {
+	var prefixes []userPathPrefix
+	addPrefix := func(val, label string) {
+		val = strings.TrimSpace(val)
+		if val == "" {
+			return
+		}
+		clean := filepath.Clean(val)
+		for _, existing := range prefixes {
+			if existing.value == clean {
+				return
+			}
+		}
+		prefixes = append(prefixes, userPathPrefix{value: clean, label: label})
+	}
+
+	addPrefix(os.Getenv("LOCALAPPDATA"), "%LOCALAPPDATA%")
+	addPrefix(os.Getenv("APPDATA"), "%APPDATA%")
+	addPrefix(os.Getenv("USERPROFILE"), "%USERPROFILE%")
+	if home, err := os.UserHomeDir(); err == nil {
+		label := "~"
+		if runtime.GOOS == "windows" {
+			label = "%USERPROFILE%"
+		}
+		addPrefix(home, label)
+	}
+
+	// Ordenar del prefijo más específico al más general (%LOCALAPPDATA% antes que %USERPROFILE%).
+	for i := 0; i < len(prefixes); i++ {
+		for j := i + 1; j < len(prefixes); j++ {
+			if len(prefixes[j].value) > len(prefixes[i].value) {
+				prefixes[i], prefixes[j] = prefixes[j], prefixes[i]
+			}
+		}
+	}
+	return prefixes
+}
+
+func isPathBoundaryChar(b byte) bool {
+	switch b {
+	case '\\', '/', '"', '\'', ' ', '\t', '\r', '\n', ':', ';', ',', ')', ']':
+		return true
+	default:
+		return false
+	}
+}
+
+func replacePathPrefixInText(text, prefix, replacement string) string {
+	if text == "" || prefix == "" {
+		return text
+	}
+	var b strings.Builder
+	i := 0
+	for i < len(text) {
+		if i+len(prefix) <= len(text) {
+			candidate := text[i : i+len(prefix)]
+			match := candidate == prefix
+			if !match && runtime.GOOS == "windows" {
+				match = strings.EqualFold(candidate, prefix)
+			}
+			if match {
+				atStart := i == 0 || isPathBoundaryChar(text[i-1])
+				atEnd := i+len(prefix) == len(text) || isPathBoundaryChar(text[i+len(prefix)])
+				if atStart && atEnd {
+					b.WriteString(replacement)
+					i += len(prefix)
+					continue
+				}
+			}
+		}
+		b.WriteByte(text[i])
+		i++
+	}
+	return b.String()
+}
+
+// sanitizeTextPaths redacta rutas bajo el perfil del usuario dentro de mensajes CLI o logs.
+func sanitizeTextPaths(text string) string {
+	out := text
+	for _, p := range collectUserPathPrefixes() {
+		out = replacePathPrefixInText(out, p.value, p.label)
+	}
+	return out
+}
+
+// redactUserPath reemplaza el prefijo del directorio de usuario por un marcador portable.
+func redactUserPath(path string) string {
+	trimmed := strings.TrimSpace(path)
+	if trimmed == "" {
+		return ""
+	}
+	return sanitizeTextPaths(filepath.Clean(trimmed))
+}
+
+// formatWebDirForDisplay devuelve la ruta de `pet/web` relativa al repositorio cuando está disponible,
+// o redactada respecto al perfil del usuario para no exponer rutas locales completas.
+func formatWebDirForDisplay(webDir string) string {
+	if root := resolveProjectRoot(webDir); root != "" {
+		if rel, err := filepath.Rel(root, webDir); err == nil && !strings.HasPrefix(rel, "..") {
+			return filepath.ToSlash(rel)
+		}
+	}
+	return redactUserPath(webDir)
 }
 
 // newWebHandler construye el servidor HTTP local para `pet/web` con tipos MIME correctos
@@ -257,7 +374,7 @@ func main() {
 	if cfg.EnableStartup || cfg.DisableStartup {
 		enable := cfg.EnableStartup
 		if err := setAutoStartEnabled("", enable); err != nil {
-			fmt.Fprintf(os.Stderr, "Error configurando arranque automático: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Error configurando arranque automático: %s\n", sanitizeTextPaths(err.Error()))
 			os.Exit(1)
 		}
 		if enable {
@@ -275,18 +392,19 @@ func main() {
 
 	webDir, err := resolveWebDir(cfg.WebDir)
 	if err != nil {
-		logDesktopEvent("ERROR", "startup", fmt.Sprintf("resolveWebDir falló: %v", err))
+		errMsg := sanitizeTextPaths(err.Error())
+		logDesktopEvent("ERROR", "startup", fmt.Sprintf("resolveWebDir falló: %s", errMsg))
 		if !cfg.Silent {
-			showStartupErrorDialog("MEKA · Error de arranque", fmt.Sprintf("No se encontraron los archivos web de MEKA:\n%v", err))
+			showStartupErrorDialog("MEKA · Error de arranque", fmt.Sprintf("No se encontraron los archivos web de MEKA:\n%s", errMsg))
 		}
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: %s\n", errMsg)
 		os.Exit(1)
 	}
 	cfg.WebDir = webDir
 
 	if cfg.Uninstall {
 		if err := runUninstaller(cfg, webDir); err != nil {
-			fmt.Fprintf(os.Stderr, "Error al desinstalar MEKA: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Error al desinstalar MEKA: %s\n", sanitizeTextPaths(err.Error()))
 			os.Exit(1)
 		}
 		return
@@ -294,7 +412,7 @@ func main() {
 
 	if cfg.Install {
 		if err := runInstaller(cfg, webDir); err != nil {
-			fmt.Fprintf(os.Stderr, "Error al instalar MEKA: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Error al instalar MEKA: %s\n", sanitizeTextPaths(err.Error()))
 			os.Exit(1)
 		}
 		return
@@ -302,10 +420,10 @@ func main() {
 
 	if cfg.SelfTest {
 		if err := runSelfTest(webDir); err != nil {
-			fmt.Fprintf(os.Stderr, "Fallo en self-test: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Fallo en self-test: %s\n", sanitizeTextPaths(err.Error()))
 			os.Exit(1)
 		}
-		fmt.Printf("OK MEKA Go Desktop listo (webDir=%s)\n", webDir)
+		fmt.Printf("OK MEKA Go Desktop listo (webDir=%s)\n", formatWebDirForDisplay(webDir))
 		return
 	}
 

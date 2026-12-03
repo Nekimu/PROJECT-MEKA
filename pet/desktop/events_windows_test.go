@@ -97,9 +97,16 @@ func TestClassifyForegroundContext(t *testing.T) {
 		{name: "windows terminal coding", procName: "WindowsTerminal.exe", title: "PowerShell", quns: 5, wantMode: "coding", wantApp: "WindowsTerminal"},
 		{name: "vscode web in browser", procName: "msedge.exe", title: "app.js - vscode.dev", quns: 5, wantMode: "coding", wantApp: "msedge"},
 		{name: "zoom meeting", procName: "Zoom.exe", title: "Zoom Meeting", quns: 5, wantMode: "meeting", wantApp: "Zoom"},
+		{name: "new teams desktop meeting", procName: "ms-teams.exe", title: "Microsoft Teams", quns: 5, wantMode: "meeting", wantApp: "ms-teams"},
+		{name: "msteams desktop meeting", procName: "msteams.exe", title: "Reunión semanal - Microsoft Teams", quns: 5, wantMode: "meeting", wantApp: "msteams"},
+		{name: "teams live in chrome", procName: "chrome.exe", title: "Reunión - teams.live.com - Google Chrome", quns: 5, wantMode: "meeting", wantApp: "chrome"},
 		{name: "google meet in chrome", procName: "chrome.exe", title: "Meet - abc-defg-hij - Google Chrome", quns: 5, wantMode: "meeting", wantApp: "chrome"},
 		{name: "discord voice call", procName: "Discord.exe", title: "Voice Connected - General", quns: 5, wantMode: "meeting", wantApp: "Discord"},
 		{name: "discord text chat stays normal", procName: "Discord.exe", title: "#general - Discord", quns: 5, wantMode: "normal", wantApp: "Discord"},
+		{name: "slack huddle meeting", procName: "Slack.exe", title: "Huddle - #engineering - Slack", quns: 5, wantMode: "meeting", wantApp: "Slack"},
+		{name: "slack text chat stays normal", procName: "Slack.exe", title: "#general - Slack", quns: 5, wantMode: "normal", wantApp: "Slack"},
+		{name: "whatsapp call meeting", procName: "WhatsApp.exe", title: "Llamada entrante - WhatsApp", quns: 5, wantMode: "meeting", wantApp: "WhatsApp"},
+		{name: "whatsapp text chat stays normal", procName: "WhatsApp.exe", title: "WhatsApp", quns: 5, wantMode: "normal", wantApp: "WhatsApp"},
 		{name: "youtube fullscreen in chrome", procName: "chrome.exe", title: "Lo-fi Radio - YouTube", quns: qunsBusy, wantMode: "media_fullscreen", wantApp: "chrome"},
 		{name: "vlc fullscreen", procName: "vlc.exe", title: "Movie.mkv - VLC media player", quns: qunsRunningD3DFullScreen, wantMode: "media_fullscreen", wantApp: "vlc"},
 		{name: "known game process", procName: "VALORANT-Win64-Shipping.exe", title: "VALORANT", quns: 5, wantMode: "gaming", wantApp: "VALORANT-Win64-Shipping"},
@@ -116,6 +123,186 @@ func TestClassifyForegroundContext(t *testing.T) {
 			if gotMode != tc.wantMode || gotApp != tc.wantApp {
 				t.Errorf("classifyForegroundContext(%q, %q, %d) = (%q, %q), want (%q, %q)",
 					tc.procName, tc.title, tc.quns, gotMode, gotApp, tc.wantMode, tc.wantApp)
+			}
+		})
+	}
+}
+
+func TestFullscreenAutoHideAndIDEExemption(t *testing.T) {
+	t.Parallel()
+
+	mon := winRect{Left: 0, Top: 0, Right: 1920, Bottom: 1080}
+	workNormal := winRect{Left: 0, Top: 0, Right: 1920, Bottom: 1032}
+	workAutoHide := winRect{Left: 0, Top: 0, Right: 1920, Bottom: 1080}
+
+	tests := []struct {
+		name        string
+		procName    string
+		title       string
+		className   string
+		win         winRect
+		work        winRect
+		style       uintptr
+		quns        uint32
+		sameMonitor bool
+		wantHide    bool
+	}{
+		{
+			name:        "youtube_f11_chrome_hides",
+			procName:    "chrome.exe",
+			title:       "YouTube - Google Chrome",
+			className:   "Chrome_WidgetWin_1",
+			win:         mon,
+			work:        workNormal,
+			style:       0x16000000,
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    true,
+		},
+		{
+			name:        "webpage_f11_brave_with_autohide_taskbar_hides",
+			procName:    "brave.exe",
+			title:       "Artículo - Brave",
+			className:   "Chrome_WidgetWin_1",
+			win:         mon,
+			work:        workAutoHide,
+			style:       0x16000000,
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    true,
+		},
+		{
+			name:        "maximized_brave_normal_does_not_hide",
+			procName:    "brave.exe",
+			title:       "GitHub - Brave",
+			className:   "Chrome_WidgetWin_1",
+			win:         winRect{Left: -8, Top: -8, Right: 1928, Bottom: 1040},
+			work:        workNormal,
+			style:       uintptr(wsMaximize | wsCaption),
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    false,
+		},
+		{
+			name:        "maximized_brave_with_autohide_taskbar_does_not_hide",
+			procName:    "brave.exe",
+			title:       "GitHub - Brave",
+			className:   "Chrome_WidgetWin_1",
+			win:         winRect{Left: -8, Top: -8, Right: 1928, Bottom: 1088},
+			work:        workAutoHide,
+			style:       uintptr(wsMaximize | wsCaption),
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    false,
+		},
+		{
+			name:        "antigravity_ide_fullscreen_exempt",
+			procName:    "Antigravity.exe",
+			title:       "Project MEKA - Antigravity",
+			className:   "Chrome_WidgetWin_1",
+			win:         mon,
+			work:        workNormal,
+			style:       0x16000000,
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    false,
+		},
+		{
+			name:        "claude_desktop_fullscreen_exempt",
+			procName:    "claude.exe",
+			title:       "Claude",
+			className:   "Chrome_WidgetWin_1",
+			win:         mon,
+			work:        workNormal,
+			style:       0x16000000,
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    false,
+		},
+		{
+			name:        "claude_code_terminal_fullscreen_exempt",
+			procName:    "WindowsTerminal.exe",
+			title:       "claude",
+			className:   "CASCADIA_HOSTING_WINDOW_CLASS",
+			win:         mon,
+			work:        workNormal,
+			style:       0x16000000,
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    false,
+		},
+		{
+			name:        "vscode_and_cursor_fullscreen_exempt",
+			procName:    "Code.exe",
+			title:       "Visual Studio Code",
+			className:   "Chrome_WidgetWin_1",
+			win:         mon,
+			work:        workNormal,
+			style:       0x16000000,
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    false,
+		},
+		{
+			name:        "web_ide_in_chrome_fullscreen_exempt",
+			procName:    "chrome.exe",
+			title:       "app.js - vscode.dev",
+			className:   "Chrome_WidgetWin_1",
+			win:         mon,
+			work:        workNormal,
+			style:       0x16000000,
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    false,
+		},
+		{
+			name:        "vlc_and_d3d_game_hide",
+			procName:    "vlc.exe",
+			title:       "Video - VLC media player",
+			className:   "Qt5152QWindowIcon",
+			win:         mon,
+			work:        workNormal,
+			style:       0x16000000,
+			quns:        qunsRunningD3DFullScreen,
+			sameMonitor: true,
+			wantHide:    true,
+		},
+		{
+			name:        "other_monitor_fullscreen_does_not_hide",
+			procName:    "chrome.exe",
+			title:       "YouTube - Google Chrome",
+			className:   "Chrome_WidgetWin_1",
+			win:         mon,
+			work:        workNormal,
+			style:       0x16000000,
+			quns:        5,
+			sameMonitor: false,
+			wantHide:    false,
+		},
+		{
+			name:        "desktop_shell_classes_never_hide",
+			procName:    "explorer.exe",
+			title:       "Program Manager",
+			className:   "Progman",
+			win:         mon,
+			work:        workNormal,
+			style:       0x16000000,
+			quns:        5,
+			sameMonitor: true,
+			wantHide:    false,
+		},
+	}
+
+	for _, tc := range tests {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got := shouldAutoHideIslandForForeground(
+				tc.procName, tc.title, tc.className, tc.win, mon, tc.work, tc.style, tc.quns, tc.sameMonitor,
+			)
+			if got != tc.wantHide {
+				t.Fatalf("shouldAutoHideIslandForForeground(%q, %q) = %v, want %v",
+					tc.procName, tc.title, got, tc.wantHide)
 			}
 		})
 	}
@@ -383,5 +570,18 @@ func TestWindowsEventMonitorContextLifecycle(t *testing.T) {
 	case <-done:
 	case <-time.After(3 * time.Second):
 		t.Fatal("timeout esperando cierre limpio de los monitores Win32 al cancelar context")
+	}
+}
+
+func TestRepeatedVolumeCallsDoNotDoubleFree(t *testing.T) {
+	// Regresión contra doble comRelease(enumerator) en readSystemVolumeOnce / toggleSystemMuteNative.
+	for i := 0; i < 15; i++ {
+		vol, ok := readSystemVolumeOnce()
+		if ok && (vol.Percent < 0 || vol.Percent > 100) {
+			t.Fatalf("porcentaje de volumen fuera de rango [0,100]: %d", vol.Percent)
+		}
+	}
+	if sendMediaKeyNative("invalid") {
+		t.Fatal("sendMediaKeyNative debe rechazar acciones desconocidas")
 	}
 }

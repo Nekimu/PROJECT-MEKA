@@ -22,6 +22,28 @@ func TestWin32ABIStructSizes(t *testing.T) {
 		if got := unsafe.Sizeof(notifyIconDataW{}); got != 976 {
 			t.Fatalf("sizeof(notifyIconDataW) = %d, se esperaba 976 en amd64", got)
 		}
+		if got := unsafe.Sizeof(monitorInfo{}); got != 40 {
+			t.Fatalf("sizeof(monitorInfo) = %d, se esperaba 40 en amd64", got)
+		}
+		if got := unsafe.Sizeof(processEntry32W{}); got != 568 {
+			t.Fatalf("sizeof(processEntry32W) = %d, se esperaba 568 en amd64", got)
+		}
+	}
+}
+
+func TestResolveInitialWindowVisibility(t *testing.T) {
+	t.Parallel()
+	if !resolveInitialWindowVisibility(Config{}) {
+		t.Fatal("el arranque normal debe mostrarse visible en pantalla")
+	}
+	if !resolveInitialWindowVisibility(Config{Startup: true}) {
+		t.Fatal("el arranque automático con Windows (--startup) debe mostrarse visible en pantalla")
+	}
+	if resolveInitialWindowVisibility(Config{Startup: true, StartHidden: true}) {
+		t.Fatal("--hidden debe iniciar oculto en bandeja")
+	}
+	if !resolveInitialWindowVisibility(Config{StartHidden: true, ShowWindow: true}) {
+		t.Fatal("--show explícito debe imponerse sobre --hidden")
 	}
 }
 
@@ -39,7 +61,7 @@ func TestCreateKillOnCloseJob(t *testing.T) {
 
 func TestResolveDesktopDir(t *testing.T) {
 	t.Parallel()
-	got := resolveDesktopDir(`C:\Users\FallbackUser`)
+	got := resolveDesktopDir(filepath.Join(t.TempDir(), "Profile"))
 	if strings.TrimSpace(got) == "" {
 		t.Fatal("resolveDesktopDir devolvió cadena vacía")
 	}
@@ -47,11 +69,19 @@ func TestResolveDesktopDir(t *testing.T) {
 
 func TestBuildAutoStartCommand(t *testing.T) {
 	t.Parallel()
-	if got := buildAutoStartCommand(`C:\Users\Test\AppData\Local\Programs\MEKA\MEKA.exe`); got != `"C:\Users\Test\AppData\Local\Programs\MEKA\MEKA.exe" --startup` {
-		t.Fatalf("buildAutoStartCommand inesperado: %q", got)
+	exePath := filepath.Join(t.TempDir(), "Programs", "MEKA", "MEKA.exe")
+	want := `"` + exePath + `" --startup`
+	if got := buildAutoStartCommand(exePath); got != want {
+		t.Fatalf("buildAutoStartCommand inesperado: %q, want %q", got, want)
 	}
 	if got := buildAutoStartCommand("   "); got != "" {
 		t.Fatalf("entrada vacía debía devolver '', obtuvo %q", got)
+	}
+	if got := formatProjectRootForDisplay(filepath.Join(t.TempDir(), "PROJECT-MEKA")); got != "PROJECT-MEKA" {
+		t.Fatalf("formatProjectRootForDisplay inesperado: %q", got)
+	}
+	if got := formatProjectRootForDisplay(""); got != "<REPO_ROOT>" {
+		t.Fatalf("formatProjectRootForDisplay vacío = %q, want <REPO_ROOT>", got)
 	}
 }
 
@@ -111,7 +141,7 @@ func TestCoreRestartTracker(t *testing.T) {
 func TestShutdownCoordinatorIdempotent(t *testing.T) {
 	t.Parallel()
 	var calls atomic.Int32
-	s := newShutdownCoordinator(shutdownCoordinator{
+	s := newShutdownCoordinator(&shutdownCoordinator{
 		cancel:     func() { calls.Add(1) },
 		stopTray:   func() { calls.Add(1) },
 		stopHTTP:   func() { calls.Add(1) },
@@ -177,5 +207,103 @@ func TestNoTaskbarStyleAndVisibilityHelpers(t *testing.T) {
 	visibleStyle := computeWindowStyleForVisibility(true)
 	if visibleStyle&wsVisible == 0 || visibleStyle&wsPopup == 0 {
 		t.Fatalf("estilo visible inesperado: 0x%x", visibleStyle)
+	}
+}
+
+func TestComputeKeyboardFocusExStyle(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name          string
+		initial       uintptr
+		wantsKeyboard bool
+	}{
+		{
+			name:          "wants_keyboard_true_clears_noactivate_and_keeps_toolwindow",
+			initial:       uintptr(wsExAppWindow | wsExLayered | wsExNoActivate | wsExNoRedirectionBitmap),
+			wantsKeyboard: true,
+		},
+		{
+			name:          "wants_keyboard_false_sets_noactivate_and_keeps_toolwindow",
+			initial:       uintptr(wsExAppWindow | wsExLayered | wsExToolWindow | wsExTopmost | wsExNoRedirectionBitmap),
+			wantsKeyboard: false,
+		},
+		{
+			name:          "wants_keyboard_true_from_zero",
+			initial:       0,
+			wantsKeyboard: true,
+		},
+		{
+			name:          "wants_keyboard_false_from_zero",
+			initial:       0,
+			wantsKeyboard: false,
+		},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got := computeKeyboardFocusExStyle(tc.initial, tc.wantsKeyboard)
+
+			if got&wsExToolWindow == 0 {
+				t.Fatalf("wsExToolWindow debe permanecer activo: 0x%x", got)
+			}
+			if got&wsExTopmost == 0 {
+				t.Fatalf("wsExTopmost debe permanecer activo: 0x%x", got)
+			}
+			if got&wsExAppWindow != 0 {
+				t.Fatalf("wsExAppWindow debe permanecer en 0: 0x%x", got)
+			}
+			if got&wsExLayered != 0 {
+				t.Fatalf("wsExLayered debe permanecer en 0: 0x%x", got)
+			}
+			if tc.initial&wsExNoRedirectionBitmap != 0 && got&wsExNoRedirectionBitmap == 0 {
+				t.Fatalf("wsExNoRedirectionBitmap debía preservarse: 0x%x", got)
+			}
+			if tc.wantsKeyboard {
+				if got&wsExNoActivate != 0 {
+					t.Fatalf("wsExNoActivate debía limpiarse cuando wantsKeyboard=true: 0x%x", got)
+				}
+			} else {
+				if got&wsExNoActivate == 0 {
+					t.Fatalf("wsExNoActivate debía activarse cuando wantsKeyboard=false: 0x%x", got)
+				}
+			}
+		})
+	}
+}
+
+func TestAllowlistedExternalTargetsAndSafeMediaFocus(t *testing.T) {
+	t.Parallel()
+	allowed := []string{
+		"ms-settings:apps-volume",
+		"spotify:",
+		"https://music.youtube.com/",
+		"https://www.youtube.com/results?search_query=Weight+of+the+World",
+	}
+	for _, target := range allowed {
+		if !isAllowedExternalTarget(target) {
+			t.Fatalf("destino seguro rechazado: %q", target)
+		}
+	}
+
+	rejected := []string{
+		"",
+		"calc.exe",
+		"cmd.exe /c dir",
+		"file:///etc/passwd",
+		"javascript:alert(1)",
+		"https://example.com/",
+		"ms-settings:apps-volume\ncalc.exe",
+	}
+	for _, target := range rejected {
+		if isAllowedExternalTarget(target) {
+			t.Fatalf("destino peligroso aceptado: %q", target)
+		}
+	}
+
+	if focusOrOpenMediaPlayer(0, "__nonexistent_player_meka_test__") {
+		t.Fatal("focusOrOpenMediaPlayer debía devolver false para un reproductor inexistente")
 	}
 }

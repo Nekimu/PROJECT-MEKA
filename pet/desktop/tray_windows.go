@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -173,7 +174,11 @@ func (t *trayController) addOrUpdateIcon(modify bool) {
 		nid.hIcon = t.hIcon
 		nid.uFlags |= nifIcon
 	}
-	copyUTF16Fixed(nid.szTip[:], "MEKA · En segundo plano (clic para mostrar/ocultar)")
+	tip := "MEKA · En bandeja (clic para mostrar)"
+	if t.actions.IsVisible != nil && t.actions.IsVisible() {
+		tip = "MEKA · Visible (clic para ocultar en bandeja)"
+	}
+	copyUTF16Fixed(nid.szTip[:], tip)
 
 	action := uintptr(nimAdd)
 	if modify && t.iconAdded {
@@ -187,6 +192,15 @@ func (t *trayController) addOrUpdateIcon(modify bool) {
 	if ret != 0 {
 		t.iconAdded = true
 	}
+}
+
+func (t *trayController) isIconAdded() bool {
+	if t == nil {
+		return false
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return !t.closed && t.iconAdded
 }
 
 func (t *trayController) showBalloon(title, body string) {
@@ -365,9 +379,19 @@ func showTrayBalloon(title, body string) {
 	}
 }
 
+func ensureTrayIconPresent() {
+	activeTrayMu.RLock()
+	ctrl := activeTray
+	activeTrayMu.RUnlock()
+	if ctrl != nil {
+		ctrl.addOrUpdateIcon(true)
+	}
+}
+
 func getTrayWindowProc() uintptr {
 	trayProcOnce.Do(func() {
 		trayProcPtr = syscall.NewCallback(func(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
+			defer recoverAndLog("tray-wndproc")
 			trayWinMu.RLock()
 			ctrl := trayWinStates[hwnd]
 			trayWinMu.RUnlock()
@@ -437,7 +461,12 @@ func openMekaLogsDirectory() {
 		HideWindow:    true,
 		CreationFlags: 0x08000000,
 	}
-	_ = cmd.Start()
+	if err := cmd.Start(); err == nil {
+		go func() {
+			defer recoverAndLog("reap-logs-explorer")
+			_ = cmd.Wait()
+		}()
+	}
 }
 
 func startTrayController(ctx context.Context, webDir string, actions trayActions) func() {
@@ -533,8 +562,20 @@ func startTrayController(ctx context.Context, webDir string, actions trayActions
 		stopDone := make(chan struct{})
 		go func() {
 			defer close(stopDone)
-			<-ctx.Done()
-			ctrl.removeIconAndClose()
+			defer recoverAndLog("tray-ensure")
+			ensureTicker := time.NewTicker(20 * time.Second)
+			defer ensureTicker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					ctrl.removeIconAndClose()
+					return
+				case <-ensureTicker.C:
+					if !ctrl.isIconAdded() {
+						ctrl.addOrUpdateIcon(false)
+					}
+				}
+			}
 		}()
 
 		var m winMsg
