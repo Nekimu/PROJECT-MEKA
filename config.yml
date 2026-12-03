@@ -62,10 +62,14 @@ ai:
 
   providers:
     ollama:
-      model: "gemma3:12b"    # Debe ser multimodal para analizar imágenes
-      base_url: "http://localhost:11434"
+      model: "auto"          # El que mejor va en este equipo (ai/hardware.py); cambia si cambias de PC
+      # auto_catalog: [...]  # Opcional: tu lista (names, ram_gb; opcionales cpu_ok, thinking, vision, label)
+      base_url: "http://127.0.0.1:11434"  # No "localhost": en Windows prueba IPv6 primero y tarda ~2 s por conexión
       temperature: 0.8
       keep_alive: 0          # 0 = descarga el modelo tras cada respuesta (ahorra RAM); "5m" = más rápido
+      # thinking: false      # qwen3 / gemma4 / deepseek: sin razonamiento previo (en CPU agota num_predict)
+      # Con 16 GB sin GPU, Gemma 4 E2B tarda ~14 s en cargarse: keep_alive 0 lo paga en cada
+      # mensaje; "5m" lo evita a cambio de ~3 GB mientras charlas (docs/RENDIMIENTO_CORE.md)
       options:               # Parámetros avanzados de generación de Ollama
         num_predict: 512
         top_k: 40
@@ -104,7 +108,7 @@ system:                      # Música y batería para la Dynamic Island (evento
   battery_interval: 60
   notifications:             # Notificaciones de Windows en la isla (privadas: nunca a la nube ni al MCP)
     enabled: true
-    apps: ["*"]              # Apps permitidas por nombre ("WhatsApp", "Outlook"...); "*" = todas
+    apps: ["*"]              # Apps permitidas ("WhatsApp", "Teams"...: vale el alias); "*" = todas
     blocked: []              # Apps que nunca se muestran
     hide_codes: true         # Oculta códigos de verificación (2FA, OTP, PIN)
     max_items: 20
@@ -113,7 +117,7 @@ system:                      # Música y batería para la Dynamic Island (evento
 focus:                       # Modo concentración: retiene lo que distrae durante un bloque de trabajo
   default_minutes: 25
   max_minutes: 240
-  allow_apps: []             # Notificaciones que pasan igual (p. ej. ["Teams"] para llamadas)
+  allow_apps: []             # Pasan igual; ["Teams"] vale para "Microsoft Teams" y MSTeams
   battery_alert: 15          # La batería por debajo de este % (sin cargar) avisa igual
 
 tasks:                       # Agenda: «recuérdame…», «¿qué tareas me quedan?», «ya pagué la luz»
@@ -140,11 +144,12 @@ hands:                       # Las "manos" de MEKA (fase 3): leer carpetas que t
   folders: {}                # Fuera de estas carpetas, nada. Ejemplos:
   #  descargas: "~/Downloads"
   #  notas: {path: "~/Documents/Notas", private: true}   # private: el MCP (nube) no la ve
-  # ⚠️ ESCRITURA POSPUESTA (T-042): no uses writable: true hasta resolver el aislamiento del
-  #    sistema (usuario restringido de Windows o Docker). El código existe y está probado, pero
-  #    por decisión del proyecto ninguna carpeta real admite cambios todavía.
+  # Escritura (T-042): cada cambio pide permiso, deja un punto de restauración y lo ejecuta un
+  #  proceso de integridad baja que Windows solo deja escribir en estas carpetas
+  #  (docs/MANOS_AISLAMIENTO.md). Fuera de Windows, writable se rechaza.
   #  ordenar: {path: "~/Ordenar", writable: true}       # Admite cambios: cada uno pide permiso
   #                                                     # y deja un punto de restauración
+  sandbox: low_integrity     # Aislamiento de la escritura: low_integrity | off (solo pruebas)
   deny: []                   # Patrones extra que nunca se tocan (ya protegidos: .env, llaves, .git...)
   max_read_chars: 20000      # Caracteres máximos al leer un archivo
   max_results: 200           # Resultados máximos al listar o buscar
