@@ -6,6 +6,8 @@ Contrato en docs/VISION.md («Contrato de eventos») y coordinacion/README.md.
 import asyncio
 import contextlib
 import json
+import re
+from urllib.parse import unquote, urlsplit
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect, status
 
@@ -22,12 +24,60 @@ logger = setup_logger("Server")
 router = APIRouter(prefix="/v1", tags=["eventos"])
 
 
+_LOCAL_HTML = re.compile(r"/[A-Za-z]:/[^\\]*\.html?", re.IGNORECASE)
+_COLOR = re.compile(r"#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?(?:[0-9A-Fa-f]{2})?")
+RADAR_LIMITS = {"id": 200, "title": 200, "summary": 1000, "category": 60, "badge": 30, "url": 2048}
+
+
+def safe_radar_url(url: str) -> bool:
+    """La isla abre el enlace al pulsar la alerta: solo https o un HTML en un disco local.
+
+    Fuera: http (sin cifrar), javascript:/data:, y sobre todo las rutas UNC
+    (file:////equipo/carpeta, file:///\\\\equipo): abrirlas manda el hash NTLM de Windows
+    a ese equipo."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    if "\\" in url or "%5c" in url.lower() or any(ord(c) < 32 for c in url):
+        return False
+    if parts.scheme == "https":
+        return bool(parts.hostname) and not parts.username and not parts.password
+    if parts.scheme == "file":
+        path = unquote(parts.path)
+        return (
+            parts.netloc == ""
+            and not path.startswith("//")
+            and ".." not in path.split("/")
+            and "\\" not in path
+            and _LOCAL_HTML.fullmatch(path) is not None
+        )
+    return False
+
+
+def _radar_errors(data: dict) -> list[str]:
+    errors = [
+        f"radar.alert.{name}: máximo {limit} caracteres"
+        for name, limit in RADAR_LIMITS.items()
+        if isinstance(data.get(name), str) and len(data[name]) > limit
+    ]
+    url = data.get("url")
+    if isinstance(url, str) and url and not safe_radar_url(url):
+        errors.append("radar.alert.url: solo https:// o file:///X:/....html en un disco local")
+    color = data.get("color")
+    if isinstance(color, str) and color and not _COLOR.fullmatch(color):
+        errors.append("radar.alert.color: se esperaba #RGB, #RRGGBB o #RRGGBBAA")
+    return errors
+
+
 def validate_event(type_: str, data: dict) -> dict:
     if type_ in CORE_ONLY_EVENTS:
         raise ValueError(
             f"{type_} lo emite el núcleo: para pedir permiso usa POST /v1/confirmations"
         )
     errors = contract.validate(type_, data)
+    if not errors and type_ == "radar.alert":
+        errors = _radar_errors(data)
     if errors:
         raise ValueError(
             "; ".join(errors)
