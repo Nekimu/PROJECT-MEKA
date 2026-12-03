@@ -4,6 +4,13 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Núcleo: aislamiento, radar y arranque (diciembre 2026)
+- **Manos con aislamiento del sistema (T-042)**: la escritura se activa. Cada cambio aprobado lo ejecuta un proceso de **integridad baja** de Windows que solo puede escribir en las carpetas `writable` (etiquetadas con `icacls`); sin administrador ni RAM extra. Evaluado frente a usuario restringido y Docker/WSL2 en `docs/MANOS_AISLAMIENTO.md`. Nuevo `hands.sandbox`.
+- **Cerebro automático (`model: auto`)**: MEKA elige el modelo local según RAM, CPU y GPU, se ajusta a lo descargado y avisa si cambias de equipo (`ai/hardware.py`, `scripts/elegir_modelo.py`). En el portátil de referencia, Gemma 4 E2B.
+- **Contrato 1.13 · `radar.alert`**: el Core valida el enlace (solo `https://` o un `.html` en un disco local; nunca rutas de red UNC, que filtrarían el hash NTLM, ni `http`), el color y las longitudes.
+- **Arranque con Ollama lento**: el diagnóstico reintenta ~2 min sin errores CRITICAL falsos.
+- **Notificaciones de Windows (T-073)**: un toast roto ya no vacía la bandeja, plantillas antiguas, nombre de la app desde el AUMID y alias en filtros y en el modo concentración («Teams» = «Microsoft Teams»).
+
 ### Compañera de escritorio (Go + Pixel Art)
 - **App de escritorio nativa en Go** (`pet/desktop/`): cliente ultraligero con Microsoft Edge WebView2, ventana fija (`300×390 px`) no redimensionable, siempre visible (`Always on Top`) sobre cualquier ventana, fondo 100 % transparente con DWM/COM y cero dependencias de Rust ni de interfaces en Python.
 - **Pixel Art animado y física táctil**: avatares `dva_pixel` y `clawd_pixel` con WebP animados en 64×64 escalados `NEAREST`, sombras dinámicas reactivas que se comprimen/expanden con saltos y respiración, y respuesta elástica interactiva al hacer clic o arrastrar.
@@ -54,7 +61,7 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ### Manos (fase 3)
 - **Lectura** de carpetas autorizadas (`hands.folders`): listar, leer (también PDF, DOCX y XLSX) y buscar, por API y MCP. Sin escapes (`..`, enlaces simbólicos), archivos sensibles siempre protegidos y carpetas `private` ocultas al MCP.
-- **Escritura** (escribir, mover, borrar, crear carpetas) con permiso por cambio, punto de restauración en un git "sombra" y deshacer. **Inactiva** hasta resolver el aislamiento del sistema (T-042).
+- **Escritura** (escribir, mover, borrar, crear carpetas) con permiso por cambio, punto de restauración en un git "sombra" y deshacer. Activa desde T-042 con aislamiento de integridad baja.
 
 ### Contrato y pruebas
 - Contrato **1.4 → 1.8** (siempre aditivo, con su historial en `core/contract.py`).

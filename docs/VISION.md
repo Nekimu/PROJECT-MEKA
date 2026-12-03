@@ -50,7 +50,7 @@ flowchart TB
 |---|---|---|
 | **Alma** | Personalidad, memoria por usuario, estado de la mascota | ✅ Personalidad y memoria en SQLite |
 | **Cerebro** | Generar respuestas e interpretar imágenes y documentos | ✅ Ollama, Claude y Gemini (`ai/providers/`) |
-| **Manos** | Leer y organizar archivos en carpetas autorizadas | ✅ Lectura (`core/hands/`, `/v1/hands`) · 💤 Escritura implementada pero inactiva hasta aislar el sistema (T-042) |
+| **Manos** | Leer y organizar archivos en carpetas autorizadas | ✅ Lectura (`core/hands/`, `/v1/hands`) · ✅ Escritura con permiso, deshacer y aislamiento de Windows (integridad baja, T-042) |
 | **Cuerpo** | Mostrar a la mascota y recoger la interacción | ✅ Telegram · ✅ MCP · ✅ prototipo de escritorio |
 
 ## Contrato de eventos
