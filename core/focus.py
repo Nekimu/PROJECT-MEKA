@@ -18,6 +18,7 @@ import time
 
 from core.events import EventBus
 from core.logger import setup_logger
+from core.system.notifications import app_matches
 
 logger = setup_logger("Focus")
 
@@ -30,7 +31,7 @@ ALWAYS = frozenset({
 # Se retienen (y se cuentan para el resumen)
 HELD = frozenset({
     "system.notification", "system.notification_removed", "system.media", "system.battery",
-    "message", "agent.working", "agent.done", "nudge",
+    "message", "agent.working", "agent.done", "nudge", "radar.alert",
 })  # fmt: skip
 
 
@@ -39,7 +40,9 @@ class FocusMode:
         cfg = config.get("focus") or {}
         self.default_minutes = int(cfg.get("default_minutes", 25))
         self.max_minutes = int(cfg.get("max_minutes", 240))
-        self.allow_apps = {a.lower() for a in cfg.get("allow_apps") or []}
+        self.allow_apps = [
+            str(a) for a in cfg.get("allow_apps") or []
+        ]  # "Teams" ≈ "Microsoft Teams"
         self.battery_alert = int(cfg.get("battery_alert", 15))
         self.bus = bus
         self.until: float | None = None
@@ -65,7 +68,9 @@ class FocusMode:
     def allows(self, type_: str, data: dict) -> bool:
         if not self.active or type_ in ALWAYS or type_ not in HELD:
             return True
-        if type_ == "system.notification" and str(data.get("app", "")).lower() in self.allow_apps:
+        if type_ == "system.notification" and app_matches(
+            self.allow_apps, str(data.get("app", ""))
+        ):
             return True  # App importante: pasa
         if (
             type_ == "system.battery"

@@ -1,6 +1,7 @@
 """Cambios de las manos (T-005): permiso, punto de restauración y deshacer."""
 
 import asyncio
+import sys
 import threading
 import time
 
@@ -26,10 +27,12 @@ def setup(tmp_path):
     bus = EventBus()
     config = {
         "hands": {
+            # En Windows, con el aislamiento real (integridad baja); la CI (Linux) no lo tiene
+            "sandbox": "low_integrity" if sys.platform == "win32" else "off",
             "folders": {
                 "ordenar": {"path": str(folder), "writable": True},
                 "leer": str(folder / "solo-lectura"),
-            }
+            },
         }
     }
     hands = Hands(

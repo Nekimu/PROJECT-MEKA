@@ -11,7 +11,7 @@ import time
 
 from core.confirmations import ConfirmationRegistry
 from core.events import EventBus
-from core.hands import reader
+from core.hands import reader, sandbox
 from core.hands.changes import ChangesMixin
 from core.hands.policy import Folder, HandsError, parse_folders
 from core.hands.restore import RestorePoints
@@ -45,6 +45,7 @@ class Hands(ChangesMixin):
         self.runs = runs
         self.confirmations = confirmations
         self.restore_points = restore_points
+        self.sandbox = sandbox.build(config)  # 2.ª capa: el sistema operativo limita la escritura
         for folder in self.folders.values():
             if not folder.root.is_dir():
                 logger.warning(f"Carpeta autorizada '{folder.name}' no existe: {folder.root}")

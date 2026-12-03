@@ -24,6 +24,7 @@ FINGERPRINTS = {
     "1.10": "d8526fbc821e63ed",
     "1.11": "6d6c19ad1eeaac2d",
     "1.12": "7a4bdddfc0a96909",
+    "1.13": "4abf9a06792476bf",
 }
 
 
@@ -131,3 +132,42 @@ def test_external_events_are_validated(tmp_path, data, error):
 def test_unknown_extra_fields_are_allowed():
     """Compatibilidad hacia delante: un núcleo más nuevo puede añadir campos."""
     assert contract.validate("agent.done", {"summary": "ok", "nuevo": 1}) == []
+
+
+def test_radar_alert_external_events(tmp_path):
+    """POST /v1/events acepta radar.alert (mínimo y completo) y rechaza payloads inválidos."""
+    assert "radar.alert" in contract.OUTBOUND
+    assert "radar.alert" not in contract.CORE_ONLY_EVENTS
+
+    engine = make_engine(tmp_path)
+    events = engine.bus.subscribe()
+    with make_client(engine) as client:
+        minimal = {"id": "ev-1", "title": "Nuevo modelo"}
+        res_min = client.post("/v1/events", json={"type": "radar.alert", "data": minimal})
+        assert res_min.status_code == 202
+
+        full = {
+            "id": "ev-2",
+            "title": "Lanzamiento",
+            "summary": "Resumen breve",
+            "category": "IA",
+            "color": "#3b82f6",
+            "badge": "HOY",
+            "url": "file:///C:/Radar/Novedades/index.html?event=ev-2",
+        }
+        res_full = client.post("/v1/events", json={"type": "radar.alert", "data": full})
+        assert res_full.status_code == 202
+
+        for bad_data, expected in [
+            ({"title": "Sin id"}, "falta el campo obligatorio 'id'"),
+            ({"id": "ev-3"}, "falta el campo obligatorio 'title'"),
+            ({"id": "ev-4", "title": 123}, "radar.alert.title"),
+            ({"id": "ev-5", "title": "Ok", "url": 99}, "radar.alert.url"),
+        ]:
+            bad_res = client.post("/v1/events", json={"type": "radar.alert", "data": bad_data})
+            assert bad_res.status_code == 422 and expected in bad_res.json()["detail"]
+
+    emitted = []
+    while not events.empty():
+        emitted.append(events.get_nowait())
+    assert [e["data"] for e in emitted] == [minimal, full]

@@ -11,6 +11,9 @@ Documentación interactiva de la API: http://127.0.0.1:8765/docs
 """
 
 import asyncio
+import contextlib
+import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -40,8 +43,15 @@ def create_app(
             app.state.engine = MekaEngine(config)
         engine = app.state.engine
         engine.clear_temp()
-        if startup_checks:
-            await asyncio.to_thread(engine.check_health)
+        # El diagnóstico solo avisa en el registro: en segundo plano, para no retrasar el arranque
+        # (con Ollama apagado, cada conexión rechazada tarda ~2 s en Windows)
+        # Al encender el PC, Ollama tarda en responder: se reintenta ~2 min sin falsas alarmas
+        stop_checks = threading.Event()
+        checks = (
+            asyncio.create_task(asyncio.to_thread(engine.wait_until_ready, stop_checks))
+            if startup_checks
+            else None
+        )
         await engine.system.start()
         await engine.proactive.start()
         logger.info(f"MEKA Core listo con {engine.persona.name} ({engine.persona.id})")
@@ -50,6 +60,10 @@ def create_app(
         try:
             yield
         finally:
+            stop_checks.set()
+            if checks is not None and not checks.done():
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await asyncio.wait_for(checks, 5)
             await engine.proactive.stop()
             await engine.system.stop()
             engine.close()
@@ -78,12 +92,29 @@ def create_app(
     return app
 
 
+class QuietPolling(logging.Filter):
+    """El registro de accesos sin el sondeo periódico (salud y estado del sistema, ~55 líneas por
+    minuto con la isla abierta): solo las respuestas correctas a esas rutas; lo demás se ve."""
+
+    QUIET = ("/v1/health", "/v1/system", "/v1/system/notifications", "/v1/proactive")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args if isinstance(record.args, tuple) else ()
+        if len(args) >= 5:
+            method, path, status = args[1], str(args[2]).split("?")[0], args[4]
+            return not (method == "GET" and path in self.QUIET and status == 200)
+        return True
+
+
 def build_server(config: dict, engine: MekaEngine | None = None):
     """Servidor uvicorn listo para `await server.serve()`."""
     import uvicorn
 
     server = config.get("server", {})
     app = create_app(config, engine)
+    access = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, QuietPolling) for f in access.filters):
+        access.addFilter(QuietPolling())
     return uvicorn.Server(
         uvicorn.Config(
             app,
