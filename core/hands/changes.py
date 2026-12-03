@@ -26,6 +26,12 @@ class ChangesMixin:
             if self.confirmations is None or self.restore_points is None:
                 raise HandsError("Los cambios no están disponibles en este núcleo", 503)
             folder = self._folder(name, include_private)
+            if not self.sandbox.available:
+                raise HandsError(
+                    "Escritura desactivada: este equipo no tiene el aislamiento de las manos "
+                    "(integridad baja de Windows). Ver docs/MANOS_AISLAMIENTO.md",
+                    503,
+                )
             change = plan(folder, denied=self.denied, **kwargs)
             self._check_backup_size(folder, change)
             approved = await self.confirmations.ask(
@@ -38,7 +44,7 @@ class ChangesMixin:
             operation = await asyncio.to_thread(
                 self.restore_points.snapshot, folder, change.op, change.paths
             )
-            await asyncio.to_thread(writer.apply, change)
+            await asyncio.to_thread(self.sandbox.apply, change, folder)
             self._publish("agent.done", summary=f"Hecho: {change.summary}")
             return {"op_id": operation.id, "op": change.op, "paths": change.paths}
         except HandsError as e:
