@@ -20,29 +20,29 @@
   const FX = {
     idle:      { motion: "breathe",  label: "Stand By" },
     standby:   { motion: "breathe",  label: "Stand By" },
-    greet:     { motion: "sway",     label: "Saludando",    particle: "👋",   miniParticle: "👋",    miniEvery: 1200, every: 1100, duration: 4500 },
-    happy:     { motion: "bounce",   label: "Feliz",        particle: "💖",   miniParticle: "heart", miniEvery: 1050, every: 1000, duration: 4200 },
-    love:      { motion: "love",     label: "Amorosa 💖",   particle: "💖",   miniParticle: "heart", miniEvery: 950,  every: 950,  duration: 5500 },
-    sigh:      { motion: "sigh",     label: "Suspirando",   particle: "💨",   miniParticle: "💨",    miniEvery: 1400, every: 1400, duration: 4600 },
-    surprise:  { motion: "surprise", label: "Sorpresa",     particle: "❗",   miniParticle: "❗",    miniEvery: 1050, every: 1000, duration: 4200 },
-    excited:   { motion: "excited",  label: "Emocionada 🤩", particle: "🌟",  miniParticle: "🌟",    miniEvery: 850,  every: 850,  duration: 4800 },
-    shy:       { motion: "shy",      label: "Tímida 🌸",    particle: "🌸",   miniParticle: "🌸",    miniEvery: 1100, every: 1100, duration: 4800 },
-    chill:     { motion: "chill",    label: "Relajada ☕",  particle: "☕",   miniParticle: "☕",    miniEvery: 1350, every: 1350, duration: 5200 },
-    curious:   { motion: "curious",  label: "Curiosa 🔍",   particle: "❔",   miniParticle: "❔",    miniEvery: 1150, every: 1150, duration: 4600 },
-    proud:     { motion: "proud",    label: "Orgullosa 🏆", particle: "🏆",   miniParticle: "✨",    miniEvery: 950,  every: 950,  duration: 4800 },
-    dance:     { motion: "dance",    label: "Bailando",     particle: "🎶",   miniParticle: "🎶",    miniEvery: 1000, every: 1100, duration: 5000 },
-    working:   { motion: "sway",     label: "Trabajando",   particle: "⚡",   miniParticle: "⚡",    miniEvery: 1300, every: 1500 },
-    thinking:  { motion: "tilt",     label: "Pensando",     particle: "💭",   miniParticle: "💭",    miniEvery: 1500, every: 1800, duration: 6500 },
-    sleeping:  { motion: "sleep",    label: "En reposo",    particle: "z",    miniParticle: "z",     miniEvery: 1050, every: 1150, dim: true },
-    yawn:      { motion: "yawn",     label: "Bostezando 🥱", particle: "💤",  miniParticle: "z",     miniEvery: 1300, every: 1500, duration: 3800 },
-    charging:  { motion: "charging", label: "Cargando ⚡",  particle: "⚡",   miniParticle: "⚡",    miniEvery: 950,  every: 900,  duration: 4200 },
-    gaming:    { motion: "gaming",   label: "Modo Gaming 🎮", particle: "🎮", miniParticle: "🎮",    miniEvery: 1300, every: 1400, duration: 6000 },
-    focus:     { motion: "focus",    label: "Concentrada 🎯", particle: "🎯", miniParticle: "🎯",    miniEvery: 1400, every: 1500, duration: 6000 },
-    dizzy:     { motion: "dizzy",    label: "Mareada 💫",   particle: "💫",   miniParticle: "💫",    miniEvery: 1100, every: 1100, duration: 4500 },
-    eating:    { motion: "munch",    label: "Recargando",   particle: "food", miniParticle: "✨",    miniEvery: 1100, every: 900,  duration: 3800 },
-    error:     { motion: "shake",    label: "Alerta",       particle: "💦",   miniParticle: "💦",    miniEvery: 1000, every: 950,  duration: 3800 },
-    celebrate: { motion: "jump",     label: "Completado",   particle: "✨",   miniParticle: "✨",    miniEvery: 950,  every: 850,  duration: 4200 },
-    sad:       { motion: "droop",    label: "Triste",       particle: "💧",   miniParticle: "💧",    miniEvery: 1300, every: 1300, duration: 4500 },
+    greet:     { motion: "sway",     label: "Saludando",    particle: "wave",     miniParticle: "wave",     miniEvery: 1200, every: 1100, duration: 4500 },
+    happy:     { motion: "bounce",   label: "Feliz",        particle: "heart",    miniParticle: "heart",    miniEvery: 1050, every: 1000, duration: 4200 },
+    love:      { motion: "love",     label: "Amorosa",      particle: "heart",    miniParticle: "heart",    miniEvery: 950,  every: 950,  duration: 5500 },
+    sigh:      { motion: "sigh",     label: "Suspirando",   particle: "sigh",     miniParticle: "sigh",     miniEvery: 1400, every: 1400, duration: 4600 },
+    surprise:  { motion: "surprise", label: "Sorpresa",     particle: "alert",    miniParticle: "alert",    miniEvery: 1050, every: 1000, duration: 4200 },
+    excited:   { motion: "excited",  label: "Emocionada",   particle: "star",     miniParticle: "star",     miniEvery: 850,  every: 850,  duration: 4800 },
+    shy:       { motion: "shy",      label: "Tímida",       particle: "flower",   miniParticle: "flower",   miniEvery: 1100, every: 1100, duration: 4800 },
+    chill:     { motion: "chill",    label: "Relajada",     particle: "coffee",   miniParticle: "coffee",   miniEvery: 1350, every: 1350, duration: 5200 },
+    curious:   { motion: "curious",  label: "Curiosa",      particle: "question", miniParticle: "question", miniEvery: 1150, every: 1150, duration: 4600 },
+    proud:     { motion: "proud",    label: "Orgullosa",    particle: "trophy",   miniParticle: "sparkle",  miniEvery: 950,  every: 950,  duration: 4800 },
+    dance:     { motion: "dance",    label: "Bailando",     particle: "music",    miniParticle: "music",    miniEvery: 1000, every: 1100, duration: 5000 },
+    working:   { motion: "sway",     label: "Trabajando",   particle: "bolt",     miniParticle: "bolt",     miniEvery: 1300, every: 1500 },
+    thinking:  { motion: "tilt",     label: "Pensando",     particle: "thought",  miniParticle: "thought",  miniEvery: 1500, every: 1800, duration: 6500 },
+    sleeping:  { motion: "sleep",    label: "En reposo",    particle: "z",        miniParticle: "z",        miniEvery: 1050, every: 1150, dim: true },
+    yawn:      { motion: "yawn",     label: "Bostezando",   particle: "sleepZ",   miniParticle: "z",        miniEvery: 1300, every: 1500, duration: 3800 },
+    charging:  { motion: "charging", label: "Cargando",     particle: "battery",  miniParticle: "battery",  miniEvery: 950,  every: 900,  duration: 4200 },
+    gaming:    { motion: "gaming",   label: "Modo Gaming",  particle: "gamepad",  miniParticle: "gamepad",  miniEvery: 1300, every: 1400, duration: 6000 },
+    focus:     { motion: "focus",    label: "Concentrada",  particle: "focus",    miniParticle: "focus",    miniEvery: 1400, every: 1500, duration: 6000 },
+    dizzy:     { motion: "dizzy",    label: "Mareada",      particle: "dizzy",    miniParticle: "dizzy",    miniEvery: 1100, every: 1100, duration: 4500 },
+    eating:    { motion: "munch",    label: "Recargando",   particle: "snack",    miniParticle: "sparkle",  miniEvery: 1100, every: 900,  duration: 3800 },
+    error:     { motion: "shake",    label: "Alerta",       particle: "sweat",    miniParticle: "sweat",    miniEvery: 1000, every: 950,  duration: 3800 },
+    celebrate: { motion: "jump",     label: "Completado",   particle: "sparkle",  miniParticle: "sparkle",  miniEvery: 950,  every: 850,  duration: 4200 },
+    sad:       { motion: "droop",    label: "Triste",       particle: "droplet",  miniParticle: "droplet",  miniEvery: 1300, every: 1300, duration: 4500 },
   };
 
   const SAMPLE_EVENTS = [
@@ -54,6 +54,7 @@
     ["❌ Error", { type: "agent.error", data: { message: "El proveedor tardó en responder" } }],
     ["💸 Límite API", { type: "budget.low", data: {} }],
     ["🔔 Notificación", { type: "system.notification", data: { id: 1, app: "Telegram", title: "Meka Dev", body: "Reunión técnica One UI 9" } }],
+    ["📡 Radar de Novedades", { type: "radar.alert", data: { id: "snoopy-bk-navidad", title: "Snoopy × Burger King Navidad 2026 (México)", summary: "Arranca hoy en sucursales de México con caja coleccionable y figuras navideñas.", category: "Coleccionables", color: "#FF3B30", badge: "HOY", url: "file:///C:/Radar/Novedades/index.html?event=snoopy-bk-navidad" } }],
     ["🎵 Multimedia", { type: "system.media", data: { playing: true, title: "Starboy", artist: "The Weeknd", app: "Spotify", position: 32, duration: 230 } }],
     ["🎯 Concentración", { type: "focus.started", data: { until: Math.floor(Date.now() / 1000) + 14400, minutes: 240 } }],
     ["⏹ Fin Focus", { type: "focus.ended", data: { reason: "user", held: 3, notifications: 2 } }],
@@ -135,6 +136,29 @@
     proactiveCloseBtn: $("proactiveCloseBtn"),
     proactiveAskBtn: $("proactiveAskBtn"),
     proactiveTasksSection: $("proactiveTasksSection"),
+    radarBanner: $("radarBanner"),
+    radarBannerIcon: $("radarBannerIcon"),
+    radarBannerCategory: $("radarBannerCategory"),
+    radarBannerBadge: $("radarBannerBadge"),
+    radarBannerTitle: $("radarBannerTitle"),
+    radarBannerSummary: $("radarBannerSummary"),
+    radarOpenBtn: $("radarOpenBtn"),
+    radarCloseBtn: $("radarCloseBtn"),
+    notifRadarBtn: $("notifRadarBtn"),
+    radarInboxBar: $("radarInboxBar"),
+    radarOpenDashboardBtn: $("radarOpenDashboardBtn"),
+    radarShowAllNotifsBtn: $("radarShowAllNotifsBtn"),
+    stageCompactNotif: $("stageCompactNotif"),
+    compactNotifAvatarTrigger: $("compactNotifAvatarTrigger"),
+    compactNotifAvatarImg: $("compactNotifAvatarImg"),
+    compactNotifCard: $("compactNotifCard"),
+    compactNotifBrand: $("compactNotifBrand"),
+    compactNotifApp: $("compactNotifApp"),
+    compactNotifTime: $("compactNotifTime"),
+    compactNotifCloseBtn: $("compactNotifCloseBtn"),
+    compactNotifScroll: $("compactNotifScroll"),
+    compactNotifTitle: $("compactNotifTitle"),
+    compactNotifBody: $("compactNotifBody"),
     taskCountBadge: $("taskCountBadge"),
     stageTaskList: $("stageTaskList"),
     notifScrollArea: $("notifScrollArea"),
@@ -167,6 +191,11 @@
     stageNotifEmpty: $("stageNotifEmpty"),
     notifCountBadge: $("notifCountBadge"),
     notifClearAllBtn: $("notifClearAllBtn"),
+    heroMoodDrawer: $("heroMoodDrawer"),
+    heroMoodToggle: $("heroMoodToggle"),
+    heroMoodToggleIcon: $("heroMoodToggleIcon"),
+    heroMoodDrawerPanel: $("heroMoodDrawerPanel"),
+    heroMoodDrawerInner: $("heroMoodDrawerInner"),
     heroMoodBar: $("heroMoodBar"),
     pet: $("pet"),
     body: $("petBody"),
@@ -193,6 +222,7 @@
     styleToggleBtn: $("styleToggleBtn"),
     popoutBtn: $("popoutBtn"),
     themeToggle: $("themeToggle"),
+    themeToggleLabel: $("themeToggleLabel"),
     styleIndicator: $("styleIndicator"),
     skinCards: $("skinCards"),
     coreBadge: $("coreBadge"),
@@ -210,22 +240,27 @@
     hudBatteryIcon: $("hudBatteryIcon"),
     hudBatteryText: $("hudBatteryText"),
     mediaWidget: $("mediaWidget"),
+    mediaDevicePill: $("mediaDevicePill"),
+    mediaDeviceIcon: $("mediaDeviceIcon"),
     mediaSource: $("mediaSource") || $("mediaApp"),
     mediaApp: $("mediaApp") || $("mediaSource"),
+    mediaCopyTrackBtn: $("mediaCopyTrackBtn"),
+    mediaSearchYtBtn: $("mediaSearchYtBtn"),
     mediaOutputBtn: $("mediaOutputBtn"),
     mediaTitle: $("mediaTitle"),
     mediaDot: $("mediaDot"),
     mediaArtist: $("mediaArtist"),
+    mediaBar: $("mediaBar"),
     mediaBarFill: $("mediaBarFill"),
     mediaBarOrb: $("mediaBarOrb"),
     mediaTime: $("mediaTime"),
     mediaTimeCurrent: $("mediaTimeCurrent"),
     mediaTimeTotal: $("mediaTimeTotal"),
-    mediaLikeBtn: $("mediaLikeBtn"),
+    mediaOpenAppBtn: $("mediaOpenAppBtn"),
     mediaPrev: $("mediaPrev"),
     mediaPlayPause: $("mediaPlayPause"),
     mediaNext: $("mediaNext"),
-    mediaShuffleBtn: $("mediaShuffleBtn"),
+    mediaMuteBtn: $("mediaMuteBtn"),
     hudActionGreet: $("hudActionGreet"),
     hudActionSleep: $("hudActionSleep"),
     hudActionSleepIcon: $("hudActionSleepIcon"),
@@ -240,10 +275,13 @@
     privateToggleBtn: $("privateToggleBtn"),
     sleepToggleBtn: $("sleepToggleBtn"),
     settingsProactiveBtn: $("settingsProactiveBtn"),
+    settingsRadarBtn: $("settingsRadarBtn"),
     settingsCenterBtn: $("settingsCenterBtn"),
     settingsDodgeBtn: $("settingsDodgeBtn"),
     settingsScreenshotBtn: $("settingsScreenshotBtn"),
+    settingsHideTrayBtn: $("settingsHideTrayBtn"),
     closeAppBtn: $("closeAppBtn"),
+    topHideTrayBtn: $("topHideTrayBtn"),
     topCloseAppBtn: $("topCloseAppBtn"),
     autoExpandToggleBtn: $("autoExpandToggleBtn"),
     winEventsToggleBtn: $("winEventsToggleBtn"),
@@ -252,12 +290,19 @@
     coreResetSessionBtn: $("coreResetSessionBtn"),
     taskQuickForm: $("taskQuickForm"),
     taskQuickInput: $("taskQuickInput"),
+    notifBriefHeader: $("notifBriefHeader"),
+    notifStackCounter: $("notifStackCounter"),
+    notifStackModeBtn: $("notifStackModeBtn"),
     agentReplyDock: $("agentReplyDock"),
     agentDockSpeaker: $("agentDockSpeaker"),
     agentDockBadge: $("agentDockBadge"),
+    agentStackCounter: $("agentStackCounter"),
     agentDockMeta: $("agentDockMeta"),
+    agentStackWrap: $("agentStackWrap"),
+    agentMessageStack: $("agentMessageStack"),
     agentDockBody: $("agentDockBody"),
     agentDockText: $("agentDockText"),
+    chatInput: $("chatInput"),
     briefMediaCover: $("briefMediaCover"),
     briefMediaIcon: $("briefMediaIcon"),
     mediaCoverBackdropImg: $("mediaCoverBackdropImg"),
@@ -357,6 +402,27 @@
   const proactiveUser = new URLSearchParams(window.location.search).get("user") || "me";
   let pendingTasks = [];
   let activeProactiveAlert = null;
+  const RADAR_ALERT_AUTO_HIDE_MS = 12_000;
+  const RADAR_INBOX_STORAGE_KEY = "meka.radar.inbox.v1";
+  const RADAR_DISMISSED_STORAGE_KEY = "meka.radar.dismissed.v1";
+  const RADAR_INBOX_MAX_ITEMS = 60;
+  let localRadarInbox = [];
+  let dismissedRadarIds = new Set();
+  let radarFilterOnly = false;
+  let activeRadarAlert = null;
+  let radarAutoHideTimer = null;
+  let radarAutoHideDeadline = 0;
+  let radarRemainingMs = 0;
+  let radarBannerHovered = false;
+  const COMPACT_NOTIF_AUTO_HIDE_MS = 7000;
+  let compactNotifActive = false;
+  let activeCompactNotif = null;
+  let compactNotifTimer = null;
+  let compactNotifDeadline = 0;
+  let compactNotifRemainingMs = 0;
+  let compactNotifHovered = false;
+  let compactNotifWasExpandedBefore = false;
+  let compactNotifPrevView = "hero";
   let momentaryExpandTimer = null;
   let momentaryCollapseAt = 0;
   let wasCollapsedBeforeMomentary = false;
@@ -371,11 +437,29 @@
   let lastPowerPlugged = null;
   let lastPowerLowOrSaver = false;
   let activeWindowsContext = "normal";
+  let activeWindowsApp = "";
+  let activeWindowsContextSpec = null;
+  let islandPulsePreviewIconSvg = "";
+  let islandPulsePreviewColor = "";
   let lastNetworkOnline = null;
   let lastVolumePercent = null;
   let lastVolumeMuted = null;
   let petDoubleClickToggle = false;
   let heightUpdateRafId = null;
+  const HANNA_HISTORY_LIMIT = 200;
+  let hannaMessageHistory = [];
+  let hannaActiveIndex = 0;
+  let hannaMessageSeq = 0;
+  let notifStackIndex = 0;
+  let notifStackExpandedAll = false;
+  let mediaShowRemaining = false;
+  let lastCopiedTrackTimer = null;
+  let stageInputFocusOutTimer = null;
+  const STACK_GLIDE_MS = 280;
+  const STACK_WHEEL_THRESHOLD = 22;
+  const STACK_WHEEL_COOLDOWN_MS = 240;
+  const boundStackDecks = new WeakSet();
+  const stackGlideTimers = new WeakMap();
 
   const core = {
     ws: null,
@@ -644,6 +728,128 @@
   let skinsCardOpen = false;
   let stageView = "hero"; // 'hero' | 'skins' | 'notifs' | 'media'
 
+  const HERO_MOOD_AUTO_HIDE_MS = 3000;
+  let heroMoodDrawerOpen = false;
+  let heroMoodAutoHideTimer = null;
+  let heroMoodKeyboardFocus = false;
+
+  function clearHeroMoodAutoHideTimer() {
+    if (heroMoodAutoHideTimer) {
+      clearTimeout(heroMoodAutoHideTimer);
+      heroMoodAutoHideTimer = null;
+    }
+  }
+
+  function isHeroMoodDrawerEngaged() {
+    const drawer = els.heroMoodDrawer || $("heroMoodDrawer");
+    if (!drawer) return false;
+    if (typeof drawer.matches === "function" && drawer.matches(":hover")) return true;
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    if (active && typeof drawer.contains === "function" && drawer.contains(active) && heroMoodKeyboardFocus) {
+      return true;
+    }
+    return false;
+  }
+
+  function scheduleHeroMoodAutoHide(delayMs = HERO_MOOD_AUTO_HIDE_MS) {
+    clearHeroMoodAutoHideTimer();
+    if (!heroMoodDrawerOpen) return;
+    heroMoodAutoHideTimer = setTimeout(() => {
+      heroMoodAutoHideTimer = null;
+      if (!heroMoodDrawerOpen) return;
+      if (isHeroMoodDrawerEngaged()) return;
+      setHeroMoodDrawerOpen(false);
+    }, delayMs);
+  }
+
+  function setHeroMoodDrawerOpen(open) {
+    const nextOpen = Boolean(open);
+    const drawer = els.heroMoodDrawer || $("heroMoodDrawer");
+    const toggle = els.heroMoodToggle || $("heroMoodToggle");
+    const panel = els.heroMoodDrawerPanel || $("heroMoodDrawerPanel");
+
+    heroMoodDrawerOpen = nextOpen;
+    clearHeroMoodAutoHideTimer();
+    if (!nextOpen) {
+      heroMoodKeyboardFocus = false;
+    }
+
+    if (drawer) {
+      drawer.classList.toggle("is-open", nextOpen);
+    }
+    if (toggle) {
+      toggle.setAttribute("aria-expanded", String(nextOpen));
+    }
+    if (panel) {
+      panel.setAttribute("aria-hidden", String(!nextOpen));
+      if ("inert" in panel) {
+        panel.inert = !nextOpen;
+      }
+    }
+    const moodBar = els.heroMoodBar || $("heroMoodBar");
+    if (moodBar && typeof moodBar.querySelectorAll === "function") {
+      moodBar.querySelectorAll("button[data-mood]").forEach((btn) => {
+        if (nextOpen) btn.removeAttribute?.("tabindex");
+        else btn.setAttribute?.("tabindex", "-1");
+      });
+    }
+
+    requestExpandedHeightUpdate();
+
+    if (nextOpen && !isHeroMoodDrawerEngaged()) {
+      scheduleHeroMoodAutoHide(HERO_MOOD_AUTO_HIDE_MS);
+    }
+  }
+
+  function isInputLikeElement(el) {
+    if (!el) return false;
+    if (typeof el.matches === "function") {
+      try {
+        if (el.matches("input, textarea")) return true;
+      } catch (_) {}
+    }
+    const tag = typeof el.tagName === "string" ? el.tagName.toUpperCase() : "";
+    return tag === "INPUT" || tag === "TEXTAREA";
+  }
+
+  function isStageInputElement(el) {
+    if (!isInputLikeElement(el)) return false;
+    if (
+      el === els.chatInput ||
+      el === els.promptInput ||
+      el === (els.taskQuickInput || $("taskQuickInput"))
+    ) {
+      return true;
+    }
+    const stageEl = els.stage || $("stage");
+    if (stageEl && typeof stageEl.contains === "function") {
+      return stageEl.contains(el);
+    }
+    return false;
+  }
+
+  function isTaskQuickInputActive() {
+    const quickInput = els.taskQuickInput || $("taskQuickInput");
+    if (!quickInput) return false;
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    if (active === quickInput) return true;
+    return typeof quickInput.value === "string" && quickInput.value.trim().length > 0;
+  }
+
+  function isAnyStageInputActive() {
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    if (isStageInputElement(active)) return true;
+    const chatVal = els.chatInput?.value;
+    if (typeof chatVal === "string" && chatVal.trim().length > 0) return true;
+    const quickVal = (els.taskQuickInput || $("taskQuickInput"))?.value;
+    if (typeof quickVal === "string" && quickVal.trim().length > 0) return true;
+    return false;
+  }
+
+  function isStageHovered() {
+    return Boolean(typeof els.stage?.matches === "function" && els.stage.matches(":hover"));
+  }
+
   function briefToStageView(brief) {
     switch (brief) {
       case "media": return "media";
@@ -654,11 +860,17 @@
     }
   }
 
-  function setStageView(view) {
+  function setStageView(view, opts = {}) {
     if (!["hero", "media", "notifs", "skins", "focus", "settings"].includes(view)) {
       view = "hero";
     }
+    if (compactNotifActive && !opts?.keepCompactNotif) {
+      exitCompactNotifState();
+    }
     stageView = view;
+    if (view !== "hero" && heroMoodDrawerOpen) {
+      setHeroMoodDrawerOpen(false);
+    }
     if (els.stage) {
       els.stage.setAttribute("data-stage-view", view);
     }
@@ -701,6 +913,13 @@
       els.chatForm.hidden = !notchExpanded || (stageView !== "hero");
     }
 
+    syncVisibleStacks();
+    if (typeof syncMediaTickerState === "function") {
+      syncMediaTickerState();
+    }
+    if ((view === "media" || view === "notifs") && typeof updateAllMarquees === "function") {
+      updateAllMarquees();
+    }
     requestExpandedHeightUpdate();
   }
 
@@ -812,20 +1031,87 @@
 
   // ------------------------------------------------------------------ máquina de estados del avatar
 
-  function computeMoodLabel() {
+  function setStateLabelContent(labelEl, text, iconSvg = "", iconColor = "") {
+    if (!labelEl) return;
+    const raw = String(text || "");
+    labelEl.setAttribute("data-raw-text", raw);
+    labelEl.classList.remove("is-marquee", "is-marquee-360");
+    if (iconSvg) {
+      labelEl.classList.add("has-inline-icon");
+      if (iconColor) {
+        labelEl.style.setProperty("--state-icon-color", iconColor);
+      } else {
+        labelEl.style.removeProperty("--state-icon-color");
+      }
+      if (typeof labelEl.replaceChildren === "function") {
+        const iconSpan = document.createElement("span");
+        iconSpan.className = "state-inline-icon";
+        iconSpan.setAttribute("aria-hidden", "true");
+        iconSpan.innerHTML = iconSvg;
+        const textSpan = document.createElement("span");
+        textSpan.className = "state-inline-text";
+        textSpan.textContent = raw;
+        labelEl.replaceChildren(iconSpan, textSpan);
+      } else {
+        labelEl.innerHTML = `<span class="state-inline-icon" aria-hidden="true">${iconSvg}</span><span class="state-inline-text">${raw}</span>`;
+      }
+    } else {
+      labelEl.classList.remove("has-inline-icon");
+      labelEl.style.removeProperty("--state-icon-color");
+      labelEl.textContent = raw;
+    }
+  }
+
+  function computeMoodSpec() {
     if (!notchExpanded && activeBrief === "avatar" && islandPulsePreviewText) {
-      return islandPulsePreviewText;
+      return {
+        text: islandPulsePreviewText,
+        iconSvg: islandPulsePreviewIconSvg || "",
+        iconColor: islandPulsePreviewColor || "",
+        particle: null,
+      };
     }
     const fx = FX[current] || FX.idle;
     const isOffline = !core.connected && core.offline;
-    if (isOffline) return "Core desconectado";
-    if (transientEventAction) return "Activo ✨";
+    if (isOffline) return { text: "Core desconectado", iconSvg: "", iconColor: "", particle: null };
+    if (transientEventAction) return { text: "Activo", iconSvg: "", iconColor: "", particle: null };
     if (pet.sleeping || isAutoSleeping || current === "sleeping") {
-      return pet.skin === "hana" ? "AFK · Zzz 😴" : "En reposo · Zzz 😴";
+      return {
+        text: pet.skin === "hana" ? "AFK · Zzz" : "En reposo · Zzz",
+        iconSvg: "",
+        iconColor: "",
+        particle: null,
+      };
     }
-    if (focusActive) return "Concentración 🎯";
-    return fx.label;
+    if (activeWindowsContextSpec && (current === "focus" || current === "gaming")) {
+      if ((activeWindowsContext === "coding" && current === "focus") ||
+          (activeWindowsContext === "gaming" && current === "gaming") ||
+          (activeWindowsContext === "meeting" && current === "focus")) {
+        return {
+          text: activeWindowsContextSpec.label,
+          iconSvg: activeWindowsContextSpec.svg || "",
+          iconColor: activeWindowsContextSpec.color || "",
+          particle: activeWindowsContextSpec.particle || null,
+        };
+      }
+    }
+    if (focusActive) {
+      return {
+        text: "Concentración",
+        iconSvg: window.MEKA_ICONS?.UI_ICONS?.focus || "",
+        iconColor: "#38bdf8",
+        particle: "focus",
+      };
+    }
+    return { text: fx.label, iconSvg: "", iconColor: "", particle: null };
   }
+
+  function computeMoodLabel() {
+    return computeMoodSpec().text;
+  }
+
+  let lastNeonStateKey = "";
+  let stateNeonIgniteTimer = null;
 
   function updateStageBadges() {
     const sk = skin();
@@ -840,28 +1126,56 @@
     if (els.skinNameLabel) {
       els.skinNameLabel.textContent = displayName;
       els.skinNameLabel.setAttribute("data-raw-text", displayName);
+      els.skinNameLabel.classList.remove("is-marquee", "is-marquee-360");
     }
     if (els.bubbleSpeaker) els.bubbleSpeaker.textContent = cleanName;
     if (els.agentDockSpeaker) els.agentDockSpeaker.textContent = cleanName;
+    const chatInputEl = els.chatInput || $("chatInput");
+    if (chatInputEl) {
+      chatInputEl.placeholder = `Habla con ${cleanName}…`;
+      chatInputEl.setAttribute("aria-label", `Mensaje para ${cleanName}`);
+    }
+    (els.agentReplyDock || $("agentReplyDock"))?.setAttribute("aria-label", `Última respuesta de ${cleanName}`);
+    (els.agentMessageStack || $("agentMessageStack"))?.setAttribute("aria-label", `Últimos mensajes de ${cleanName}`);
 
-    const moodLabel = computeMoodLabel();
+    const moodSpec = computeMoodSpec();
+    const moodLabel = moodSpec.text;
 
     const sleepSwitch = els.sleepToggleBtn || $("sleepToggleBtn");
     if (sleepSwitch) {
       const sleepingNow = Boolean(pet.sleeping || isAutoSleeping);
       sleepSwitch.classList.toggle("is-active", sleepingNow);
       sleepSwitch.setAttribute("aria-checked", String(sleepingNow));
+      sleepSwitch.setAttribute("title", `Poner o despertar a ${cleanName}`);
     }
 
     if (els.stateLabel) {
-      els.stateLabel.textContent = moodLabel;
-      els.stateLabel.setAttribute("data-raw-text", moodLabel);
+      setStateLabelContent(els.stateLabel, moodLabel, moodSpec.iconSvg, moodSpec.iconColor);
+      const neonKey = `${current}:${moodSpec.iconColor || ""}`;
+      if (lastNeonStateKey !== neonKey) {
+        lastNeonStateKey = neonKey;
+        clearTimeout(stateNeonIgniteTimer);
+        els.stateLabel.classList.remove("is-neon-ignite");
+        void els.stateLabel.offsetWidth;
+        els.stateLabel.classList.add("is-neon-ignite");
+        stateNeonIgniteTimer = setTimeout(() => {
+          els.stateLabel?.classList.remove("is-neon-ignite");
+        }, 480);
+      }
     }
     if (els.hudMoodText) els.hudMoodText.textContent = moodLabel;
-    if (els.hudMoodIcon) els.hudMoodIcon.textContent = transientEventAction ? "✨" : (fx.particle || "💖");
+    if (els.hudMoodIcon) {
+      const icons = window.MEKA_ICONS;
+      const moodSvg = moodSpec.iconSvg || icons?.MOOD_ICONS?.[current] || icons?.UI_ICONS?.sparkleMini;
+      if (moodSvg) els.hudMoodIcon.innerHTML = moodSvg;
+    }
     if (els.hudSkinText) els.hudSkinText.textContent = cleanName;
     if (els.hudActionSleepLabel) els.hudActionSleepLabel.textContent = pet.sleeping ? "Despertar" : "Reposo";
-    if (els.hudActionSleepIcon) els.hudActionSleepIcon.textContent = pet.sleeping ? "☀️" : "😴";
+    if (els.hudActionSleepIcon) {
+      const sIcons = window.MEKA_ICONS?.SETTINGS_ICONS;
+      const svgIcon = pet.sleeping ? sIcons?.themeLight : sIcons?.sleep;
+      if (svgIcon) els.hudActionSleepIcon.innerHTML = svgIcon;
+    }
     if (els.hudActionStyleLabel) els.hudActionStyleLabel.textContent = "Chibi HD";
     const moodBar = els.heroMoodBar || $("heroMoodBar");
     if (moodBar) {
@@ -869,10 +1183,6 @@
         btn.classList.toggle("is-active", btn.dataset.mood === current);
       });
     }
-    requestAnimationFrame(() => {
-      if (els.skinNameLabel) checkAndApplyMarquee(els.skinNameLabel, { text: displayName });
-      if (els.stateLabel) checkAndApplyMarquee(els.stateLabel, { text: moodLabel });
-    });
     syncIslandIllumination({ animate: activeBrief === "avatar" });
   }
 
@@ -945,8 +1255,15 @@
       miniEl.dataset.miniState = state;
     }
     setSprite(spriteFor(state));
-    startParticles(fx.particle, fx.every);
-    startMiniParticles(fx.miniParticle, fx.miniEvery);
+    const contextParticle =
+      activeWindowsContextSpec &&
+      ((activeWindowsContext === "coding" && state === "focus") ||
+       (activeWindowsContext === "gaming" && state === "gaming") ||
+       (activeWindowsContext === "meeting" && state === "focus"))
+        ? activeWindowsContextSpec.particle
+        : null;
+    startParticles(contextParticle || fx.particle, fx.every);
+    startMiniParticles(contextParticle || fx.miniParticle, fx.miniEvery);
     updateStageBadges();
   }
 
@@ -961,6 +1278,10 @@
       forceExpand,
       pulseState,
       pulseText,
+      pulseIconSvg,
+      dockBrandKey,
+      dockBadgeSvg,
+      dockBadgeColor,
       brandColor,
       brandColor2,
       skipPulse,
@@ -996,9 +1317,13 @@
         directToDock,
         dockTone,
         dockBadge,
+        dockBrandKey,
+        dockBadgeSvg,
+        dockBadgeColor,
         forceExpand,
         pulseState: pulseState || state,
         pulseText,
+        pulseIconSvg,
         brandColor,
         brandColor2,
         skipPulse,
@@ -1112,7 +1437,7 @@
       clearTimeout(transientTimer);
       transientTimer = null;
       show("yawn");
-      say(line("yawn"), { suppressAutoExpand: true, pulseState: "yawn", pulseText: "Bostezando… 🥱" });
+      say(line("yawn"), { suppressAutoExpand: true, pulseState: "yawn", pulseText: "Bostezando…" });
       localYawnTimer = setTimeout(() => {
         localYawnTimer = null;
         isLocalYawning = false;
@@ -1154,10 +1479,11 @@
 
     clearInterval(ambientStandbyTimer);
     ambientStandbyTimer = setInterval(() => {
+      if (!hostVisible || (typeof document !== "undefined" && document.hidden)) return;
+      if (notchExpanded && stageView !== "hero") return;
       const inputFocused =
-        document.activeElement === els.chatInput ||
-        document.activeElement === els.promptInput ||
-        Boolean(els.chatInput && els.chatInput.value.trim());
+        isAnyStageInputActive() ||
+        document.activeElement === els.promptInput;
       if (
         pet.sleeping ||
         isAutoSleeping ||
@@ -1209,18 +1535,24 @@
 
   // ------------------------------------------------------------------ partículas y bocadillo
 
-  function spawnParticles(kind = "✨", count = 4) {
-    if (!els.particles || !kind) return;
+  function spawnParticles(kind = "sparkle", count = 4) {
+    if (!hostVisible || (typeof document !== "undefined" && document.hidden) || !els.particles || !kind) return;
     const total = Math.max(1, Math.min(12, Number(count) || 1));
     const zGlyphs = ["z", "z", "Z"];
+    const pSpec = kind === "z" ? null : window.MEKA_ICONS?.resolveParticleSpec?.(kind);
     for (let i = 0; i < total; i++) {
       const el = document.createElement("span");
       const seq = particleSeq++;
-      el.className = kind === "z" ? "particle particle--z" : "particle";
       if (kind === "z") {
+        el.className = "particle particle--z";
         el.textContent = zGlyphs[seq % zGlyphs.length];
         el.dataset.zTier = String((seq % 3) + 1);
+      } else if (pSpec && pSpec.svg) {
+        el.className = "particle particle--svg";
+        el.style.setProperty("--p-color", pSpec.color || "#c084fc");
+        el.innerHTML = pSpec.svg;
       } else {
+        el.className = "particle";
         el.textContent = kind === "food" ? pick(skin().food) : kind;
       }
       el.style.insetInlineStart = kind === "z" ? `${48 + Math.random() * 24}%` : `${20 + Math.random() * 60}%`;
@@ -1237,17 +1569,21 @@
   function startParticles(kind, every = 450) {
     clearInterval(particleTimer);
     particleTimer = null;
-    if (!kind) return;
+    if (!hostVisible || (typeof document !== "undefined" && document.hidden) || !kind) return;
     spawnParticles(kind, 1);
-    particleTimer = setInterval(() => spawnParticles(kind, 1), every);
+    particleTimer = setInterval(() => {
+      if (!hostVisible || (typeof document !== "undefined" && document.hidden)) return;
+      if (!notchExpanded || stageView !== "hero") return;
+      spawnParticles(kind, 1);
+    }, every);
   }
 
   function spawnMiniParticles(kind, count = 1) {
     const container = els.miniParticles || $("miniParticles");
-    if (!container || !kind) return;
+    if (!hostVisible || (typeof document !== "undefined" && document.hidden) || !container || !kind) return;
     const total = Math.max(1, Math.min(6, Number(count) || 1));
     const zGlyphs = ["z", "z", "Z"];
-    const heartGlyphs = ["💖", "💕", "💗"];
+    const pSpec = kind === "z" ? null : window.MEKA_ICONS?.resolveParticleSpec?.(kind);
 
     for (let i = 0; i < total; i++) {
       while (container.childElementCount >= 8) {
@@ -1259,9 +1595,10 @@
         el.className = "mini-particle mini-particle--z";
         el.textContent = zGlyphs[idx % zGlyphs.length];
         el.dataset.zTier = String((idx % 3) + 1);
-      } else if (kind === "heart") {
-        el.className = "mini-particle mini-particle--heart";
-        el.textContent = heartGlyphs[idx % heartGlyphs.length];
+      } else if (pSpec && pSpec.svg) {
+        el.className = "mini-particle mini-particle--fx mini-particle--svg";
+        el.style.setProperty("--p-color", pSpec.color || "#c084fc");
+        el.innerHTML = pSpec.svg;
       } else {
         el.className = "mini-particle mini-particle--fx";
         el.textContent = kind === "food" ? pick(skin().food) : kind;
@@ -1285,11 +1622,13 @@
   function startMiniParticles(kind, every = 1100) {
     clearInterval(miniParticleTimer);
     miniParticleTimer = null;
-    if (!kind) {
+    if (!hostVisible || (typeof document !== "undefined" && document.hidden) || !kind) {
       return;
     }
     spawnMiniParticles(kind, 1);
     miniParticleTimer = setInterval(() => {
+      if (!hostVisible || (typeof document !== "undefined" && document.hidden)) return;
+      if (activeBrief !== "avatar") return;
       spawnMiniParticles(kind, 1);
     }, every || 1100);
   }
@@ -1297,7 +1636,12 @@
   function syncNotifBrandColorOnStage() {
     if (!els.stage) return;
     if (notificationInbox.length > 0) {
-      const topSpec = getNotificationBrandSpec(notificationInbox[0].app, notificationInbox[0].title);
+      const topSpec = getNotificationBrandSpec(
+        notificationInbox[0].app,
+        notificationInbox[0].title,
+        notificationInbox[0].body,
+        notificationInbox[0].aumid
+      );
       els.stage.style.setProperty("--notif-brand-color", topSpec.color);
     } else {
       els.stage.style.removeProperty("--notif-brand-color");
@@ -1308,6 +1652,8 @@
     clearTimeout(islandPulseTimer);
     islandPulseTimer = null;
     islandPulsePreviewText = null;
+    islandPulsePreviewIconSvg = "";
+    islandPulsePreviewColor = "";
     if (els.stage) {
       els.stage.classList.remove("is-island-pulsing");
       delete els.stage.dataset.islandPulse;
@@ -1352,7 +1698,7 @@
     }, 3600);
   }
 
-  function triggerIslandSubtlePulse(state = current, previewText = "", { pulseKey = null, brandColor = null, brandColor2 = null } = {}) {
+  function triggerIslandSubtlePulse(state = current, previewText = "", { pulseKey = null, brandColor = null, brandColor2 = null, iconSvg = "", particleKind = null } = {}) {
     if (notchExpanded || !els.stage) return;
     clearTimeout(islandPulseTimer);
     const resolvedState = validState(state) || current || "idle";
@@ -1374,8 +1720,9 @@
     els.stage.classList.add("is-island-pulsing");
 
     const miniKind =
+      particleKind ||
       fx.miniParticle ||
-      (fx.particle && fx.particle !== "food" ? fx.particle : (previewText ? "✨" : null));
+      (fx.particle && fx.particle !== "food" ? fx.particle : (previewText ? "sparkle" : null));
     if (miniKind) {
       spawnMiniParticles(miniKind, resolvedState === "love" || resolvedState === "celebrate" ? 3 : 2);
     }
@@ -1384,20 +1731,27 @@
     if (cleanPreview && activeBrief === "avatar" && els.stateLabel) {
       const clipped = cleanPreview.length > 48 ? `${cleanPreview.slice(0, 47)}…` : cleanPreview;
       islandPulsePreviewText = clipped;
-      els.stateLabel.textContent = clipped;
-      els.stateLabel.setAttribute("data-raw-text", clipped);
-      requestAnimationFrame(() => {
-        if (els.stateLabel && !notchExpanded && islandPulsePreviewText === clipped) {
-          checkAndApplyMarquee(els.stateLabel, { text: clipped });
-        }
-      });
+      islandPulsePreviewIconSvg = iconSvg || "";
+      islandPulsePreviewColor = brandColor || "";
+      setStateLabelContent(els.stateLabel, clipped, islandPulsePreviewIconSvg, islandPulsePreviewColor);
+      if (!islandPulsePreviewIconSvg) {
+        requestAnimationFrame(() => {
+          if (els.stateLabel && !notchExpanded && islandPulsePreviewText === clipped && !els.stateLabel.classList.contains("has-inline-icon")) {
+            checkAndApplyMarquee(els.stateLabel, { text: clipped });
+          }
+        });
+      }
     } else {
       islandPulsePreviewText = null;
+      islandPulsePreviewIconSvg = "";
+      islandPulsePreviewColor = "";
     }
 
     islandPulseTimer = setTimeout(() => {
       islandPulseTimer = null;
       islandPulsePreviewText = null;
+      islandPulsePreviewIconSvg = "";
+      islandPulsePreviewColor = "";
       if (els.stage) {
         els.stage.classList.remove("is-island-pulsing");
         if (!(els.stage.classList.contains("is-media-glow") && els.stage.dataset.islandPulse === "media")) {
@@ -1414,11 +1768,654 @@
   let bubbleDockAnimTimer = null;
   let dockAnimResetTimer = null;
 
+  function findAncestor(target, predicate) {
+    let node = target;
+    while (node) {
+      if (predicate(node)) return node;
+      node = node.parentElement || node.parentNode || null;
+    }
+    return null;
+  }
+
+  function isInteractiveStackChild(target) {
+    if (!target) return false;
+    if (typeof target.closest === "function") {
+      try {
+        return Boolean(target.closest("button, input, textarea, a, select"));
+      } catch (_) {}
+    }
+    return Boolean(
+      findAncestor(target, (node) => {
+        const tag = typeof node.tagName === "string" ? node.tagName.toUpperCase() : "";
+        return tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "A" || tag === "SELECT";
+      })
+    );
+  }
+
+  function findStackAttrTarget(target, attrName) {
+    if (!target) return null;
+    if (typeof target.closest === "function") {
+      try {
+        return target.closest(`[${attrName}]`);
+      } catch (_) {}
+    }
+    return findAncestor(
+      target,
+      (node) => typeof node.getAttribute === "function" && node.getAttribute(attrName) != null
+    );
+  }
+
+  function findStackFrontCard(container) {
+    if (!container) return null;
+    if (typeof container.querySelector === "function") {
+      try {
+        const found = container.querySelector('[data-stack-pos="0"]');
+        if (found) return found;
+      } catch (_) {}
+    }
+    for (const child of Array.from(container.children || [])) {
+      const pos = child?.getAttribute?.("data-stack-pos") ?? child?.dataset?.stackPos;
+      if (pos === "0") return child;
+    }
+    return null;
+  }
+
+  function dataAttrToDatasetKey(attr) {
+    return attr.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+  }
+
+  function getAttrOrDataset(el, attr) {
+    if (!el) return null;
+    const raw = typeof el.getAttribute === "function" ? el.getAttribute(attr) : null;
+    if (raw != null) return raw;
+    if (attr.startsWith("data-") && el.dataset) {
+      const key = dataAttrToDatasetKey(attr);
+      if (el.dataset[key] != null) return String(el.dataset[key]);
+    }
+    return null;
+  }
+
+  function setAttrIfChanged(el, attr, value) {
+    if (!el) return;
+    const isData = attr.startsWith("data-");
+    const dsKey = isData ? dataAttrToDatasetKey(attr) : null;
+    if (value == null) {
+      const has = typeof el.hasAttribute === "function"
+        ? el.hasAttribute(attr)
+        : (el.getAttribute?.(attr) != null);
+      if (has) el.removeAttribute?.(attr);
+      if (dsKey && el.dataset && dsKey in el.dataset) {
+        delete el.dataset[dsKey];
+      }
+      return;
+    }
+    const str = String(value);
+    if (el.getAttribute?.(attr) !== str) {
+      el.setAttribute?.(attr, str);
+    }
+    if (dsKey && el.dataset && el.dataset[dsKey] !== str) {
+      el.dataset[dsKey] = str;
+    }
+  }
+
+  function setTextIfChanged(el, text) {
+    if (!el) return;
+    const str = String(text ?? "");
+    if (el.textContent !== str) {
+      el.textContent = str;
+    }
+  }
+
+  function removeChildNode(container, child) {
+    if (!child) return;
+    if (typeof child.remove === "function") {
+      child.remove();
+    } else if (container && typeof container.removeChild === "function") {
+      container.removeChild(child);
+    }
+  }
+
+  function clearStackCardGlide(card) {
+    if (!card) return;
+    const prevTimer = stackGlideTimers.get(card);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      stackGlideTimers.delete(card);
+    }
+    card.classList?.remove("is-glide-out-up", "is-glide-in-front");
+  }
+
+  function triggerStackCardGlide(card, glideClass, durationMs = STACK_GLIDE_MS) {
+    if (!card || !glideClass || !card.classList) return;
+    const hadGlide = card.classList.contains("is-glide-out-up") || card.classList.contains("is-glide-in-front");
+    clearStackCardGlide(card);
+    if (hadGlide) void card.offsetWidth;
+    card.classList.add(glideClass);
+    const timer = setTimeout(() => {
+      stackGlideTimers.delete(card);
+      card.classList?.remove(glideClass);
+    }, durationMs);
+    stackGlideTimers.set(card, timer);
+  }
+
+  function clearStackContainer(container) {
+    if (!container) return;
+    for (const child of Array.from(container.children || [])) {
+      clearStackCardGlide(child);
+    }
+    if (typeof container.replaceChildren === "function") {
+      container.replaceChildren();
+    } else {
+      for (const child of Array.from(container.children || [])) {
+        removeChildNode(container, child);
+      }
+    }
+    setAttrIfChanged(container, "data-stack-count", null);
+    container.style?.removeProperty?.("--stack-card-h");
+  }
+
+  function reconcileStackOrder(container, orderedNodes, preserveNodesSet = null) {
+    if (!container) return;
+    const desiredSet = new Set(orderedNodes);
+    for (const existing of Array.from(container.children || [])) {
+      if (!desiredSet.has(existing) && !preserveNodesSet?.has(existing)) {
+        clearStackCardGlide(existing);
+        removeChildNode(container, existing);
+      }
+    }
+    const currentVisible = () =>
+      Array.from(container.children || []).filter((ch) => !preserveNodesSet?.has(ch));
+
+    for (let i = 0; i < orderedNodes.length; i += 1) {
+      const target = orderedNodes[i];
+      const currentAtSlot = currentVisible()[i] || null;
+      if (currentAtSlot === target) continue;
+      if (typeof container.insertBefore === "function") {
+        container.insertBefore(target, currentAtSlot);
+      } else if (typeof container.appendChild === "function") {
+        container.appendChild(target);
+      }
+    }
+  }
+
+  function applyStackPositionAndGlide(card, pos, idx, len, isStacked, dir) {
+    if (!card) return;
+    if (!isStacked) {
+      clearStackCardGlide(card);
+      setAttrIfChanged(card, "data-stack-pos", null);
+      setAttrIfChanged(card, "data-stack-index", null);
+      setAttrIfChanged(card, "aria-hidden", null);
+      return;
+    }
+
+    const prevPosRaw = getAttrOrDataset(card, "data-stack-pos");
+    const prevPos = prevPosRaw != null && prevPosRaw !== "" ? Number(prevPosRaw) : null;
+
+    setAttrIfChanged(card, "data-stack-pos", String(pos));
+    setAttrIfChanged(card, "data-stack-index", String(idx));
+    setAttrIfChanged(card, "aria-hidden", pos === 0 ? "false" : "true");
+
+    if (len > 1 && prevPos !== null && Number.isFinite(prevPos) && prevPos !== pos) {
+      if (dir === "next" && prevPos === 0 && pos === len - 1) {
+        triggerStackCardGlide(card, "is-glide-out-up", STACK_GLIDE_MS);
+      } else if (dir === "prev" && prevPos === len - 1 && pos === 0) {
+        triggerStackCardGlide(card, "is-glide-in-front", STACK_GLIDE_MS);
+      } else {
+        clearStackCardGlide(card);
+      }
+    }
+  }
+
+  function syncStackContainerHeight(container, minHeightPx = 56) {
+    if (!container) return 0;
+    const minH = Number.isFinite(Number(minHeightPx)) && Number(minHeightPx) > 0 ? Number(minHeightPx) : 56;
+    const frontCard = findStackFrontCard(container);
+    if (!frontCard) {
+      container.style?.removeProperty?.("--stack-card-h");
+      requestExpandedHeightUpdate();
+      return 0;
+    }
+    const measured = Math.max(
+      Number(frontCard.offsetHeight) || 0,
+      Number(frontCard.scrollHeight) || 0
+    );
+    const h = Math.ceil(Math.max(minH, measured));
+    const val = `${h}px`;
+    if (container.style?.getPropertyValue?.("--stack-card-h") !== val) {
+      container.style?.setProperty?.("--stack-card-h", val);
+    }
+    requestExpandedHeightUpdate();
+    return h;
+  }
+
+  function syncVisibleStacks() {
+    if (stageView === "hero" && hannaMessageHistory.length > 0) {
+      syncStackContainerHeight(els.agentMessageStack || $("agentMessageStack"), 56);
+    }
+    if (stageView === "notifs") {
+      const listEl = els.stageNotifList || $("stageNotifList");
+      if (listEl?.classList?.contains?.("is-stacked")) {
+        syncStackContainerHeight(listEl, 84);
+      }
+    }
+  }
+
+  function bindStackedDeckNavigation(el, { getCount, getIndex, setIndex } = {}) {
+    if (!el || typeof getCount !== "function" || typeof getIndex !== "function" || typeof setIndex !== "function") {
+      return;
+    }
+    if (boundStackDecks.has(el)) return;
+    boundStackDecks.add(el);
+
+    let wheelAccum = 0;
+    let lastWheelEventAt = 0;
+    let lastWheelTriggerAt = 0;
+    el.addEventListener("wheel", (event) => {
+      const len = Number(getCount());
+      if (!Number.isFinite(len) || len <= 1) {
+        wheelAccum = 0;
+        return;
+      }
+
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      if (typeof event.stopPropagation === "function") event.stopPropagation();
+
+      const rawDy = Number(event.deltaY) || 0;
+      const rawDx = Number(event.deltaX) || 0;
+      if (rawDy === 0 && rawDx !== 0) return;
+
+      const scale = event.deltaMode === 1 ? 16 : (event.deltaMode === 2 ? 400 : 1);
+      const dy = rawDy * scale;
+      if (dy === 0) return;
+
+      const now = Date.now();
+      if (now - lastWheelTriggerAt < STACK_WHEEL_COOLDOWN_MS) {
+        wheelAccum = 0;
+        return;
+      }
+
+      if (now - lastWheelEventAt > 260 || (wheelAccum !== 0 && Math.sign(dy) !== Math.sign(wheelAccum))) {
+        wheelAccum = 0;
+      }
+      lastWheelEventAt = now;
+      wheelAccum += dy;
+
+      if (Math.abs(wheelAccum) < STACK_WHEEL_THRESHOLD) {
+        return;
+      }
+
+      const dir = wheelAccum > 0 ? "next" : "prev";
+      wheelAccum = 0;
+      lastWheelTriggerAt = now;
+
+      const idx = Math.max(0, Math.min(len - 1, Number(getIndex()) || 0));
+      if (dir === "next") {
+        setIndex((idx + 1) % len, "next");
+      } else {
+        setIndex((idx - 1 + len) % len, "prev");
+      }
+    }, { passive: false });
+
+    let dragStart = null;
+    el.addEventListener("pointerdown", (event) => {
+      if (event.button != null && event.button !== 0) return;
+      if (isInteractiveStackChild(event.target)) return;
+      const len = Number(getCount());
+      if (!Number.isFinite(len) || len <= 1) return;
+      dragStart = { x: Number(event.clientX) || 0, y: Number(event.clientY) || 0 };
+    });
+
+    el.addEventListener("pointerup", (event) => {
+      if (!dragStart) return;
+      const start = dragStart;
+      dragStart = null;
+      const len = Number(getCount());
+      if (!Number.isFinite(len) || len <= 1) return;
+      const dx = (Number(event.clientX) || 0) - start.x;
+      const dy = (Number(event.clientY) || 0) - start.y;
+      if (Math.abs(dy) < 24 || Math.abs(dy) < Math.abs(dx)) return;
+      const idx = Math.max(0, Math.min(len - 1, Number(getIndex()) || 0));
+      if (dy < 0) {
+        setIndex((idx + 1) % len, "next");
+      } else {
+        setIndex((idx - 1 + len) % len, "prev");
+      }
+    });
+
+    el.addEventListener("pointercancel", () => {
+      dragStart = null;
+    });
+
+    el.addEventListener("keydown", (event) => {
+      if (isInputLikeElement(event.target)) return;
+      const len = Number(getCount());
+      if (!Number.isFinite(len) || len <= 1) return;
+      const idx = Math.max(0, Math.min(len - 1, Number(getIndex()) || 0));
+      if (event.key === "ArrowDown") {
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        setIndex((idx + 1) % len, "next");
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        setIndex((idx - 1 + len) % len, "prev");
+      }
+    });
+
+    el.addEventListener("click", (event) => {
+      if (isInteractiveStackChild(event.target)) return;
+      const len = Number(getCount());
+      if (!Number.isFinite(len) || len <= 1) return;
+      const card = findStackAttrTarget(event.target, "data-stack-pos");
+      if (!card) return;
+      const pos = Number(card.getAttribute("data-stack-pos"));
+      if (!Number.isFinite(pos) || pos === 0) return;
+      event.stopPropagation?.();
+      const idxAttr = card.getAttribute("data-stack-index");
+      const currentIdx = Math.max(0, Math.min(len - 1, Number(getIndex()) || 0));
+      const targetIdx = idxAttr != null ? Number(idxAttr) : (currentIdx + pos) % len;
+      if (Number.isFinite(targetIdx) && targetIdx !== currentIdx) {
+        setIndex(((targetIdx % len) + len) % len, "next");
+      }
+    });
+  }
+
+  function cleanDockBadgeLabel(raw, fallbackName) {
+    const cleaned = String(raw || fallbackName || "")
+      .replace(/^(?:✨|🎶|🔊|🔇|💡|⚠️|🔔|💬|🔒|⏰|💸|✅|✕|🔋|🪫)\s*/u, "")
+      .trim();
+    return cleaned || String(fallbackName || "MEKA");
+  }
+
+  function resolveDockBadgeVisual(badgeStr, textStr, toneStr, brandKey = "", badgeSvg = "", badgeColor = "", speaker = "") {
+    const helper = window.MEKA_ICONS?.resolveDockBadgeIcon;
+    if (typeof helper === "function") {
+      return helper({ badge: badgeStr, text: textStr, tone: toneStr, brandKey, badgeSvg, badgeColor, speaker });
+    }
+    return { svg: badgeSvg || window.MEKA_ICONS?.UI_ICONS?.sparkleMini || "", color: badgeColor || "" };
+  }
+
+  function createOrUpdateHannaCard(existingCard, item, pos, idx, len, dir) {
+    let card = existingCard;
+    let headEl;
+    let badgeEl;
+    let badgeIconEl;
+    let badgeTextEl;
+    let metaEl;
+    let counterEl;
+    let timeEl;
+    let dismissBtn;
+    let textEl;
+
+    const idStr = String(item.id);
+    const toneStr = item.tone || "idle";
+    const speakerStr = item.speaker || getCleanAvatarName(skin());
+    const badgeStr = cleanDockBadgeLabel(item.badge, speakerStr);
+    const timeStr = item.time || "";
+    const textStr = item.text || "";
+    const showCounter = len > 1 && pos === 0;
+    const counterStr = showCounter ? `${idx + 1}/${len}` : "";
+    const badgeVisual = resolveDockBadgeVisual(
+      badgeStr,
+      textStr,
+      toneStr,
+      item.brandKey || "",
+      item.badgeSvg || "",
+      item.badgeColor || "",
+      speakerStr
+    );
+    const badgeSvg = badgeVisual.svg || "";
+
+    if (!card) {
+      card = document.createElement("article");
+      card.className = "brief-stack__card";
+
+      headEl = document.createElement("div");
+      headEl.className = "brief-stack__card-head";
+
+      badgeEl = document.createElement("span");
+      badgeEl.className = "brief-stack__card-badge";
+
+      badgeIconEl = document.createElement("span");
+      badgeIconEl.className = "brief-stack__card-badge-icon";
+      badgeIconEl.setAttribute("aria-hidden", "true");
+      if (badgeSvg) badgeIconEl.innerHTML = badgeSvg;
+      if (badgeVisual.color) {
+        badgeIconEl.style.setProperty("--badge-icon-color", badgeVisual.color);
+      }
+
+      badgeTextEl = document.createElement("span");
+      badgeTextEl.className = "brief-stack__card-badge-text";
+      badgeTextEl.textContent = badgeStr;
+
+      badgeEl.appendChild(badgeIconEl);
+      badgeEl.appendChild(badgeTextEl);
+      headEl.appendChild(badgeEl);
+
+      metaEl = document.createElement("div");
+      metaEl.className = "brief-stack__card-meta";
+
+      if (showCounter) {
+        counterEl = document.createElement("span");
+        counterEl.className = "brief-stack__counter";
+        counterEl.textContent = counterStr;
+        metaEl.appendChild(counterEl);
+      }
+
+      timeEl = document.createElement("span");
+      timeEl.className = "brief-stack__card-time";
+      timeEl.textContent = timeStr;
+      timeEl.hidden = !timeStr;
+      metaEl.appendChild(timeEl);
+
+      dismissBtn = document.createElement("button");
+      dismissBtn.type = "button";
+      dismissBtn.className = "stack-card__dismiss-btn";
+      setAttrIfChanged(dismissBtn, "data-action", "dismiss-hanna");
+      setAttrIfChanged(dismissBtn, "data-msg-id", idStr);
+      dismissBtn.title = "Eliminar";
+      dismissBtn.setAttribute("aria-label", "Eliminar");
+      const closeSvg = window.MEKA_ICONS?.UI_ICONS?.close;
+      if (closeSvg) {
+        dismissBtn.innerHTML = closeSvg;
+      } else {
+        dismissBtn.textContent = "✕";
+      }
+      dismissBtn.addEventListener("click", (ev) => {
+        ev?.stopPropagation?.();
+        ev?.preventDefault?.();
+        const targetId = getAttrOrDataset(dismissBtn, "data-msg-id");
+        dismissHannaMessage(targetId);
+      });
+      metaEl.appendChild(dismissBtn);
+
+      headEl.appendChild(metaEl);
+
+      textEl = document.createElement("p");
+      textEl.className = "brief-stack__card-text";
+      textEl.textContent = textStr;
+
+      card.appendChild(headEl);
+      card.appendChild(textEl);
+    } else {
+      headEl = card.querySelector?.(".brief-stack__card-head") || card.children?.[0];
+      badgeEl = headEl?.querySelector?.(".brief-stack__card-badge") || headEl?.children?.[0];
+      badgeIconEl = badgeEl?.querySelector?.(".brief-stack__card-badge-icon") || null;
+      badgeTextEl = badgeEl?.querySelector?.(".brief-stack__card-badge-text") || null;
+      metaEl = headEl?.querySelector?.(".brief-stack__card-meta") || headEl?.children?.[1];
+      counterEl = metaEl?.querySelector?.(".brief-stack__counter") || null;
+      timeEl = metaEl?.querySelector?.(".brief-stack__card-time") || null;
+      dismissBtn = metaEl?.querySelector?.(".stack-card__dismiss-btn") || null;
+      textEl = card.querySelector?.(".brief-stack__card-text") || card.children?.[1];
+
+      if (badgeIconEl && badgeSvg && badgeIconEl.innerHTML !== badgeSvg) {
+        badgeIconEl.innerHTML = badgeSvg;
+      }
+      if (badgeIconEl) {
+        if (badgeVisual.color) {
+          badgeIconEl.style.setProperty("--badge-icon-color", badgeVisual.color);
+        } else {
+          badgeIconEl.style.removeProperty("--badge-icon-color");
+        }
+      }
+      if (badgeTextEl) {
+        setTextIfChanged(badgeTextEl, badgeStr);
+      } else if (badgeEl) {
+        setTextIfChanged(badgeEl, badgeStr);
+      }
+
+      if (metaEl) {
+        if (showCounter) {
+          if (!counterEl) {
+            counterEl = document.createElement("span");
+            counterEl.className = "brief-stack__counter";
+            counterEl.textContent = counterStr;
+            if (typeof metaEl.insertBefore === "function") {
+              metaEl.insertBefore(counterEl, timeEl || dismissBtn || null);
+            } else {
+              metaEl.appendChild(counterEl);
+            }
+          } else {
+            setTextIfChanged(counterEl, counterStr);
+          }
+        } else if (counterEl) {
+          removeChildNode(metaEl, counterEl);
+        }
+
+        if (timeEl) {
+          setTextIfChanged(timeEl, timeStr);
+          timeEl.hidden = !timeStr;
+        }
+        if (dismissBtn) {
+          setAttrIfChanged(dismissBtn, "data-msg-id", idStr);
+        }
+      }
+      if (textEl) setTextIfChanged(textEl, textStr);
+    }
+
+    setAttrIfChanged(card, "data-msg-id", idStr);
+    setAttrIfChanged(card, "data-tone", toneStr);
+    applyStackPositionAndGlide(card, pos, idx, len, true, dir);
+    return card;
+  }
+
+  function reconcileHannaStackContainer(container, items, activeIdx, { dir = null, minHeightPx = 56 } = {}) {
+    if (!container) return;
+    const len = items.length;
+    const existingMap = new Map();
+    for (const child of Array.from(container.children || [])) {
+      const msgId = getAttrOrDataset(child, "data-msg-id");
+      if (msgId != null && msgId !== "") {
+        existingMap.set(msgId, child);
+      }
+    }
+
+    const orderedNodes = items.map((item, idx) => {
+      const pos = (idx - activeIdx + len) % len;
+      const existing = existingMap.get(String(item.id)) || null;
+      return createOrUpdateHannaCard(existing, item, pos, idx, len, dir);
+    });
+
+    reconcileStackOrder(container, orderedNodes);
+    setAttrIfChanged(container, "data-stack-count", String(len));
+    syncStackContainerHeight(container, minHeightPx);
+  }
+
+  function renderHannaMessageStacks({ dir = null } = {}) {
+    const dock = els.agentReplyDock || $("agentReplyDock");
+    const dockText = els.agentDockText || $("agentDockText");
+    const dockSpeaker = els.agentDockSpeaker || $("agentDockSpeaker");
+    const dockBadge = els.agentDockBadge || $("agentDockBadge");
+    const dockMeta = els.agentDockMeta || $("agentDockMeta");
+    const agentStack = els.agentMessageStack || $("agentMessageStack");
+    const agentCounter = els.agentStackCounter || $("agentStackCounter");
+
+    const len = hannaMessageHistory.length;
+    if (len === 0) {
+      hannaActiveIndex = 0;
+      dock?.classList.remove("has-stack");
+      if (agentCounter) {
+        setTextIfChanged(agentCounter, "1/1");
+        agentCounter.hidden = true;
+      }
+      clearStackContainer(agentStack);
+      requestExpandedHeightUpdate();
+      return;
+    }
+
+    hannaActiveIndex = pendingConfirmId
+      ? 0
+      : Math.max(0, Math.min(hannaActiveIndex, len - 1));
+
+    const activeMsg = hannaMessageHistory[hannaActiveIndex];
+    if (dock) {
+      dock.classList.add("has-stack");
+      setAttrIfChanged(dock, "data-tone", activeMsg.tone || "idle");
+    }
+    if (dockText) setTextIfChanged(dockText, activeMsg.text);
+    if (dockSpeaker && activeMsg.speaker) setTextIfChanged(dockSpeaker, activeMsg.speaker);
+    if (dockBadge && activeMsg.badge) setTextIfChanged(dockBadge, cleanDockBadgeLabel(activeMsg.badge, activeMsg.speaker));
+    if (dockMeta && activeMsg.time) setTextIfChanged(dockMeta, activeMsg.time);
+
+    const counterLabel = `${hannaActiveIndex + 1}/${len}`;
+    if (agentCounter) {
+      setTextIfChanged(agentCounter, counterLabel);
+      agentCounter.hidden = len <= 1;
+    }
+
+    reconcileHannaStackContainer(agentStack, hannaMessageHistory, hannaActiveIndex, { dir, minHeightPx: 56 });
+    if (!agentStack) {
+      requestExpandedHeightUpdate();
+    }
+  }
+
+  function setHannaMessageIndex(nextIdx, dir = null) {
+    const len = hannaMessageHistory.length;
+    if (len === 0) {
+      hannaActiveIndex = 0;
+      return 0;
+    }
+    if (pendingConfirmId) {
+      hannaActiveIndex = 0;
+      renderHannaMessageStacks();
+      return 0;
+    }
+    const prev = hannaActiveIndex;
+    const numeric = Number(nextIdx);
+    const target = Number.isFinite(numeric) ? ((Math.trunc(numeric) % len) + len) % len : 0;
+    hannaActiveIndex = target;
+    const resolvedDir = dir || (target !== prev ? (target > prev ? "next" : "prev") : null);
+    renderHannaMessageStacks({ dir: resolvedDir });
+    return hannaActiveIndex;
+  }
+
+  function dismissHannaMessage(msgId) {
+    if (msgId == null || msgId === "") return false;
+    const idStr = String(msgId);
+    const idx = hannaMessageHistory.findIndex((m) => String(m?.id) === idStr);
+    if (idx === -1) return false;
+    hannaMessageHistory.splice(idx, 1);
+    if (hannaMessageHistory.length === 0) {
+      hannaActiveIndex = 0;
+      hasDockMessage = false;
+      if (els.agentDockText) els.agentDockText.textContent = "";
+      if (els.agentDockMeta) els.agentDockMeta.textContent = "";
+    } else if (idx < hannaActiveIndex) {
+      hannaActiveIndex = Math.max(0, hannaActiveIndex - 1);
+    } else if (hannaActiveIndex >= hannaMessageHistory.length) {
+      hannaActiveIndex = hannaMessageHistory.length - 1;
+    }
+    renderHannaMessageStacks();
+    return true;
+  }
+
   function updateAgentDock(
     text,
-    { tone = "reply", badge = "💬 Respuesta", animate = "update", speakLabel = null } = {}
+    { tone = "reply", badge = null, brandKey = "", badgeSvg = "", badgeColor = "", animate = "update", speakLabel = null } = {}
   ) {
-    if (!els.agentReplyDock || !els.agentDockText) return;
+    const dock = els.agentReplyDock || $("agentReplyDock");
+    const dockText = els.agentDockText || $("agentDockText");
+    if (!dock && !dockText) return;
     const cleanText = String(text ?? "").trim();
     if (!cleanText) return;
 
@@ -1426,28 +2423,63 @@
     hasDockMessage = true;
     const sk = skin();
     const speakerName = speakLabel || getCleanAvatarName(sk);
-    if (els.agentDockSpeaker) els.agentDockSpeaker.textContent = speakerName;
-    if (els.agentDockBadge) els.agentDockBadge.textContent = badge;
-    if (els.agentDockMeta) {
-      els.agentDockMeta.textContent = new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
+    const resolvedBadge = cleanDockBadgeLabel(badge, speakerName);
+    const timeText = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const latest = hannaMessageHistory[0];
+    const isDuplicateConsecutive = Boolean(
+      latest && latest.text === cleanText && latest.tone === tone
+    );
+    if (!isDuplicateConsecutive) {
+      hannaMessageHistory.unshift({
+        id: ++hannaMessageSeq,
+        speaker: speakerName,
+        badge: resolvedBadge,
+        brandKey: brandKey || "",
+        badgeSvg: badgeSvg || "",
+        badgeColor: badgeColor || "",
+        text: cleanText,
+        tone,
+        time: timeText,
       });
+      if (hannaMessageHistory.length > HANNA_HISTORY_LIMIT) {
+        hannaMessageHistory.length = HANNA_HISTORY_LIMIT;
+      }
+    } else {
+      latest.speaker = speakerName;
+      latest.badge = resolvedBadge;
+      latest.brandKey = brandKey || latest.brandKey || "";
+      latest.badgeSvg = badgeSvg || latest.badgeSvg || "";
+      latest.badgeColor = badgeColor || latest.badgeColor || "";
+      latest.time = timeText;
     }
-    els.agentReplyDock.dataset.tone = tone;
-    els.agentDockText.textContent = cleanText;
+    hannaActiveIndex = 0;
+
+    if (els.agentDockSpeaker) els.agentDockSpeaker.textContent = speakerName;
+    if (els.agentDockBadge) els.agentDockBadge.textContent = resolvedBadge;
+    if (els.agentDockMeta) els.agentDockMeta.textContent = timeText;
+    if (dock) {
+      dock.dataset.tone = tone;
+      dock.classList.toggle("has-stack", hannaMessageHistory.length > 0);
+    }
+    if (dockText) dockText.textContent = cleanText;
     if (els.agentDockBody) {
       els.agentDockBody.scrollTop = 0;
     }
 
-    if (animate !== "none") {
+    renderHannaMessageStacks();
+
+    if (dock && animate !== "none") {
       clearTimeout(dockAnimResetTimer);
-      els.agentReplyDock.classList.remove("is-catching", "is-updating");
-      void els.agentReplyDock.offsetWidth;
+      dock.classList.remove("is-catching", "is-updating");
+      void dock.offsetWidth;
       const cls = animate === "catch" ? "is-catching" : "is-updating";
-      els.agentReplyDock.classList.add(cls);
+      dock.classList.add(cls);
       dockAnimResetTimer = setTimeout(() => {
-        els.agentReplyDock?.classList.remove("is-catching", "is-updating");
+        (els.agentReplyDock || $("agentReplyDock"))?.classList.remove("is-catching", "is-updating");
       }, 420);
     }
   }
@@ -1481,7 +2513,7 @@
     if (queued?.text) {
       updateAgentDock(queued.text, {
         tone: queued.tone || "idle",
-        badge: queued.badge || "✨ Anclado",
+        badge: queued.badge || `✨ ${getCleanAvatarName(skin())}`,
         animate: "catch",
       });
     }
@@ -1495,7 +2527,7 @@
     if (!next?.text) return false;
     updateAgentDock(next.text, {
       tone: next.tone || "idle",
-      badge: next.badge || "✨ Pendiente",
+      badge: next.badge || `✨ ${getCleanAvatarName(skin())}`,
       animate: "update",
     });
     requestExpandedHeightUpdate();
@@ -1510,10 +2542,11 @@
     const forceExpand = Boolean(opts.forceExpand);
     const suppressAutoExpand = Boolean(opts.suppressAutoExpand);
     const skipPulse = Boolean(opts.skipPulse);
+    const avatarName = getCleanAvatarName(skin());
     const dockTone =
       opts.dockTone || (confirmId ? "reminder" : (opts.directToDock || opts.fromChat ? "reply" : "idle"));
     const dockBadge =
-      opts.dockBadge || (confirmId ? "🔐 Autorización" : (opts.directToDock || opts.fromChat ? "💬 Respuesta" : "✨ Anclado"));
+      opts.dockBadge || (confirmId ? "🔐 Autorización" : (opts.directToDock || opts.fromChat ? `💬 ${avatarName}` : `✨ ${avatarName}`));
 
     if (!confirmId && pendingConfirmId) {
       if (pendingDockQueue.length >= 10) {
@@ -1583,7 +2616,14 @@
     if (els.confirmBar) els.confirmBar.hidden = true;
     if (els.bubbleTag) els.bubbleTag.hidden = true;
     if (els.agentReplyDock) delete els.agentReplyDock.dataset.confirmPending;
-    updateAgentDock(text, { tone: dockTone, badge: dockBadge, animate: "update" });
+    updateAgentDock(text, {
+      tone: dockTone,
+      badge: dockBadge,
+      brandKey: opts.dockBrandKey || "",
+      badgeSvg: opts.dockBadgeSvg || "",
+      badgeColor: opts.dockBadgeColor || "",
+      animate: "update",
+    });
 
     const ttl = ms || Math.min(8500, 2600 + charsLen * 45);
     if (!notchExpanded) {
@@ -1596,6 +2636,7 @@
         triggerIslandSubtlePulse(opts.pulseState || current || "idle", pulsePreview, {
           brandColor: opts.brandColor || null,
           brandColor2: opts.brandColor2 || null,
+          iconSvg: opts.pulseIconSvg || "",
         });
       }
     } else {
@@ -1696,6 +2737,78 @@
     save();
   }
 
+  function hydrateStaticIcons() {
+    const icons = window.MEKA_ICONS;
+    if (!icons) return;
+
+    const toggleIcon = els.heroMoodToggleIcon || $("heroMoodToggleIcon");
+    if (toggleIcon && icons.UI_ICONS?.chevronDown) {
+      toggleIcon.innerHTML = icons.UI_ICONS.chevronDown;
+    }
+
+    const moodBar = els.heroMoodBar || $("heroMoodBar");
+    if (moodBar && icons.MOOD_ICONS) {
+      moodBar.querySelectorAll("[data-mood-icon]").forEach((el) => {
+        const key = el.dataset.moodIcon;
+        if (key && icons.MOOD_ICONS[key]) {
+          el.innerHTML = icons.MOOD_ICONS[key];
+        }
+      });
+    }
+
+    if (icons.SETTINGS_ICONS) {
+      document.querySelectorAll("[data-settings-icon]").forEach((el) => {
+        const key = el.dataset.settingsIcon;
+        if (!key || key === "theme") return;
+        if (key === "settings" && icons.UI_ICONS?.settings) {
+          el.innerHTML = icons.UI_ICONS.settings;
+        } else if (icons.SETTINGS_ICONS[key]) {
+          el.innerHTML = icons.SETTINGS_ICONS[key];
+        }
+      });
+    }
+
+    if (icons.UI_ICONS || icons.BRAND_ICONS) {
+      const radarSvg = icons.UI_ICONS?.radar || icons.BRAND_ICONS?.radar_novedades?.svg || "";
+      if (typeof document.querySelectorAll === "function") {
+        document.querySelectorAll("[data-ui-icon]").forEach((el) => {
+          const key = el.dataset?.uiIcon || el.getAttribute?.("data-ui-icon");
+          if (!key) return;
+          if (key === "battery" && typeof icons.getBatteryIcon === "function") {
+            el.innerHTML = icons.getBatteryIcon(100, false);
+          } else if (key === "radar" && radarSvg) {
+            el.innerHTML = radarSvg;
+          } else if (icons.UI_ICONS?.[key]) {
+            el.innerHTML = icons.UI_ICONS[key];
+          }
+        });
+      }
+
+      const ensureRadarButtonHydrated = (btnEl) => {
+        if (!btnEl || !radarSvg) return;
+        const iconSlot = btnEl.querySelector?.(".ui-inline-icon") ||
+          btnEl.querySelector?.(".settings-action-btn__icon") ||
+          btnEl.children?.[0] ||
+          null;
+        if (iconSlot && iconSlot.tagName !== "SVG" && !String(iconSlot.innerHTML || "").includes("<svg")) {
+          const uiKey = iconSlot.dataset?.uiIcon || iconSlot.getAttribute?.("data-ui-icon");
+          if (uiKey === "radar" || !iconSlot.textContent) {
+            iconSlot.innerHTML = radarSvg;
+          }
+        } else if (!iconSlot && !String(btnEl.innerHTML || "").includes("<svg")) {
+          btnEl.innerHTML = `<span class="ui-inline-icon" data-ui-icon="radar" aria-hidden="true">${radarSvg}</span><span>Radar</span>`;
+        }
+      };
+      ensureRadarButtonHydrated(els.notifRadarBtn || $("notifRadarBtn"));
+      ensureRadarButtonHydrated(els.settingsRadarBtn || $("settingsRadarBtn"));
+
+      const compactClose = els.compactNotifCloseBtn || $("compactNotifCloseBtn");
+      if (compactClose && icons.UI_ICONS?.close && !String(compactClose.innerHTML || "").includes("<svg")) {
+        compactClose.innerHTML = icons.UI_ICONS.close;
+      }
+    }
+  }
+
   function applyTheme(theme) {
     pet.theme = theme === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = pet.theme;
@@ -1703,11 +2816,15 @@
     if (els.themeToggle) {
       els.themeToggle.classList.toggle("is-active", isLight);
       els.themeToggle.setAttribute("aria-checked", String(isLight));
-      const lbl = els.themeToggle.querySelector(".win-switch__label");
+      const lbl = els.themeToggleLabel || els.themeToggle.querySelector(".win-switch__label");
       if (lbl) {
-        lbl.textContent = isLight ? "☀️ Tema claro" : "🌙 Tema oscuro";
-      } else {
-        els.themeToggle.textContent = isLight ? "🌙 Tema oscuro" : "☀️ Tema claro";
+        lbl.textContent = "Tema claro";
+      }
+      const iconWrap = els.themeToggle.querySelector("[data-settings-icon]");
+      const settingsIcons = window.MEKA_ICONS?.SETTINGS_ICONS;
+      if (iconWrap && settingsIcons) {
+        const svgMarkup = isLight ? settingsIcons.themeLight : settingsIcons.themeDark;
+        if (svgMarkup) iconWrap.innerHTML = svgMarkup;
       }
     }
   }
@@ -1861,6 +2978,10 @@
   function hideTemporarilyForScreenshot(seconds = 10) {
     clearTimeout(screenshotHideTimer);
     els.stage?.classList.add("is-screenshot-hidden");
+    if (typeof window.mekaHideTemporarily === "function") {
+      window.mekaHideTemporarily(seconds);
+      return;
+    }
     if (typeof window.mekaSetWindowVisible === "function") {
       window.mekaSetWindowVisible(false);
     }
@@ -1869,11 +2990,28 @@
     }, seconds * 1000);
   }
 
+  function restoreFromNativeTempHide() {
+    clearTimeout(screenshotHideTimer);
+    els.stage?.classList.remove("is-screenshot-hidden");
+  }
+
   function restoreScreenshotHidden() {
     clearTimeout(screenshotHideTimer);
     els.stage?.classList.remove("is-screenshot-hidden");
     if (typeof window.mekaSetWindowVisible === "function") {
       window.mekaSetWindowVisible(true);
+    }
+  }
+
+  function hideToSystemTray(event) {
+    event?.stopPropagation();
+    setNotchExpanded(false);
+    if (typeof window.mekaHideToTray === "function") {
+      window.mekaHideToTray();
+      return;
+    }
+    if (typeof window.mekaSetWindowVisible === "function") {
+      window.mekaSetWindowVisible(false);
     }
   }
 
@@ -1902,7 +3040,7 @@
     const items = [];
     if (notificationInbox.length > 0) {
       const topNotif = notificationInbox[0];
-      const emoji = getNotificationEmoji(topNotif.app, topNotif.title);
+      const emoji = getNotificationEmoji(topNotif.app, topNotif.title, topNotif.body, topNotif.aumid);
       items.push(
         [`${emoji} Notificación: ${topNotif.app || "App"} (Abrir)`, () => openNotification(topNotif.id)],
         [`✕ Marcar como vista (${topNotif.app || "App"})`, () => dismissNotification(topNotif.id)]
@@ -1935,7 +3073,11 @@
     );
     if (!IS_DESKTOP) items.push(["🗗 Ventana flotante", launchPopout]);
     if (hasNativeHost()) {
-      items.push("sep", ["✖ Cerrar aplicación", () => window.mekaCloseWindow?.()]);
+      items.push(
+        "sep",
+        ["📥 Ocultar en la bandeja", () => hideToSystemTray()],
+        ["✖ Cerrar aplicación", () => window.mekaCloseWindow?.()]
+      );
     }
     return items;
   }
@@ -1986,6 +3128,7 @@
     if (!els.menu.hidden && !els.menu.contains(event.target)) closeMenu();
   });
   document.addEventListener("keydown", (event) => {
+    if (isInputLikeElement(event.target)) return;
     if (event.key === "Escape") {
       closeMenu();
       if (pendingConfirmId) resolveConfirmation(false);
@@ -2086,6 +3229,7 @@
     openMenu(event.clientX, event.clientY);
   });
   els.pet.addEventListener("keydown", (event) => {
+    if (isInputLikeElement(event.target)) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       onPetClick();
@@ -2244,20 +3388,34 @@
     }
   }
 
+  let marqueeRafId = null;
+  let pendingMarqueeRefresh = false;
+
   function updateAllMarquees() {
-    requestAnimationFrame(() => {
+    if (springAnimId !== null) {
+      pendingMarqueeRefresh = true;
+      return;
+    }
+    if (marqueeRafId !== null) return;
+    marqueeRafId = requestAnimationFrame(() => {
+      marqueeRafId = null;
+      if (springAnimId !== null) {
+        pendingMarqueeRefresh = true;
+        return;
+      }
       const sk = skin();
-      const fx = FX[current] || FX.idle;
       const cleanName = getCleanAvatarName(sk);
       const displayName = transientEventAction
         ? `${cleanName} · ${transientEventAction}`
         : cleanName;
       if (els.skinNameLabel) {
-        checkAndApplyMarquee(els.skinNameLabel, { text: displayName });
+        els.skinNameLabel.classList.remove("is-marquee", "is-marquee-360");
+        els.skinNameLabel.textContent = displayName;
+        els.skinNameLabel.setAttribute("data-raw-text", displayName);
       }
-      const moodLabel = computeMoodLabel();
+      const moodSpec = computeMoodSpec();
       if (els.stateLabel) {
-        checkAndApplyMarquee(els.stateLabel, { text: moodLabel });
+        setStateLabelContent(els.stateLabel, moodSpec.text, moodSpec.iconSvg, moodSpec.iconColor);
       }
       if (els.briefMediaTitle) {
         const singleLine = activeMedia && (activeMedia.title || activeMedia.artist)
@@ -2272,8 +3430,14 @@
       if (els.briefNotifSubtitle) {
         els.briefNotifSubtitle.hidden = true;
       }
-      if (els.mediaTitle) checkAndApplyMarquee(els.mediaTitle);
-      if (els.mediaArtist) checkAndApplyMarquee(els.mediaArtist);
+      if (els.mediaTitle) {
+        const titleRaw = els.mediaTitle.getAttribute("data-raw-text") || els.mediaTitle.textContent;
+        checkAndApplyMarquee(els.mediaTitle, { marquee360: true, text: titleRaw });
+      }
+      if (els.mediaArtist) {
+        const artistRaw = els.mediaArtist.getAttribute("data-raw-text") || els.mediaArtist.textContent;
+        checkAndApplyMarquee(els.mediaArtist, { marquee360: true, text: artistRaw });
+      }
     });
   }
 
@@ -2301,6 +3465,12 @@
       color: "#c084fc",
       emoji: "💼",
       svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="7" height="3" rx="1.5"/><rect x="14" y="11" width="7" height="3" rx="1.5"/><rect x="10" y="3" width="3" height="7" rx="1.5"/><rect x="11" y="14" width="3" height="7" rx="1.5"/></svg>',
+    },
+    teams: {
+      brand: "teams",
+      color: "#7b83eb",
+      emoji: "👥",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10.5" height="10.5" rx="2.2"/><path d="M6.4 10.3h3.7"/><path d="M8.25 10.3v4.4"/><circle cx="17.2" cy="8.5" r="2"/><path d="M15.5 13.5h3.5a2 2 0 0 1 2 2v1.6a2.8 2.8 0 0 1-2.8 2.8H16"/></svg>',
     },
     spotify: {
       brand: "spotify",
@@ -2352,13 +3522,21 @@
     },
   };
 
-  function getNotificationBrandSpec(app, title) {
-    const raw = `${app || ""} ${title || ""}`.toLowerCase();
+  function getNotificationBrandSpec(app, title, body, aumid) {
+    const detector = window.MEKA_ICONS?.detectNotificationBrand;
+    if (typeof detector === "function") {
+      const detected = detector(app, title, body, aumid);
+      if (detected && detected.brand && detected.svg) {
+        return detected;
+      }
+    }
+    const raw = `${app || ""} ${aumid || ""} ${title || ""} ${body || ""}`.toLowerCase();
     if (!raw.trim()) return BRAND_ICONS.system;
+    if (/(?:microsoft\s*teams|msteams|teams)/.test(raw)) return BRAND_ICONS.teams;
     if (/whatsapp/.test(raw)) return BRAND_ICONS.whatsapp;
     if (/(?:telegram|signal|mensajer[ií]a|chat|sms|message)/.test(raw)) return BRAND_ICONS.telegram;
     if (/discord/.test(raw)) return BRAND_ICONS.discord;
-    if (/(?:slack|teams)/.test(raw)) return BRAND_ICONS.slack;
+    if (/slack/.test(raw)) return BRAND_ICONS.slack;
     if (/(?:alerta|seguridad|firewall|defender|antivirus|security|threat|danger|warning)/.test(raw)) {
       return BRAND_ICONS.security;
     }
@@ -2376,8 +3554,10 @@
   }
 
   // Dynamic notification emojis mapping
-  function getNotificationEmoji(app, title) {
-    const raw = `${app || ""} ${title || ""}`.toLowerCase();
+  function getNotificationEmoji(app, title, body, aumid) {
+    const detected = window.MEKA_ICONS?.detectNotificationBrand?.(app, title, body, aumid);
+    if (detected?.emoji) return detected.emoji;
+    const raw = `${app || ""} ${aumid || ""} ${title || ""} ${body || ""}`.toLowerCase();
     if (!raw.trim()) return "🔔";
 
     // 1. WhatsApp, Telegram, Signal, Mensajería -> '💬'
@@ -2464,7 +3644,12 @@
       }
     } else if (activeBrief === "notif") {
       if (notificationInbox.length > 0) {
-        const spec = getNotificationBrandSpec(notificationInbox[0].app, notificationInbox[0].title);
+        const spec = getNotificationBrandSpec(
+          notificationInbox[0].app,
+          notificationInbox[0].title,
+          notificationInbox[0].body,
+          notificationInbox[0].aumid
+        );
         c1 = spec.color;
         c2 = spec.color;
         els.stage.style.setProperty("--notif-brand-color", spec.color);
@@ -2485,8 +3670,10 @@
       lastIllumSignature = signature;
       if (animate) {
         clearTimeout(illumTransitionTimer);
-        els.stage.classList.remove("is-illum-transitioning");
-        void els.stage.offsetWidth;
+        if (els.stage.classList.contains("is-illum-transitioning")) {
+          els.stage.classList.remove("is-illum-transitioning");
+          void els.stage.offsetWidth;
+        }
         els.stage.classList.add("is-illum-transitioning");
         illumTransitionTimer = setTimeout(() => {
           illumTransitionTimer = null;
@@ -2530,7 +3717,8 @@
     }
 
     // Sync expanded view with active brief solo en navegación directa del usuario
-    if (syncView && notchExpanded && !skinsCardOpen && !wasCollapsedBeforeMomentary) {
+    const lockNotifView = stageView === "notifs" && isTaskQuickInputActive();
+    if (syncView && notchExpanded && !skinsCardOpen && !wasCollapsedBeforeMomentary && !lockNotifView) {
       setStageView(briefToStageView(activeBrief));
     }
 
@@ -2568,7 +3756,7 @@
     const count = notificationInbox.length;
     let singleLine;
     if (count === 0) {
-      singleLine = "Notificaciones · Al día ✨";
+      singleLine = "Notificaciones · Al día";
       if (els.briefNotifTitle) {
         els.briefNotifTitle.textContent = singleLine;
         els.briefNotifTitle.setAttribute("data-raw-text", singleLine);
@@ -2587,6 +3775,7 @@
         els.briefNotifBrand.innerHTML = "";
         els.briefNotifBrand.hidden = true;
         els.briefNotifBrand.removeAttribute("data-brand");
+        els.briefNotifBrand.style.removeProperty("--brand-color");
       }
       if (els.briefNotifEmoji) {
         els.briefNotifEmoji.textContent = "🔔";
@@ -2595,16 +3784,23 @@
       if (els.briefNotifIcon) {
         els.briefNotifIcon.classList.remove("has-emoji", "has-brand");
         els.briefNotifIcon.removeAttribute("data-brand");
+        els.briefNotifIcon.style.removeProperty("--brand-color");
       }
       if (els.stage) els.stage.style.removeProperty("--notif-brand-color");
       els.briefNotif.style.removeProperty("--notif-brand-color");
     } else {
       const latest = notificationInbox[0];
-      const spec = getNotificationBrandSpec(latest.app, latest.title);
-      const app = latest.app || "Notificación";
-      const title = latest.title || "";
-      const body = latest.body || "";
-      singleLine = `${app} · ${title || body || "Nueva notificación"}`;
+      const spec = getNotificationBrandSpec(
+        latest.app,
+        latest.detectTitle || latest.title,
+        latest.detectBody || latest.body,
+        latest.aumid
+      );
+      const app = String(latest.app || "Notificación").trim();
+      const rawTitle = String(latest.title || "").trim();
+      const body = String(latest.body || "").trim();
+      const dedupTitle = rawTitle && rawTitle.toLowerCase() !== app.toLowerCase() ? rawTitle : "";
+      singleLine = `${app} · ${dedupTitle || body || "Nueva notificación"}`;
       if (els.briefNotifTitle) {
         els.briefNotifTitle.textContent = singleLine;
         els.briefNotifTitle.setAttribute("data-raw-text", singleLine);
@@ -2622,6 +3818,7 @@
       if (els.briefNotifBrand) {
         els.briefNotifBrand.innerHTML = spec.svg;
         els.briefNotifBrand.dataset.brand = spec.brand;
+        els.briefNotifBrand.style.setProperty("--brand-color", spec.color || "#38bdf8");
         els.briefNotifBrand.hidden = false;
       }
       if (els.briefNotifEmoji) {
@@ -2630,6 +3827,7 @@
       }
       if (els.briefNotifIcon) {
         els.briefNotifIcon.dataset.brand = spec.brand;
+        els.briefNotifIcon.style.setProperty("--brand-color", spec.color || "#38bdf8");
         els.briefNotifIcon.classList.remove("has-emoji");
         els.briefNotifIcon.classList.add("has-brand");
       }
@@ -2650,65 +3848,396 @@
     });
   }
 
-  function renderNotifInbox() {
-    const count = notificationInbox.length;
+  function createOrUpdateNotifCard(existingCard, notif, pos, idx, visibleCount, isStacked, dir) {
+    let card = existingCard;
+    const idStr = String(notif.id);
+    const spec = getNotificationBrandSpec(
+      notif.app,
+      notif.detectTitle || notif.title,
+      notif.detectBody || notif.body,
+      notif.aumid
+    );
+    const appName = String(notif.app || "Sistema").trim() || "Sistema";
+    const titleStr = String(notif.title || "").trim();
+    const effectiveTitle = titleStr && titleStr.toLowerCase() !== appName.toLowerCase() ? titleStr : "";
+    const bodyStr = String(notif.body || "");
+    const timeStr = formatNotifTime(notif.time);
+    const brandStr = String(spec.brand || "system");
+    const colorStr = String(spec.color || "#38bdf8");
+
+    let headEl;
+    let appMetaEl;
+    let brandEl;
+    let appEl;
+    let timeEl;
+    let headDismissBtn;
+    let contentEl;
+    let titleEl;
+    let bodyEl;
+    let actionsEl;
+    let openBtn;
+    let dismissBtn;
+
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "notif-item";
+      setAttrIfChanged(card, "data-notif-id", idStr);
+      card.style?.setProperty?.("--brand-color", colorStr);
+
+      headEl = document.createElement("div");
+      headEl.className = "notif-item__head";
+
+      appMetaEl = document.createElement("div");
+      appMetaEl.className = "notif-item__app-meta";
+
+      brandEl = document.createElement("span");
+      brandEl.className = "notif-item__brand notif-brand-icon";
+      brandEl.setAttribute("aria-hidden", "true");
+      setAttrIfChanged(brandEl, "data-brand", brandStr);
+      brandEl.style?.setProperty?.("--brand-color", colorStr);
+      brandEl.innerHTML = spec.svg;
+
+      appEl = document.createElement("span");
+      appEl.className = "notif-item__app";
+      appEl.textContent = appName;
+
+      appMetaEl.appendChild(brandEl);
+      appMetaEl.appendChild(appEl);
+
+      timeEl = document.createElement("span");
+      timeEl.className = "notif-item__time";
+      timeEl.textContent = timeStr;
+
+      const closeIconSvg = window.MEKA_ICONS?.UI_ICONS?.close;
+
+      headDismissBtn = document.createElement("button");
+      headDismissBtn.type = "button";
+      headDismissBtn.className = "notif-card__item-dismiss stack-card__dismiss-btn";
+      setAttrIfChanged(headDismissBtn, "data-action", "dismiss");
+      setAttrIfChanged(headDismissBtn, "data-id", idStr);
+      headDismissBtn.title = "Eliminar";
+      headDismissBtn.setAttribute("aria-label", "Eliminar");
+      if (closeIconSvg) {
+        headDismissBtn.innerHTML = closeIconSvg;
+      } else {
+        headDismissBtn.textContent = "✕";
+      }
+      headDismissBtn.addEventListener("click", (ev) => {
+        ev?.stopPropagation?.();
+        ev?.preventDefault?.();
+        const rawId = Number(getAttrOrDataset(headDismissBtn, "data-id"));
+        if (Number.isFinite(rawId)) dismissNotification(rawId);
+      });
+
+      headEl.appendChild(appMetaEl);
+      headEl.appendChild(timeEl);
+      headEl.appendChild(headDismissBtn);
+
+      contentEl = document.createElement("div");
+      contentEl.className = "notif-item__content";
+      if (effectiveTitle) {
+        titleEl = document.createElement("strong");
+        titleEl.className = "notif-item__title";
+        titleEl.textContent = effectiveTitle;
+        contentEl.appendChild(titleEl);
+      }
+      if (bodyStr) {
+        bodyEl = document.createElement("p");
+        bodyEl.className = "notif-item__body";
+        bodyEl.textContent = bodyStr;
+        contentEl.appendChild(bodyEl);
+      }
+
+      actionsEl = document.createElement("div");
+      actionsEl.className = "notif-item__actions";
+
+      openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "notif-btn notif-btn--open";
+      setAttrIfChanged(openBtn, "data-action", "open");
+      setAttrIfChanged(openBtn, "data-id", idStr);
+      openBtn.title = "Abrir aplicación";
+      openBtn.textContent = "Abrir";
+      openBtn.addEventListener("click", (ev) => {
+        ev?.stopPropagation?.();
+        const rawId = Number(getAttrOrDataset(openBtn, "data-id"));
+        if (Number.isFinite(rawId)) openNotification(rawId);
+      });
+
+      dismissBtn = document.createElement("button");
+      dismissBtn.type = "button";
+      dismissBtn.className = "notif-btn notif-btn--dismiss";
+      setAttrIfChanged(dismissBtn, "data-action", "dismiss");
+      setAttrIfChanged(dismissBtn, "data-id", idStr);
+      dismissBtn.title = "Marcar como vista";
+      if (closeIconSvg) {
+        dismissBtn.innerHTML = closeIconSvg;
+      } else {
+        dismissBtn.textContent = "✕";
+      }
+      dismissBtn.addEventListener("click", (ev) => {
+        ev?.stopPropagation?.();
+        const rawId = Number(getAttrOrDataset(dismissBtn, "data-id"));
+        if (Number.isFinite(rawId)) dismissNotification(rawId);
+      });
+
+      actionsEl.appendChild(openBtn);
+      actionsEl.appendChild(dismissBtn);
+
+      card.appendChild(headEl);
+      card.appendChild(contentEl);
+      card.appendChild(actionsEl);
+    } else {
+      headEl = card.querySelector?.(".notif-item__head") || card.children?.[0];
+      appMetaEl = headEl?.querySelector?.(".notif-item__app-meta") || headEl?.children?.[0];
+      brandEl = appMetaEl?.querySelector?.(".notif-item__brand") || appMetaEl?.children?.[0];
+      appEl = appMetaEl?.querySelector?.(".notif-item__app") || appMetaEl?.children?.[1];
+      timeEl = headEl?.querySelector?.(".notif-item__time") || headEl?.children?.[1];
+      headDismissBtn = headEl?.querySelector?.(".notif-card__item-dismiss") || headEl?.children?.[2];
+      contentEl = card.querySelector?.(".notif-item__content") || card.children?.[1];
+      titleEl = contentEl?.querySelector?.(".notif-item__title") ||
+        Array.from(contentEl?.children || []).find((ch) => ch.classList?.contains?.("notif-item__title")) || null;
+      bodyEl = contentEl?.querySelector?.(".notif-item__body") ||
+        Array.from(contentEl?.children || []).find((ch) => ch.classList?.contains?.("notif-item__body")) || null;
+      actionsEl = card.querySelector?.(".notif-item__actions") || card.children?.[2];
+      openBtn = actionsEl?.querySelector?.(".notif-btn--open") || actionsEl?.children?.[0];
+      dismissBtn = actionsEl?.querySelector?.(".notif-btn--dismiss") || actionsEl?.children?.[1];
+
+      setAttrIfChanged(card, "data-notif-id", idStr);
+      if (card.style?.getPropertyValue?.("--brand-color") !== colorStr) {
+        card.style?.setProperty?.("--brand-color", colorStr);
+      }
+
+      if (brandEl) {
+        const prevBrand = getAttrOrDataset(brandEl, "data-brand");
+        if (prevBrand !== brandStr) {
+          setAttrIfChanged(brandEl, "data-brand", brandStr);
+          if (brandEl.innerHTML !== spec.svg) {
+            brandEl.innerHTML = spec.svg;
+          }
+        }
+        if (brandEl.style?.getPropertyValue?.("--brand-color") !== colorStr) {
+          brandEl.style?.setProperty?.("--brand-color", colorStr);
+        }
+      }
+      if (appEl) setTextIfChanged(appEl, appName);
+      if (timeEl) setTextIfChanged(timeEl, timeStr);
+      if (headDismissBtn) setAttrIfChanged(headDismissBtn, "data-id", idStr);
+
+      if (contentEl) {
+        if (effectiveTitle) {
+          if (!titleEl) {
+            titleEl = document.createElement("strong");
+            titleEl.className = "notif-item__title";
+            titleEl.textContent = effectiveTitle;
+            if (typeof contentEl.insertBefore === "function") {
+              contentEl.insertBefore(titleEl, bodyEl || null);
+            } else {
+              contentEl.appendChild?.(titleEl);
+            }
+          } else {
+            setTextIfChanged(titleEl, effectiveTitle);
+          }
+        } else if (titleEl) {
+          removeChildNode(contentEl, titleEl);
+        }
+
+        if (bodyStr) {
+          if (!bodyEl) {
+            bodyEl = document.createElement("p");
+            bodyEl.className = "notif-item__body";
+            bodyEl.textContent = bodyStr;
+            contentEl.appendChild?.(bodyEl);
+          } else {
+            setTextIfChanged(bodyEl, bodyStr);
+          }
+        } else if (bodyEl) {
+          removeChildNode(contentEl, bodyEl);
+        }
+      }
+
+      if (openBtn) setAttrIfChanged(openBtn, "data-id", idStr);
+      if (dismissBtn) setAttrIfChanged(dismissBtn, "data-id", idStr);
+    }
+
+    applyStackPositionAndGlide(card, pos, idx, visibleCount, isStacked, dir);
+    return card;
+  }
+
+  function isRadarNotificationItem(item) {
+    return Boolean(item && (item.isRadar || item.aumid === "meka.radar.novedades"));
+  }
+
+  function getDisplayedNotifInbox() {
+    return radarFilterOnly
+      ? notificationInbox.filter((n) => isRadarNotificationItem(n))
+      : notificationInbox;
+  }
+
+  function syncRadarFilterUI() {
+    const radarBtn = els.notifRadarBtn || $("notifRadarBtn");
+    if (radarBtn) {
+      radarBtn.classList?.toggle?.("is-active", radarFilterOnly);
+      setAttrIfChanged(radarBtn, "aria-pressed", String(radarFilterOnly));
+    }
+    const radarBar = els.radarInboxBar || $("radarInboxBar");
+    if (radarBar) {
+      radarBar.hidden = !radarFilterOnly;
+    }
+  }
+
+  function setRadarFilterOnly(enabled, { switchToNotifs = false } = {}) {
+    radarFilterOnly = Boolean(enabled);
+    notifStackIndex = 0;
+    syncRadarFilterUI();
+    if (switchToNotifs) {
+      exitCompactNotifState();
+      if (!notchExpanded) {
+        setNotchExpanded(true, { view: "notifs", silent: true });
+      } else {
+        setStageView("notifs");
+      }
+    }
+    renderNotifInbox();
+    requestExpandedHeightUpdate();
+  }
+
+  function renderNotifInbox({ dir = null } = {}) {
+    syncRadarFilterUI();
+    const totalCount = notificationInbox.length;
+    const displayedInbox = getDisplayedNotifInbox();
+    const count = displayedInbox.length;
+
     if (els.notifCountBadge) {
-      els.notifCountBadge.textContent = String(count);
-      els.notifCountBadge.hidden = count === 0;
+      setTextIfChanged(els.notifCountBadge, String(totalCount));
+      els.notifCountBadge.hidden = totalCount === 0;
     }
     if (els.notifClearAllBtn) {
-      els.notifClearAllBtn.hidden = count === 0;
+      els.notifClearAllBtn.hidden = totalCount === 0;
+    }
+    const tasksSec = els.proactiveTasksSection || $("proactiveTasksSection");
+    if (tasksSec && pendingTasks.length > 0) {
+      tasksSec.hidden = radarFilterOnly;
     }
     if (els.stageNotifEmpty) {
-      els.stageNotifEmpty.hidden = count > 0 || pendingTasks.length > 0;
+      const emptyTextEl = els.stageNotifEmpty.querySelector?.(".notif-empty__text") ||
+        els.stageNotifEmpty.children?.[1] ||
+        null;
+      if (emptyTextEl) {
+        setTextIfChanged(
+          emptyTextEl,
+          radarFilterOnly
+            ? "Sin novedades recientes en el Radar · Usa Abrir Roadmap para explorar eventos"
+            : "Sin notificaciones pendientes"
+        );
+      }
+      els.stageNotifEmpty.hidden = radarFilterOnly
+        ? count > 0
+        : (totalCount > 0 || pendingTasks.length > 0);
     }
-    if (!els.stageNotifList) return;
 
-    // Preserve any elements currently executing their dismiss animation
-    const dismissingIds = new Set(
-      Array.from(els.stageNotifList.querySelectorAll(".notif-item.is-dismissing"))
-        .map((el) => Number(el.dataset.notifId))
-        .filter(Boolean)
-    );
+    const notifBriefHeader = els.notifBriefHeader || $("notifBriefHeader");
+    const notifStackCounter = els.notifStackCounter || $("notifStackCounter");
+    const notifStackModeBtn = els.notifStackModeBtn || $("notifStackModeBtn");
+    const listEl = els.stageNotifList || $("stageNotifList");
+    if (!listEl) return;
 
-    if (count === 0 && dismissingIds.size === 0) {
-      els.stageNotifList.innerHTML = "";
+    const inboxIdSet = new Set(displayedInbox.map((n) => String(n.id)));
+    const existingMap = new Map();
+    const dismissingIds = new Set();
+    const dismissingPreserveSet = new Set();
+
+    for (const child of Array.from(listEl.children || [])) {
+      const nid = getAttrOrDataset(child, "data-notif-id");
+      if (!nid) continue;
+      if (child.classList?.contains?.("is-dismissing")) {
+        if (inboxIdSet.has(nid)) {
+          dismissingIds.add(Number(nid));
+          dismissingPreserveSet.add(child);
+        }
+      } else {
+        existingMap.set(nid, child);
+      }
+    }
+
+    if (count === 0 && dismissingPreserveSet.size === 0) {
+      notifStackIndex = 0;
+      notifStackExpandedAll = false;
+      listEl.classList.remove("is-stacked");
+      listEl.removeAttribute("tabindex");
+      clearStackContainer(listEl);
+      if (notifBriefHeader) notifBriefHeader.hidden = true;
+      if (notifStackCounter) setTextIfChanged(notifStackCounter, "1/1");
+      if (notifStackModeBtn) {
+        setTextIfChanged(notifStackModeBtn, "Ver todas");
+        setAttrIfChanged(notifStackModeBtn, "aria-pressed", "false");
+      }
       requestExpandedHeightUpdate();
       return;
     }
 
-    const htmlParts = [];
-    for (const notif of notificationInbox) {
-      if (dismissingIds.has(notif.id)) continue;
-      const spec = getNotificationBrandSpec(notif.app, notif.title);
-      const appName = escapeHtml(notif.app || "Sistema");
-      const title = escapeHtml(notif.title || "");
-      const body = notif.body ? `<p class="notif-item__body">${escapeHtml(notif.body)}</p>` : "";
-      const timeStr = formatNotifTime(notif.time);
-
-      htmlParts.push(`
-        <div class="notif-item" data-notif-id="${notif.id}">
-          <div class="notif-item__head">
-            <div class="notif-item__app-meta">
-              <span class="notif-item__brand notif-brand-icon" data-brand="${spec.brand}" aria-hidden="true">${spec.svg}</span>
-              <span class="notif-item__app">${appName}</span>
-            </div>
-            <span class="notif-item__time">${timeStr}</span>
-          </div>
-          <div class="notif-item__content">
-            ${title ? `<strong class="notif-item__title">${title}</strong>` : ""}
-            ${body}
-          </div>
-          <div class="notif-item__actions">
-            <button type="button" class="notif-btn notif-btn--open" data-action="open" data-id="${notif.id}" title="Abrir aplicación">Abrir</button>
-            <button type="button" class="notif-btn notif-btn--dismiss" data-action="dismiss" data-id="${notif.id}" title="Marcar como vista">✕</button>
-          </div>
-        </div>
-      `);
+    const visibleNotifs = displayedInbox.filter((n) => !dismissingIds.has(Number(n.id)));
+    const visibleCount = visibleNotifs.length;
+    if (visibleCount <= 1) {
+      notifStackIndex = 0;
+      notifStackExpandedAll = false;
+    } else {
+      notifStackIndex = Math.max(0, Math.min(notifStackIndex, visibleCount - 1));
     }
 
-    els.stageNotifList.innerHTML = htmlParts.join("");
-    requestExpandedHeightUpdate();
+    const isStacked = !notifStackExpandedAll && visibleCount > 1;
+    listEl.classList.toggle("is-stacked", isStacked);
+    if (isStacked) {
+      setAttrIfChanged(listEl, "tabindex", "0");
+    } else {
+      setAttrIfChanged(listEl, "tabindex", null);
+    }
+
+    if (notifBriefHeader) {
+      notifBriefHeader.hidden = visibleCount <= 1;
+    }
+    if (notifStackCounter) {
+      const counterStr = visibleCount > 0
+        ? (isStacked ? `${notifStackIndex + 1}/${visibleCount}` : `${visibleCount}/${visibleCount}`)
+        : "0/0";
+      setTextIfChanged(notifStackCounter, counterStr);
+    }
+    if (notifStackModeBtn) {
+      setTextIfChanged(notifStackModeBtn, notifStackExpandedAll ? "Apilar" : "Ver todas");
+      setAttrIfChanged(notifStackModeBtn, "aria-pressed", String(notifStackExpandedAll));
+    }
+
+    const orderedNodes = visibleNotifs.map((notif, idx) => {
+      const pos = isStacked ? ((idx - notifStackIndex + visibleCount) % visibleCount) : 0;
+      const existing = existingMap.get(String(notif.id)) || null;
+      return createOrUpdateNotifCard(existing, notif, pos, idx, visibleCount, isStacked, dir);
+    });
+
+    reconcileStackOrder(listEl, orderedNodes, dismissingPreserveSet);
+
+    if (isStacked) {
+      setAttrIfChanged(listEl, "data-stack-count", String(visibleCount));
+      syncStackContainerHeight(listEl, 84);
+    } else {
+      setAttrIfChanged(listEl, "data-stack-count", null);
+      listEl.style?.removeProperty?.("--stack-card-h");
+      requestExpandedHeightUpdate();
+    }
+  }
+
+  function setNotifStackIndex(nextIdx, dir = null) {
+    const len = getDisplayedNotifInbox().length;
+    if (len === 0) {
+      notifStackIndex = 0;
+      return 0;
+    }
+    const prev = notifStackIndex;
+    const numeric = Number(nextIdx);
+    const target = Number.isFinite(numeric) ? ((Math.trunc(numeric) % len) + len) % len : 0;
+    notifStackIndex = target;
+    const resolvedDir = dir || (target !== prev ? (target > prev ? "next" : "prev") : null);
+    renderNotifInbox({ dir: resolvedDir });
+    return notifStackIndex;
   }
 
   function sendNotificationAction(id, action) {
@@ -2730,17 +4259,40 @@
 
   function openNotification(id) {
     if (id == null) return;
+    const numId = Number(id);
+    const item = notificationInbox.find((n) => n.id === numId);
+    if (isRadarNotificationItem(item)) {
+      if (item?.url) {
+        void openRadarUrl(item.url);
+      } else {
+        void openRadarDashboard();
+      }
+      return;
+    }
     sendNotificationAction(id, "open");
   }
 
   function dismissNotification(id) {
     if (id == null) return;
     const numId = Number(id);
-    sendNotificationAction(numId, "dismiss");
+    const item = notificationInbox.find((n) => n.id === numId);
+    if (isRadarNotificationItem(item)) {
+      markRadarItemDismissed(item);
+    } else if (numId >= 0) {
+      sendNotificationAction(numId, "dismiss");
+    }
 
-    const itemEl = els.stageNotifList ? els.stageNotifList.querySelector(`[data-notif-id="${numId}"]`) : null;
-    if (itemEl && !itemEl.classList.contains("is-dismissing")) {
-      itemEl.classList.add("is-dismissing");
+    let itemEl = null;
+    if (els.stageNotifList) {
+      for (const child of Array.from(els.stageNotifList.children || [])) {
+        if (getAttrOrDataset(child, "data-notif-id") === String(numId)) {
+          itemEl = child;
+          break;
+        }
+      }
+    }
+    if (itemEl && !itemEl.classList?.contains?.("is-dismissing")) {
+      itemEl.classList?.add?.("is-dismissing");
       setTimeout(() => {
         onNotificationRemoved({ id: numId });
       }, 300);
@@ -2751,21 +4303,31 @@
 
   function clearAllNotifications() {
     if (notificationInbox.length === 0) return;
-    const ids = notificationInbox.map((n) => n.id);
-    for (const id of ids) {
-      sendNotificationAction(id, "dismiss");
+    const keepNotifViewAtStart = stageView === "notifs" && isTaskQuickInputActive();
+    const itemsSnapshot = notificationInbox.slice();
+    for (const item of itemsSnapshot) {
+      if (isRadarNotificationItem(item)) {
+        markRadarItemDismissed(item);
+      } else if (Number(item?.id) >= 0) {
+        sendNotificationAction(item.id, "dismiss");
+      }
     }
     if (els.stageNotifList) {
-      const items = els.stageNotifList.querySelectorAll(".notif-item");
-      items.forEach((item) => item.classList.add("is-dismissing"));
+      for (const item of Array.from(els.stageNotifList.children || [])) {
+        item.classList?.add?.("is-dismissing");
+      }
     }
     setTimeout(() => {
       notificationInbox.length = 0;
+      notifStackIndex = 0;
+      notifStackExpandedAll = false;
       renderNotifBrief();
       renderNotifInbox();
       if (activeBrief === "notif") {
         clearTimeout(briefPreviewTimer);
-        setActiveBrief("avatar");
+        setActiveBrief("avatar", {
+          syncView: !(keepNotifViewAtStart || (stageView === "notifs" && isTaskQuickInputActive())),
+        });
       }
     }, 320);
   }
@@ -2781,41 +4343,69 @@
     notificationInbox.unshift({
       id,
       app: notif.app || "Sistema",
+      aumid: notif.aumid || notif.app_id || "",
       title: notif.title || "",
       body: notif.body || "",
       time: typeof notif.time === "number" ? notif.time : Date.now() / 1000,
     });
+    notifStackIndex = 0;
     renderNotifBrief();
     renderNotifInbox();
 
     // Living avatar alert reaction with squash & stretch + iluminación de marca en Dynamic Island
     triggerSquashAndStretch();
-    const spec = getNotificationBrandSpec(notif.app, notif.title);
-    const notifApp = notif.app ? `${notif.app} 🔔` : "Notificación 🔔";
+    const spec = getNotificationBrandSpec(notif.app, notif.title, notif.body, notif.aumid || notif.app_id);
+    const notifApp = window.MEKA_ICONS?.cleanWindowsProcessLabel?.(notif.app) || String(notif.app || "Notificación").trim();
     triggerTransientAvatarReaction({ actionText: notifApp, mood: "surprise", durationMs: 4800 });
 
+    if (spec.brand === "battery" || spec.brand === "battery_low") {
+      const batParticle = spec.brand === "battery_low" ? "batteryLow" : "battery";
+      spawnParticles(batParticle, 4);
+      spawnMiniParticles(batParticle, 2);
+    } else if (spec?.svg) {
+      spawnParticles({ key: spec.brand, svg: spec.svg, color: spec.color }, 3);
+      spawnMiniParticles({ key: spec.brand, svg: spec.svg, color: spec.color }, 2);
+    }
+
     if (!agentWorking && !pendingConfirmId) {
-      const notifSummary = [notif.title, notif.body].filter(Boolean).join(" — ") || "Nueva notificación";
+      const notifSummary = [notif.title, notif.body]
+        .map((s) => String(s || "").trim().replace(/^[\s—–-]+|[\s—–-]+$/g, "").trim())
+        .filter(Boolean)
+        .join(" — ") || "Nueva notificación";
       updateAgentDock(notifSummary, {
         tone: "reminder",
-        badge: `${spec.emoji} ${notif.app || "Notificación"}`,
+        badge: notifApp,
+        brandKey: spec.brand || "",
+        badgeSvg: spec.svg || "",
+        badgeColor: spec.color || "",
         animate: "update",
       });
     }
 
     previewBrief("notif", 9000);
 
-    const isUserInteracting =
-      (els.menu && !els.menu.hidden) ||
-      document.activeElement === els.chatInput ||
-      Boolean(els.stage?.matches(":hover")) ||
-      Boolean(pendingConfirmId) ||
-      skinsCardOpen;
-
-    if (pet.autoExpandEvents && !focusActive && !notchExpanded && !isUserInteracting) {
-      triggerMomentaryExpansion("hero", 5000);
+    const notifTime = typeof notif.time === "number" ? notif.time : Date.now() / 1000;
+    if (canActivateCompactNotif()) {
+      showCompactNotification({
+        id,
+        isRadar: false,
+        url: "",
+        appLabel: notifApp,
+        title: String(notif.title || "").trim(),
+        body: String(notif.body || "").trim(),
+        time: notifTime,
+        brand: String(spec.brand || "system"),
+        svg: String(spec.svg || ""),
+        color: String(spec.color || "#38bdf8"),
+        mood: agentWorking ? "working" : "happy",
+      });
     } else if (!notchExpanded) {
-      triggerIslandSubtlePulse("surprise", notifApp, { pulseKey: "notif", brandColor: spec.color });
+      triggerIslandSubtlePulse("surprise", notifApp, {
+        pulseKey: "notif",
+        brandColor: spec.color,
+        iconSvg: spec.svg || "",
+        particleKind: spec.svg ? { key: spec.brand, svg: spec.svg, color: spec.color } : null,
+      });
     }
     syncIslandIllumination({ animate: true });
   }
@@ -2827,16 +4417,25 @@
     if (idx !== -1) {
       notificationInbox.splice(idx, 1);
     }
+    if (notificationInbox.length <= 1) {
+      notifStackIndex = 0;
+    } else {
+      notifStackIndex = Math.min(notifStackIndex, notificationInbox.length - 1);
+    }
     renderNotifBrief();
     renderNotifInbox();
     if (notificationInbox.length === 0 && activeBrief === "notif") {
       clearTimeout(briefPreviewTimer);
-      setActiveBrief("avatar");
+      setActiveBrief("avatar", { syncView: !(stageView === "notifs" && isTaskQuickInputActive()) });
     }
   }
 
   let activeMedia = null;
   let mediaTicker = null;
+  let hostVisible = typeof document !== "undefined" ? !document.hidden : true;
+  let lastSystemSnapshotAt = 0;
+  let activeMediaSyncedAt = 0;
+  let activeMediaSyncedPos = 0;
 
   const ONE_UI_MEDIA_PALETTES = [
     ["#38bdf8", "#0ea5e9"],
@@ -3264,6 +4863,81 @@
   }
   const fmtSec = formatTime;
 
+  function syncMediaButtonIcon(playing) {
+    if (!els.mediaPlayPause) return;
+    els.mediaPlayPause.classList.toggle("is-playing", Boolean(playing));
+    els.mediaPlayPause.dataset.playing = String(Boolean(playing));
+    els.mediaPlayPause.setAttribute("aria-label", playing ? "Pausar" : "Reproducir");
+    const icons = window.MEKA_ICONS?.UI_ICONS;
+    const svg = playing ? icons?.pause : icons?.play;
+    if (svg) {
+      els.mediaPlayPause.innerHTML = svg;
+    } else {
+      els.mediaPlayPause.textContent = playing ? "⏸" : "▶";
+    }
+  }
+
+  function syncMediaMuteIcon(muted) {
+    const muteBtn = els.mediaMuteBtn || $("mediaMuteBtn");
+    if (!muteBtn) return;
+    const isMuted = Boolean(muted);
+    muteBtn.setAttribute("aria-pressed", String(isMuted));
+    muteBtn.classList.toggle("is-active", isMuted);
+    muteBtn.setAttribute("title", isMuted ? "Reactivar audio (rueda ajusta volumen)" : "Silenciar audio (rueda ajusta volumen)");
+    const icons = window.MEKA_ICONS?.UI_ICONS;
+    const svg = isMuted ? icons?.volumeMuted : icons?.volumeOn;
+    if (svg) {
+      muteBtn.innerHTML = svg;
+    }
+  }
+
+  function syncMediaSourceBadge(appName, title) {
+    const iconWrap = els.mediaDeviceIcon || $("mediaDeviceIcon");
+    const briefIcon = els.briefMediaIcon || $("briefMediaIcon");
+    const defaultNoteSvg =
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>' +
+      "</svg>";
+    const defaultHeadphonesSvg =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/>' +
+      '<path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>' +
+      "</svg>";
+
+    if (!appName) {
+      if (iconWrap) {
+        iconWrap.style?.removeProperty?.("--brand-color");
+        iconWrap.style?.removeProperty?.("color");
+        iconWrap.innerHTML = defaultHeadphonesSvg;
+      }
+      if (briefIcon) {
+        briefIcon.style?.removeProperty?.("--brand-color");
+        briefIcon.style?.removeProperty?.("color");
+        briefIcon.innerHTML = defaultNoteSvg;
+      }
+      return null;
+    }
+
+    const spec = getNotificationBrandSpec(appName, title || "", "", "");
+    if (spec?.svg) {
+      if (iconWrap) {
+        iconWrap.innerHTML = spec.svg;
+        if (spec.color) {
+          iconWrap.style?.setProperty?.("--brand-color", spec.color);
+          iconWrap.style?.setProperty?.("color", spec.color);
+        }
+      }
+      if (briefIcon) {
+        briefIcon.innerHTML = spec.svg;
+        if (spec.color) {
+          briefIcon.style?.setProperty?.("--brand-color", spec.color);
+          briefIcon.style?.setProperty?.("color", spec.color);
+        }
+      }
+    }
+    return spec;
+  }
+
   function renderMediaProgress() {
     if (!activeMedia || !els.mediaWidget) return;
     const pos = activeMedia.position || 0;
@@ -3272,26 +4946,48 @@
     const pctStr = `${pct.toFixed(2)}%`;
     const posStr = fmtSec(pos);
     const durStr = fmtSec(dur);
+    const remStr = dur > 0 ? `-${fmtSec(Math.max(0, dur - pos))}` : durStr;
     if (els.mediaBarFill) els.mediaBarFill.style.inlineSize = pctStr;
     if (els.mediaProgressNative) els.mediaProgressNative.value = pct;
     els.mediaBar?.style.setProperty("--media-progress", pctStr);
     if (els.mediaTimeCurrent) els.mediaTimeCurrent.textContent = posStr;
-    if (els.mediaTimeTotal) els.mediaTimeTotal.textContent = durStr;
+    if (els.mediaTimeTotal) {
+      els.mediaTimeTotal.textContent = (mediaShowRemaining && dur > 0) ? remStr : durStr;
+      els.mediaTimeTotal.setAttribute("aria-pressed", String(mediaShowRemaining));
+    }
     if (els.mediaTime) els.mediaTime.textContent = `${posStr} / ${durStr}`;
   }
 
-  function startMediaTicker() {
-    stopMediaTicker();
-    if (!activeMedia || !activeMedia.playing) return;
-    mediaTicker = setInterval(() => {
-      if (activeMedia && activeMedia.playing) {
-        activeMedia.position = (activeMedia.position || 0) + 1;
-        if (activeMedia.duration && activeMedia.position > activeMedia.duration) {
-          activeMedia.position = activeMedia.duration;
-        }
-        renderMediaProgress();
+  function syncMediaProgressFromAnchor() {
+    if (activeMedia && activeMedia.playing && activeMediaSyncedAt > 0) {
+      const elapsedSec = Math.max(0, (Date.now() - activeMediaSyncedAt) / 1000);
+      let nextPos = activeMediaSyncedPos + elapsedSec;
+      if (activeMedia.duration && nextPos > activeMedia.duration) {
+        nextPos = activeMedia.duration;
       }
+      activeMedia.position = nextPos;
+    }
+  }
+
+  function syncMediaTickerState() {
+    stopMediaTicker();
+    if (!hostVisible || (typeof document !== "undefined" && document.hidden) || !activeMedia || !activeMedia.playing || !notchExpanded || stageView !== "media") {
+      return;
+    }
+    syncMediaProgressFromAnchor();
+    renderMediaProgress();
+    mediaTicker = setInterval(() => {
+      if (!hostVisible || (typeof document !== "undefined" && document.hidden) || !activeMedia || !activeMedia.playing || !notchExpanded || stageView !== "media") {
+        stopMediaTicker();
+        return;
+      }
+      syncMediaProgressFromAnchor();
+      renderMediaProgress();
     }, 1000);
+  }
+
+  function startMediaTicker() {
+    syncMediaTickerState();
   }
 
   function stopMediaTicker() {
@@ -3301,12 +4997,36 @@
     }
   }
 
+  function setHostVisible(visible) {
+    const next = Boolean(visible);
+    if (hostVisible === next) {
+      document.documentElement?.classList?.toggle("is-island-hidden", !next);
+      return;
+    }
+    hostVisible = next;
+    document.documentElement?.classList?.toggle("is-island-hidden", !hostVisible);
+    if (!hostVisible) {
+      stopMediaTicker();
+      clearInterval(particleTimer);
+      particleTimer = null;
+      clearInterval(miniParticleTimer);
+      miniParticleTimer = null;
+      return;
+    }
+    syncMediaTickerState();
+    if (core.connected && (Date.now() - lastSystemSnapshotAt > 30_000)) {
+      fetchSystemSnapshot(core.url, core.token, { silent: true });
+    }
+  }
+
   function applySystemMedia(d) {
     const wasPlaying = Boolean(activeMedia?.playing);
     const nowPlaying = Boolean(d?.playing);
 
     if (!d || (!d.title && !d.playing)) {
       activeMedia = null;
+      activeMediaSyncedAt = 0;
+      activeMediaSyncedPos = 0;
       clearMediaCoverRetry();
       if (userPinnedBrief === "media") {
         clearTimeout(userPinnedBriefTimer);
@@ -3342,8 +5062,8 @@
       }
       applyMediaPalette("", "");
       syncMediaCover(null);
-      if (els.mediaTitle) els.mediaTitle.textContent = "Sin reproducción";
-      if (els.mediaArtist) els.mediaArtist.textContent = "—";
+      if (els.mediaTitle) checkAndApplyMarquee(els.mediaTitle, { marquee360: true, text: "Sin reproducción" });
+      if (els.mediaArtist) checkAndApplyMarquee(els.mediaArtist, { marquee360: true, text: "—" });
       if (els.mediaAlbum) {
         els.mediaAlbum.textContent = "";
         els.mediaAlbum.hidden = true;
@@ -3355,14 +5075,8 @@
       if (els.mediaTimeCurrent) els.mediaTimeCurrent.textContent = "0:00";
       if (els.mediaTimeTotal) els.mediaTimeTotal.textContent = "0:00";
       if (els.mediaTime) els.mediaTime.textContent = "0:00 / 0:00";
-      if (els.mediaPlayPause) {
-        els.mediaPlayPause.classList.remove("is-playing");
-        els.mediaPlayPause.dataset.playing = "false";
-        els.mediaPlayPause.setAttribute("aria-label", "Reproducir o pausar");
-        if (!els.mediaPlayPause.querySelector("svg")) {
-          els.mediaPlayPause.textContent = "▶";
-        }
-      }
+      syncMediaSourceBadge("", "");
+      syncMediaButtonIcon(false);
       if (els.briefMediaTitle) {
         els.briefMediaTitle.textContent = "Sin reproducción";
         checkAndApplyMarquee(els.briefMediaTitle, { marquee360: true, text: "Sin reproducción" });
@@ -3400,6 +5114,8 @@
       position: typeof d.position === "number" ? d.position : (activeMedia?.position || 0),
       duration: typeof d.duration === "number" ? d.duration : (activeMedia?.duration || 0),
     };
+    activeMediaSyncedPos = Number(activeMedia.position) || 0;
+    activeMediaSyncedAt = activeMedia.playing ? Date.now() : 0;
 
     applyMediaPalette(activeMedia.title, activeMedia.artist);
     syncMediaCover(
@@ -3473,18 +5189,23 @@
     // ITEM 2 + T-061: Preview en píldora y expansión momentánea al detectar reproductor, reproducir o cambiar de canción
     if ((isNewTrack || justStartedPlaying || justDetectedPlayer) && activeMedia.title && activeMedia.title !== "Sin título") {
       previewBrief("media", 9000);
+      const mediaSpec = getNotificationBrandSpec(activeMedia.app || "Música", activeMedia.title || "", "", "");
+      const cleanMediaApp = window.MEKA_ICONS?.cleanWindowsProcessLabel?.(activeMedia.app) || activeMedia.app || "Música";
       if (!agentWorking && !pendingConfirmId) {
         updateAgentDock(singleLine, {
           tone: "idle",
-          badge: `🎶 ${activeMedia.app || "Música"}`,
+          badge: cleanMediaApp,
+          brandKey: mediaSpec?.brand || "",
+          badgeSvg: mediaSpec?.svg || "",
+          badgeColor: mediaSpec?.color || "",
           animate: "update",
         });
       }
       const shouldMomentaryExpand = activeMedia.playing || (isNewTrack && hadMediaBefore);
       const isUserInteracting =
         (els.menu && !els.menu.hidden) ||
-        document.activeElement === els.chatInput ||
-        Boolean(els.stage?.matches(":hover")) ||
+        isAnyStageInputActive() ||
+        isStageHovered() ||
         Boolean(pendingConfirmId) ||
         skinsCardOpen;
       if (pet.autoExpandEvents && shouldMomentaryExpand && !focusActive && !notchExpanded && !isUserInteracting) {
@@ -3509,6 +5230,7 @@
       const clippedSource = sourceText.length > 14 ? sourceText.slice(0, 12) + "…" : sourceText;
       if (els.mediaSource) els.mediaSource.textContent = clippedSource;
       if (els.mediaApp && els.mediaApp !== els.mediaSource) els.mediaApp.textContent = clippedSource;
+      syncMediaSourceBadge(activeMedia.app || sourceText, activeMedia.title || "");
       if (els.mediaTitle) els.mediaTitle.textContent = activeMedia.title;
       if (els.mediaArtist) els.mediaArtist.textContent = activeMedia.artist || "Reproductor";
       if (els.mediaAlbum) {
@@ -3517,18 +5239,11 @@
         els.mediaAlbum.hidden = !albumTxt;
       }
       if (els.mediaDot) els.mediaDot.hidden = !activeMedia.artist;
-      if (els.mediaPlayPause) {
-        els.mediaPlayPause.classList.toggle("is-playing", activeMedia.playing);
-        els.mediaPlayPause.dataset.playing = String(activeMedia.playing);
-        els.mediaPlayPause.setAttribute("aria-label", activeMedia.playing ? "Pausar" : "Reproducir");
-        if (!els.mediaPlayPause.querySelector("svg")) {
-          els.mediaPlayPause.textContent = activeMedia.playing ? "⏸" : "▶";
-        }
-      }
+      syncMediaButtonIcon(activeMedia.playing);
       renderMediaProgress();
       requestAnimationFrame(() => {
-        if (els.mediaTitle) checkAndApplyMarquee(els.mediaTitle);
-        if (els.mediaArtist) checkAndApplyMarquee(els.mediaArtist);
+        if (els.mediaTitle) checkAndApplyMarquee(els.mediaTitle, { marquee360: true, text: activeMedia.title });
+        if (els.mediaArtist) checkAndApplyMarquee(els.mediaArtist, { marquee360: true, text: activeMedia.artist || "Reproductor" });
       });
     }
 
@@ -3551,18 +5266,26 @@
       els.hudBatteryChip.hidden = true;
     }
 
-    // Update #headerBattery in top header
+    // Update #headerBattery in top header (minimalist custom SVG battery)
+    const batterySvg = window.MEKA_ICONS?.getBatteryIcon?.(pct, isCharging);
+    if (els.hudBatteryIcon && batterySvg) {
+      els.hudBatteryIcon.innerHTML = batterySvg;
+    }
     const headerBat = $("headerBattery") || els.headerBattery;
     const headerBatIcon = $("headerBatteryIcon");
     const headerBatText = $("headerBatteryText");
     if (headerBat) {
       headerBat.hidden = false;
-      const icon = isCharging ? "⚡" : (pct <= 20 ? "🪫" : "🔋");
+      const fallbackTxt = isCharging ? "[+]" : "";
       if (headerBatIcon && headerBatText) {
-        headerBatIcon.textContent = icon;
+        if (batterySvg) {
+          headerBatIcon.innerHTML = batterySvg;
+        } else {
+          headerBatIcon.textContent = fallbackTxt;
+        }
         headerBatText.textContent = `${pct}%`;
       } else {
-        headerBat.textContent = `${icon} ${pct}%`;
+        headerBat.textContent = `${pct}%`;
       }
       headerBat.title = `Batería: ${pct}%${isCharging ? " (Cargando)" : ""}`;
       if (isCharging) {
@@ -3575,19 +5298,110 @@
     }
   }
 
-  function sendMediaAction(action) {
-    logActivity("media.action", action);
-    if (core.connected) {
-      core.send({ type: "user.media", data: { action } });
-      return;
+  let lastFriendlyErrorMsg = "";
+  let lastFriendlyErrorAt = 0;
+  let friendlyErrorTimer = null;
+
+  function sanitizeFriendlyUserMessage(rawMsg) {
+    const clean = String(rawMsg || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "Algo no salió como esperábamos. Intenta de nuevo en unos segundos.";
+    if (/(?:TypeError|ReferenceError|SyntaxError|0x[0-9a-f]+|traceback|exception|ECONNREFUSED|stack)/i.test(clean)) {
+      return "No pudimos completar esta acción ahora mismo. Inténtalo de nuevo en un momento.";
     }
-    const cfg = coreHttpConfig();
-    if (!cfg) return;
-    fetch(`${cfg.baseUrl}/v1/system/media`, {
-      method: "POST",
-      headers: { ...cfg.headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    }).catch((err) => reportCoreFetchError("/v1/system/media", err));
+    return clean;
+  }
+
+  function notifyFriendlyError(userMessage, { kicker = "Aviso", autoHideMs = 4200 } = {}) {
+    const cleanMsg = sanitizeFriendlyUserMessage(userMessage);
+    const now = Date.now();
+    if (cleanMsg === lastFriendlyErrorMsg && now - lastFriendlyErrorAt < 2500) {
+      return cleanMsg;
+    }
+    lastFriendlyErrorMsg = cleanMsg;
+    lastFriendlyErrorAt = now;
+
+    showProactiveAlert({
+      kind: "error",
+      taskId: null,
+      title: cleanMsg,
+      kicker,
+      icon: "!",
+      showTaskActions: false,
+      mood: "surprise",
+      skipPulse: false,
+      skipExpand: true,
+    });
+    updateAgentDock(cleanMsg, {
+      tone: "error",
+      badge: "Aviso",
+      animate: "update",
+    });
+
+    clearTimeout(friendlyErrorTimer);
+    if (autoHideMs > 0) {
+      friendlyErrorTimer = setTimeout(() => {
+        if (activeProactiveAlert?.kind === "error") {
+          hideProactiveAlert();
+        }
+      }, autoHideMs);
+    }
+    return cleanMsg;
+  }
+
+  async function runSafeUiAction(fallbackUserMessage, fn) {
+    try {
+      return await fn();
+    } catch (err) {
+      try {
+        logActivity("ui.error", err?.message ? String(err.message) : "error_ui");
+      } catch (_) {}
+      notifyFriendlyError(fallbackUserMessage);
+      return { ok: false, message: fallbackUserMessage };
+    }
+  }
+
+  async function sendMediaAction(action) {
+    const valid = action === "previous" || action === "play_pause" || action === "next";
+    if (!valid) {
+      notifyFriendlyError("Esta acción del reproductor no está disponible.");
+      return { ok: false };
+    }
+    logActivity("media.action", action);
+
+    return runSafeUiAction("No pudimos controlar tu música en este momento.", async () => {
+      if (core.connected) {
+        try {
+          core.send({ type: "user.media", data: { action } });
+          return { ok: true };
+        } catch (_) {}
+      }
+
+      const cfg = coreHttpConfig();
+      if (cfg) {
+        try {
+          const resp = await fetch(`${cfg.baseUrl}/v1/system/media`, {
+            method: "POST",
+            headers: { ...cfg.headers, "Content-Type": "application/json" },
+            body: JSON.stringify({ action }),
+          });
+          if (resp && resp.ok) {
+            return { ok: true };
+          }
+        } catch (_) {}
+      }
+
+      if (typeof window.mekaMediaControl === "function") {
+        const nativeRes = await window.mekaMediaControl(action);
+        if (nativeRes && nativeRes.ok === false) {
+          notifyFriendlyError(nativeRes.message || "No pudimos controlar tu música en este momento.");
+          return nativeRes;
+        }
+        return nativeRes || { ok: true };
+      }
+
+      notifyFriendlyError("Ahora mismo no hay conexión con tu reproductor de música.");
+      return { ok: false };
+    });
   }
 
   // ------------------------------------------------------------------ Modo Concentración (T-051 · Contrato 1.9 · Interruptor sin temporizador)
@@ -3691,6 +5505,7 @@
         for (const item of list) {
           notificationInbox.push(item);
         }
+        mergeLocalRadarIntoInbox();
         renderNotifBrief();
         renderNotifInbox();
       } else {
@@ -3829,7 +5644,7 @@
     momentaryExpandTimer = setTimeout(() => {
       momentaryExpandTimer = null;
       if (!wasCollapsedBeforeMomentary) return;
-      if (els.stage?.matches(":hover") || !canAutoCollapse()) {
+      if (isStageHovered() || !canAutoCollapse()) {
         return;
       }
       hideProactiveAlert();
@@ -3839,6 +5654,7 @@
   }
 
   function triggerMomentaryExpansion(targetView = "hero", durationMs = 8500) {
+    if (isAnyStageInputActive()) return;
     clearMomentaryExpansionTimer();
     clearTimeout(notchCollapseTimer);
     clearTimeout(notchAutoExpandTimer);
@@ -3847,7 +5663,9 @@
       wasCollapsedBeforeMomentary = true;
       setNotchExpanded(true, { view: targetView, silent: true });
     } else if (!skinsCardOpen && stageView !== targetView) {
-      setStageView(targetView);
+      if (!(stageView === "notifs" && isTaskQuickInputActive())) {
+        setStageView(targetView);
+      }
     }
 
     if (wasCollapsedBeforeMomentary) {
@@ -3865,6 +5683,7 @@
     showTaskActions = false,
     mood = null,
     skipPulse = false,
+    skipExpand = false,
   } = {}) {
     activeProactiveAlert = {
       kind,
@@ -3875,7 +5694,17 @@
       els.proactiveBanner.dataset.kind = kind;
       els.proactiveBanner.hidden = false;
     }
-    if (els.proactiveBannerIcon) els.proactiveBannerIcon.textContent = icon || "✨";
+    if (els.proactiveBannerIcon) {
+      const uiIcons = window.MEKA_ICONS?.UI_ICONS;
+      const alertSvg = kind === "reminder"
+        ? uiIcons?.clock
+        : (kind === "error" ? window.MEKA_ICONS?.PARTICLE_ICONS?.alert?.svg : uiIcons?.sparkleMini);
+      if (alertSvg) {
+        els.proactiveBannerIcon.innerHTML = alertSvg;
+      } else {
+        els.proactiveBannerIcon.textContent = icon || "!";
+      }
+    }
     if (els.proactiveBannerKicker) els.proactiveBannerKicker.textContent = kicker || "Hanna Proactiva";
     if (els.proactiveBannerTitle) els.proactiveBannerTitle.textContent = title || "";
     if (els.proactiveBannerActions) {
@@ -3884,8 +5713,8 @@
 
     const targetMood = mood || (kind === "reminder" ? "surprise" : (kind === "welcome" ? "greet" : "happy"));
     setState(targetMood);
-    spawnParticles(targetMood === "surprise" ? "❗" : (targetMood === "greet" ? "👋" : "✨"), 4);
-    if (pet.autoExpandEvents && !focusActive && !notchExpanded) {
+    spawnParticles(targetMood === "surprise" ? "alert" : (targetMood === "greet" ? "wave" : "sparkle"), 4);
+    if (!skipExpand && pet.autoExpandEvents && !focusActive && !notchExpanded) {
       triggerMomentaryExpansion("hero", 9000);
     } else if (!notchExpanded && !skipPulse) {
       triggerIslandSubtlePulse(targetMood, title);
@@ -3900,6 +5729,855 @@
       delete els.proactiveBanner.dataset.kind;
     }
     requestExpandedHeightUpdate();
+  }
+
+  function sanitizeRadarColor(raw) {
+    const val = String(raw || "").trim();
+    if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(val)) return val;
+    if (/^(?:rgb|hsl)a?\(\s*[0-9.,%\s+-]+\)$/i.test(val)) return val;
+    if (/^[a-z]{3,20}$/i.test(val)) return val;
+    return "#38bdf8";
+  }
+
+  function sanitizeRadarUrl(raw) {
+    const val = String(raw || "").trim();
+    if (!val || /[\x00-\x1f\x7f]/.test(val)) return "";
+    try {
+      const parsed = new URL(val);
+      const proto = parsed.protocol.toLowerCase();
+      if (parsed.username || parsed.password) return "";
+      if (proto === "https:") {
+        return parsed.hostname ? val : "";
+      }
+      if (proto === "file:") {
+        if (!/^file:\/\/\//i.test(val) || parsed.host) return "";
+        if (/\\|%5c|%2f|%2e%2e/i.test(val)) return "";
+        const rawPathPart = val.slice("file://".length).split(/[?#]/)[0];
+        if (/(?:^|\/)\.\.(?:\/|$)/.test(rawPathPart)) return "";
+        let decodedPath = "";
+        try {
+          decodedPath = decodeURIComponent(parsed.pathname || "");
+        } catch {
+          return "";
+        }
+        if (decodedPath.startsWith("//") || decodedPath.includes("\\")) return "";
+        if (!/^\/[A-Za-z]:\//.test(decodedPath)) return "";
+        if (decodedPath.split("/").some((seg) => seg === "..")) return "";
+        if (!/\.html?$/i.test(decodedPath) || /\/\.html?$/i.test(decodedPath)) return "";
+        return val;
+      }
+    } catch {
+      return "";
+    }
+    return "";
+  }
+
+  async function openRadarUrl(rawUrl) {
+    const cleaned = sanitizeRadarUrl(rawUrl);
+    if (!cleaned) return false;
+    if (typeof window.openExternalUrl === "function") {
+      try {
+        const res = await window.openExternalUrl(cleaned);
+        if (res && res.ok === false) {
+          console.warn("[MEKA] openExternalUrl rechazó la URL:", res.message || cleaned);
+          return false;
+        }
+        return true;
+      } catch (err) {
+        console.warn("[MEKA] Error al invocar openExternalUrl:", err);
+        return false;
+      }
+    }
+    window.open(cleaned, "_blank", "noopener,noreferrer");
+    return true;
+  }
+
+  function clearRadarAutoHideTimer() {
+    if (radarAutoHideTimer) {
+      clearTimeout(radarAutoHideTimer);
+      radarAutoHideTimer = null;
+    }
+  }
+
+  function scheduleRadarAutoHide(delayMs = RADAR_ALERT_AUTO_HIDE_MS) {
+    clearRadarAutoHideTimer();
+    if (!activeRadarAlert) return;
+    const waitMs = Math.max(1000, Number(delayMs) || RADAR_ALERT_AUTO_HIDE_MS);
+    if (radarBannerHovered || isStageHovered()) {
+      radarRemainingMs = Math.max(2500, waitMs);
+      radarAutoHideDeadline = 0;
+      return;
+    }
+    radarRemainingMs = waitMs;
+    radarAutoHideDeadline = Date.now() + waitMs;
+    radarAutoHideTimer = setTimeout(() => {
+      radarAutoHideTimer = null;
+      if (!activeRadarAlert) return;
+      if (radarBannerHovered || isStageHovered()) {
+        radarRemainingMs = 2500;
+        radarAutoHideDeadline = 0;
+        return;
+      }
+      hideRadarAlert({ collapseIfMomentary: true });
+    }, waitMs);
+  }
+
+  function pauseRadarAutoHide() {
+    radarBannerHovered = true;
+    if (radarAutoHideDeadline > Date.now()) {
+      radarRemainingMs = Math.max(2500, radarAutoHideDeadline - Date.now());
+    } else if (activeRadarAlert && radarRemainingMs <= 0) {
+      radarRemainingMs = 2500;
+    }
+    radarAutoHideDeadline = 0;
+    clearRadarAutoHideTimer();
+  }
+
+  function resumeRadarAutoHide() {
+    radarBannerHovered = false;
+    if (!activeRadarAlert) return;
+    scheduleRadarAutoHide(radarRemainingMs > 0 ? radarRemainingMs : RADAR_ALERT_AUTO_HIDE_MS);
+  }
+
+  function hashRadarNotifId(seed) {
+    const str = String(seed || "radar");
+    let hash = 2166136261;
+    for (let i = 0; i < str.length; i += 1) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const positive = (hash >>> 0) % 2147483000;
+    return -(positive + 1);
+  }
+
+  function getRadarIdentityKeys(item) {
+    const rawId = typeof item?.radarId === "string" && item.radarId.trim()
+      ? item.radarId
+      : (typeof item?.radarKey === "string" && item.radarKey.trim()
+        ? item.radarKey
+        : (typeof item?.id === "string" ? item.id : ""));
+    const radarId = String(rawId || "").trim();
+    const radarKey = radarId.toLowerCase();
+    const titleKey = String(item?.title || "").trim().toLowerCase();
+    const dismissKey = radarKey || (titleKey ? `title:${titleKey}` : "");
+    return { radarId, radarKey, titleKey, dismissKey };
+  }
+
+  function isRadarItemDismissed(radarKey, titleKey) {
+    if (radarKey && dismissedRadarIds.has(radarKey)) return true;
+    if (titleKey && dismissedRadarIds.has(`title:${titleKey}`)) return true;
+    return false;
+  }
+
+  function saveLocalRadarInbox() {
+    try {
+      if (localRadarInbox.length > RADAR_INBOX_MAX_ITEMS) {
+        localRadarInbox.length = RADAR_INBOX_MAX_ITEMS;
+      }
+      localStorage.setItem(RADAR_INBOX_STORAGE_KEY, JSON.stringify(localRadarInbox));
+    } catch (_) {}
+  }
+
+  function saveDismissedRadarIds() {
+    try {
+      const list = Array.from(dismissedRadarIds).slice(-250);
+      localStorage.setItem(RADAR_DISMISSED_STORAGE_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function loadRadarPersistence() {
+    dismissedRadarIds = new Set();
+    try {
+      const rawDismissed = localStorage.getItem(RADAR_DISMISSED_STORAGE_KEY);
+      if (rawDismissed) {
+        const parsed = JSON.parse(rawDismissed);
+        if (Array.isArray(parsed)) {
+          for (const k of parsed.slice(-250)) {
+            const clean = String(k || "").trim().toLowerCase();
+            if (clean) dismissedRadarIds.add(clean);
+          }
+        }
+      }
+    } catch (_) {}
+
+    localRadarInbox = [];
+    try {
+      const rawInbox = localStorage.getItem(RADAR_INBOX_STORAGE_KEY);
+      if (rawInbox) {
+        const parsed = JSON.parse(rawInbox);
+        if (Array.isArray(parsed)) {
+          const seenKeys = new Set();
+          for (const entry of parsed) {
+            if (!entry || typeof entry !== "object") continue;
+            const { radarId, radarKey, titleKey } = getRadarIdentityKeys(entry);
+            if (!radarKey && !titleKey) continue;
+            if (isRadarItemDismissed(radarKey, titleKey)) continue;
+            const dedupe = radarKey || `title:${titleKey}`;
+            if (seenKeys.has(dedupe)) continue;
+            seenKeys.add(dedupe);
+            const numericId = typeof entry.id === "number" && Number.isFinite(entry.id) && entry.id < 0
+              ? entry.id
+              : hashRadarNotifId(radarKey || titleKey);
+            localRadarInbox.push({
+              id: numericId,
+              isRadar: true,
+              radarId,
+              radarKey,
+              url: sanitizeRadarUrl(entry.url),
+              app: String(entry.app || "Radar de Novedades").trim() || "Radar de Novedades",
+              aumid: "meka.radar.novedades",
+              title: String(entry.title || "Novedad en el Radar").trim() || "Novedad en el Radar",
+              body: String(entry.body || ""),
+              detectTitle: String(entry.detectTitle || entry.title || ""),
+              detectBody: String(entry.detectBody || entry.body || ""),
+              time: typeof entry.time === "number" && Number.isFinite(entry.time) ? entry.time : Date.now() / 1000,
+            });
+            if (localRadarInbox.length >= RADAR_INBOX_MAX_ITEMS) break;
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function markRadarItemDismissed(item) {
+    if (!item) return;
+    const { radarKey, titleKey, dismissKey } = getRadarIdentityKeys(item);
+    if (radarKey) dismissedRadarIds.add(radarKey);
+    if (dismissKey) dismissedRadarIds.add(dismissKey);
+    saveDismissedRadarIds();
+
+    localRadarInbox = localRadarInbox.filter((entry) => {
+      const ek = getRadarIdentityKeys(entry);
+      if (radarKey && ek.radarKey === radarKey) return false;
+      if (titleKey && ek.titleKey === titleKey) return false;
+      if (Number(entry?.id) === Number(item?.id)) return false;
+      return true;
+    });
+    saveLocalRadarInbox();
+  }
+
+  function mergeLocalRadarIntoInbox() {
+    const nonRadarItems = notificationInbox.filter((n) => n && !isRadarNotificationItem(n));
+    const combinedRadar = [];
+    const seenRadarDedupe = new Set();
+
+    const considerRadar = (entry) => {
+      if (!entry || typeof entry !== "object") return;
+      const { radarId, radarKey, titleKey } = getRadarIdentityKeys(entry);
+      if (!radarKey && !titleKey) return;
+      if (isRadarItemDismissed(radarKey, titleKey)) return;
+      const dedupe = radarKey || `title:${titleKey}`;
+      if (seenRadarDedupe.has(dedupe)) return;
+      seenRadarDedupe.add(dedupe);
+      const numericId = typeof entry.id === "number" && Number.isFinite(entry.id) && entry.id < 0
+        ? entry.id
+        : hashRadarNotifId(radarKey || titleKey);
+      combinedRadar.push({
+        ...entry,
+        id: numericId,
+        isRadar: true,
+        radarId: radarId || entry.radarId || "",
+        radarKey,
+        aumid: entry.aumid || "meka.radar.novedades",
+        time: typeof entry.time === "number" && Number.isFinite(entry.time) ? entry.time : Date.now() / 1000,
+      });
+    };
+
+    for (const item of localRadarInbox) {
+      considerRadar(item);
+      if (combinedRadar.length >= RADAR_INBOX_MAX_ITEMS) break;
+    }
+    for (const item of notificationInbox) {
+      if (combinedRadar.length >= RADAR_INBOX_MAX_ITEMS) break;
+      if (isRadarNotificationItem(item)) considerRadar(item);
+    }
+
+    const merged = [...combinedRadar, ...nonRadarItems];
+    merged.sort((a, b) => (Number(b?.time) || 0) - (Number(a?.time) || 0));
+
+    notificationInbox.length = 0;
+    for (const item of merged) {
+      notificationInbox.push(item);
+    }
+    const displayedLen = getDisplayedNotifInbox().length;
+    if (displayedLen <= 1) {
+      notifStackIndex = 0;
+    } else if (notifStackIndex >= displayedLen) {
+      notifStackIndex = displayedLen - 1;
+    }
+  }
+
+  function pushRadarAlertToInbox({
+    radarId,
+    app,
+    title,
+    displayBody,
+    detectTitle,
+    detectBody,
+    aumid,
+    url,
+    time,
+    fromSeed = false,
+    skipRender = false,
+  }) {
+    const cleanRadarId = String(radarId || "").trim();
+    const radarKey = cleanRadarId.toLowerCase();
+    const titleKey = String(title || "").trim().toLowerCase();
+    if (!radarKey && !titleKey) return null;
+
+    if (fromSeed && isRadarItemDismissed(radarKey, titleKey)) {
+      return null;
+    }
+    if (!fromSeed) {
+      if (radarKey && dismissedRadarIds.has(radarKey)) {
+        dismissedRadarIds.delete(radarKey);
+        saveDismissedRadarIds();
+      }
+      if (titleKey && dismissedRadarIds.has(`title:${titleKey}`)) {
+        dismissedRadarIds.delete(`title:${titleKey}`);
+        saveDismissedRadarIds();
+      }
+    }
+
+    const matchEntry = (n) => {
+      if (!n) return false;
+      const nk = getRadarIdentityKeys(n);
+      if (radarKey && nk.radarKey && nk.radarKey === radarKey) return true;
+      return Boolean(titleKey && nk.titleKey && nk.titleKey === titleKey);
+    };
+
+    const localIdx = localRadarInbox.findIndex(matchEntry);
+    const existingLocal = localIdx !== -1 ? localRadarInbox[localIdx] : null;
+    let notifId = hashRadarNotifId(radarKey || titleKey || `${app}:${Date.now()}`);
+    if (typeof existingLocal?.id === "number" && Number.isFinite(existingLocal.id) && existingLocal.id < 0) {
+      notifId = existingLocal.id;
+    }
+    if (localIdx !== -1) {
+      localRadarInbox.splice(localIdx, 1);
+    }
+
+    const resolvedTime = typeof time === "number" && Number.isFinite(time)
+      ? time
+      : (fromSeed && typeof existingLocal?.time === "number" ? existingLocal.time : Date.now() / 1000);
+
+    const record = {
+      id: notifId,
+      isRadar: true,
+      radarId: cleanRadarId,
+      radarKey,
+      url: sanitizeRadarUrl(url),
+      app: app || "Radar de Novedades",
+      aumid: aumid || "meka.radar.novedades",
+      title: title || "Novedad en el Radar",
+      body: displayBody || "",
+      detectTitle: detectTitle || title || "",
+      detectBody: detectBody || displayBody || "",
+      time: resolvedTime,
+    };
+
+    if (fromSeed && existingLocal) {
+      localRadarInbox.push(record);
+      localRadarInbox.sort((a, b) => (Number(b?.time) || 0) - (Number(a?.time) || 0));
+    } else {
+      localRadarInbox.unshift(record);
+    }
+    if (localRadarInbox.length > RADAR_INBOX_MAX_ITEMS) {
+      localRadarInbox.length = RADAR_INBOX_MAX_ITEMS;
+    }
+    saveLocalRadarInbox();
+    mergeLocalRadarIntoInbox();
+
+    if (!skipRender) {
+      if (!fromSeed) notifStackIndex = 0;
+      renderNotifBrief();
+      renderNotifInbox();
+    }
+    return record;
+  }
+
+  async function seedRadarRecentFromNative() {
+    if (typeof window.mekaGetRadarRecent !== "function") return false;
+    try {
+      const raw = await Promise.resolve(window.mekaGetRadarRecent());
+      const items = Array.isArray(raw)
+        ? raw
+        : (Array.isArray(raw?.items) ? raw.items : (Array.isArray(raw?.alerts) ? raw.alerts : []));
+      if (items.length === 0) return false;
+      const baseNowSec = Date.now() / 1000;
+      let addedOrUpdated = false;
+      for (let i = 0; i < items.length && i < RADAR_INBOX_MAX_ITEMS; i += 1) {
+        const p = items[i];
+        if (!p || typeof p !== "object") continue;
+        const title = String(p.title || "").trim();
+        const id = String(p.id || "").trim();
+        if (!title && !id) continue;
+        const app = String(p.app || "").trim() || "Radar de Novedades";
+        const summary = String(p.summary || "").trim();
+        const category = String(p.category || "").trim() || "Radar de Novedades";
+        const categoryKey = String(p.category_key || "").trim();
+        const source = String(p.source || "").trim();
+        const franchise = String(p.franchise || "").trim();
+        const tags = Array.isArray(p.tags)
+          ? p.tags.map((t) => String(t || "").trim()).filter(Boolean)
+          : [];
+        const badge = String(p.badge || "").trim();
+        const detectTitle = [title, franchise, source].filter(Boolean).join(" · ");
+        const detectBody = [category, categoryKey, ...tags, summary].filter(Boolean).join(" · ");
+        const displayBody = [badge, source || (category !== app ? category : ""), summary]
+          .filter(Boolean)
+          .join(" · ");
+        const seeded = pushRadarAlertToInbox({
+          radarId: id,
+          app,
+          title: title || "Novedad en el Radar",
+          displayBody,
+          detectTitle,
+          detectBody,
+          aumid: "meka.radar.novedades",
+          url: sanitizeRadarUrl(p.url),
+          time: typeof p.time === "number" && Number.isFinite(p.time) ? p.time : (baseNowSec - i * 0.01),
+          fromSeed: true,
+          skipRender: true,
+        });
+        if (seeded) addedOrUpdated = true;
+      }
+      if (addedOrUpdated) {
+        renderNotifBrief();
+        renderNotifInbox();
+      }
+      return addedOrUpdated;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function openRadarDashboard() {
+    return runSafeUiAction("No pudimos abrir el Radar de Novedades en este momento.", async () => {
+      if (typeof window.mekaOpenRadarDashboard === "function") {
+        const res = await Promise.resolve(window.mekaOpenRadarDashboard());
+        if (res === true || (res && typeof res === "object" && res.ok !== false)) {
+          return { ok: true };
+        }
+        const fallbackCandidate = activeRadarAlert?.url ||
+          localRadarInbox.find((it) => it?.url)?.url ||
+          notificationInbox.find((it) => isRadarNotificationItem(it) && it?.url)?.url ||
+          "";
+        if (fallbackCandidate) {
+          const opened = await openRadarUrl(fallbackCandidate);
+          if (opened) return { ok: true };
+        }
+        notifyFriendlyError(res?.message || "No encontramos el tablero del Radar de Novedades en este equipo.");
+        return { ok: false };
+      }
+
+      const fallbackUrl = activeRadarAlert?.url ||
+        localRadarInbox.find((it) => it?.url)?.url ||
+        notificationInbox.find((it) => isRadarNotificationItem(it) && it?.url)?.url ||
+        "";
+      if (fallbackUrl) {
+        const opened = await openRadarUrl(fallbackUrl);
+        if (opened) return { ok: true };
+      }
+      notifyFriendlyError("El tablero completo del Radar de Novedades está disponible desde la app de escritorio.");
+      return { ok: false };
+    });
+  }
+
+  function clearCompactNotifTimer() {
+    if (compactNotifTimer) {
+      clearTimeout(compactNotifTimer);
+      compactNotifTimer = null;
+    }
+  }
+
+  function exitCompactNotifState() {
+    clearCompactNotifTimer();
+    compactNotifActive = false;
+    activeCompactNotif = null;
+    compactNotifDeadline = 0;
+    compactNotifRemainingMs = 0;
+    compactNotifHovered = false;
+    els.stage?.classList.remove("is-compact-notif");
+    const compactEl = els.stageCompactNotif || $("stageCompactNotif");
+    if (compactEl) {
+      compactEl.hidden = true;
+    }
+  }
+
+  function canActivateCompactNotif() {
+    if (focusActive) return false;
+    if (els.menu && !els.menu.hidden) return false;
+    if (isAnyStageInputActive()) return false;
+    if (pendingConfirmId) return false;
+    if (skinsCardOpen) return false;
+    if (heroMoodDrawerOpen) return false;
+    if (notchExpanded && !compactNotifActive) {
+      if (stageView !== "hero" || agentWorking) return false;
+    }
+    return Boolean(els.stageCompactNotif || $("stageCompactNotif"));
+  }
+
+  function scheduleCompactNotifAutoHide(delayMs = COMPACT_NOTIF_AUTO_HIDE_MS) {
+    clearCompactNotifTimer();
+    if (!compactNotifActive) return;
+    const waitMs = Math.max(1200, Number(delayMs) || COMPACT_NOTIF_AUTO_HIDE_MS);
+    if (compactNotifHovered || isStageHovered()) {
+      compactNotifRemainingMs = Math.max(2500, waitMs);
+      compactNotifDeadline = 0;
+      return;
+    }
+    compactNotifRemainingMs = waitMs;
+    compactNotifDeadline = Date.now() + waitMs;
+    compactNotifTimer = setTimeout(() => {
+      compactNotifTimer = null;
+      if (!compactNotifActive) return;
+      if (compactNotifHovered || isStageHovered()) {
+        compactNotifRemainingMs = 2500;
+        compactNotifDeadline = 0;
+        return;
+      }
+      dismissCompactNotifPopup({ fromAutoHide: true });
+    }, waitMs);
+  }
+
+  function pauseCompactNotifAutoHide() {
+    compactNotifHovered = true;
+    if (!compactNotifActive) return;
+    if (compactNotifDeadline > Date.now()) {
+      compactNotifRemainingMs = Math.max(2500, compactNotifDeadline - Date.now());
+    } else if (compactNotifRemainingMs <= 0) {
+      compactNotifRemainingMs = 2500;
+    }
+    compactNotifDeadline = 0;
+    clearCompactNotifTimer();
+  }
+
+  function resumeCompactNotifAutoHide() {
+    compactNotifHovered = false;
+    if (!compactNotifActive) return;
+    scheduleCompactNotifAutoHide(compactNotifRemainingMs > 0 ? compactNotifRemainingMs : 2800);
+  }
+
+  function dismissCompactNotifPopup({ fromAutoHide = false } = {}) {
+    if (!compactNotifActive) return;
+    const shouldStayExpanded = compactNotifWasExpandedBefore;
+    const restoreView = compactNotifPrevView || "hero";
+    exitCompactNotifState();
+    if (els.radarBanner && !els.radarBanner.hidden) {
+      clearRadarAutoHideTimer();
+      activeRadarAlert = null;
+      els.radarBanner.hidden = true;
+    }
+    if (shouldStayExpanded && (!fromAutoHide || isStageHovered() || !canAutoCollapse())) {
+      setStageView(restoreView);
+      refreshExpandedTargetHeight();
+      startSpring();
+    } else if (shouldStayExpanded) {
+      setStageView(restoreView);
+      refreshExpandedTargetHeight();
+      startSpring();
+    } else {
+      wasCollapsedBeforeMomentary = false;
+      clearMomentaryExpansionTimer();
+      setNotchExpanded(false, { force: true });
+    }
+  }
+
+  function openCompactNotifTarget({ preferPanel = false } = {}) {
+    const entry = activeCompactNotif;
+    exitCompactNotifState();
+    compactNotifWasExpandedBefore = false;
+    wasCollapsedBeforeMomentary = false;
+    clearMomentaryExpansionTimer();
+
+    if (!preferPanel && entry?.isRadar && entry?.url) {
+      void openRadarUrl(entry.url);
+      if (canAutoCollapse()) {
+        setNotchExpanded(false, { force: true });
+      }
+      return;
+    }
+
+    if (entry?.isRadar) {
+      setRadarFilterOnly(true);
+    }
+    clearTimeout(briefPreviewTimer);
+    setActiveBrief("notif", { syncView: false });
+    if (!notchExpanded) {
+      setNotchExpanded(true, { view: "notifs", silent: true });
+    } else {
+      setStageView("notifs");
+      refreshExpandedTargetHeight();
+      startSpring();
+    }
+  }
+
+  function showCompactNotification(entry = {}) {
+    const compactEl = els.stageCompactNotif || $("stageCompactNotif");
+    if (!compactEl || !els.stage) return false;
+
+    if (!compactNotifActive) {
+      compactNotifWasExpandedBefore = Boolean(notchExpanded && !wasCollapsedBeforeMomentary);
+      compactNotifPrevView = stageView || "hero";
+    }
+
+    clearMomentaryExpansionTimer();
+    clearTimeout(notchCollapseTimer);
+    clearTimeout(notchAutoExpandTimer);
+
+    const avatarImg = els.compactNotifAvatarImg || $("compactNotifAvatarImg");
+    const cardEl = els.compactNotifCard || $("compactNotifCard");
+    const brandEl = els.compactNotifBrand || $("compactNotifBrand");
+    const appEl = els.compactNotifApp || $("compactNotifApp");
+    const timeEl = els.compactNotifTime || $("compactNotifTime");
+    const closeBtn = els.compactNotifCloseBtn || $("compactNotifCloseBtn");
+    const scrollEl = els.compactNotifScroll || $("compactNotifScroll");
+    const titleEl = els.compactNotifTitle || $("compactNotifTitle");
+    const bodyEl = els.compactNotifBody || $("compactNotifBody");
+
+    const sk = skin();
+    const desiredMood = pet.sleeping && !isAutoSleeping
+      ? "sleeping"
+      : (entry.mood && sk?.states?.[entry.mood] ? entry.mood : (agentWorking ? "working" : "happy"));
+    const spriteSrc = spriteFor(desiredMood) || sk?.sprites?.idle || "skins/hana/idle.webp";
+    if (avatarImg && avatarImg.getAttribute?.("src") !== spriteSrc) {
+      avatarImg.src = spriteSrc;
+    }
+
+    const accentColor = String(entry.color || "#38bdf8");
+    const brandName = String(entry.brand || "system");
+    const svgMarkup = String(entry.svg || window.MEKA_ICONS?.UI_ICONS?.bell || "").trim();
+
+    if (cardEl) {
+      cardEl.style?.setProperty?.("--brand-color", accentColor);
+    }
+    if (brandEl) {
+      setAttrIfChanged(brandEl, "data-brand", brandName);
+      brandEl.style?.setProperty?.("--brand-color", accentColor);
+      if (brandEl.style) brandEl.style.color = accentColor;
+      if (svgMarkup && brandEl.innerHTML !== svgMarkup) {
+        brandEl.innerHTML = svgMarkup;
+      }
+    }
+    if (appEl) {
+      setTextIfChanged(appEl, String(entry.appLabel || "Notificación").trim() || "Notificación");
+    }
+    if (timeEl) {
+      setTextIfChanged(timeEl, formatNotifTime(entry.time ?? (Date.now() / 1000)));
+    }
+    if (closeBtn && !String(closeBtn.innerHTML || "").includes("<svg")) {
+      const closeSvg = window.MEKA_ICONS?.UI_ICONS?.close;
+      if (closeSvg) closeBtn.innerHTML = closeSvg;
+      else closeBtn.textContent = "✕";
+    }
+
+    const cleanTitle = String(entry.title || "").trim();
+    const cleanBody = String(entry.body || "").trim();
+    if (titleEl) {
+      setTextIfChanged(titleEl, cleanTitle || (!cleanBody ? String(entry.appLabel || "Notificación") : ""));
+      titleEl.hidden = !cleanTitle && Boolean(cleanBody);
+    }
+    if (bodyEl) {
+      setTextIfChanged(bodyEl, cleanBody);
+      bodyEl.hidden = !cleanBody;
+    }
+    if (scrollEl) {
+      scrollEl.scrollTop = 0;
+    }
+
+    if (!notchExpanded) {
+      setNotchExpanded(true, { view: "hero", silent: true });
+    }
+
+    activeCompactNotif = { ...entry };
+    compactNotifActive = true;
+    compactEl.hidden = false;
+    els.stage.classList.add("is-compact-notif");
+
+    if (heightUpdateRafId !== null) {
+      cancelAnimationFrame(heightUpdateRafId);
+      heightUpdateRafId = null;
+    }
+    refreshExpandedTargetHeight();
+    widthSpring.setParams(4.2, 0.88, 0.16);
+    heightSpring.setParams(4.2, 0.88, 0.16);
+    radiusSpring.setParams(4.2, 0.88, 0.16);
+    startSpring();
+
+    compactNotifHovered = isStageHovered();
+    scheduleCompactNotifAutoHide(COMPACT_NOTIF_AUTO_HIDE_MS);
+    return true;
+  }
+
+  function showRadarAlert(d = {}) {
+    const payload = d && typeof d === "object" ? d : {};
+    const app = String(payload.app || "").trim() || "Radar de Novedades";
+    const title = String(payload.title || "").trim() || "Novedad en el Radar";
+    const summary = String(payload.summary || "").trim();
+    const category = String(payload.category || "").trim() || "Radar de Novedades";
+    const categoryKey = String(payload.category_key || "").trim();
+    const source = String(payload.source || "").trim();
+    const franchise = String(payload.franchise || "").trim();
+    const tags = Array.isArray(payload.tags)
+      ? payload.tags.map((t) => String(t || "").trim()).filter(Boolean)
+      : [];
+    const badge = String(payload.badge || "").trim();
+    const radarAumid = "meka.radar.novedades";
+    const detectTitle = [title, franchise, source].filter(Boolean).join(" · ");
+    const detectBody = [category, categoryKey, ...tags, summary].filter(Boolean).join(" · ");
+
+    let brandSpec = null;
+    try {
+      brandSpec = getNotificationBrandSpec(app, detectTitle, detectBody, radarAumid);
+    } catch (_) {
+      brandSpec = null;
+    }
+
+    const brandColor = typeof brandSpec?.color === "string" ? brandSpec.color.trim() : "";
+    const accentColor = payload.color
+      ? sanitizeRadarColor(payload.color)
+      : sanitizeRadarColor(brandColor);
+    const iconColor = brandColor || accentColor;
+    const safeUrl = sanitizeRadarUrl(payload.url);
+
+    const displayBody = [badge, source || (category !== app ? category : ""), summary]
+      .filter(Boolean)
+      .join(" · ");
+    const savedRecord = pushRadarAlertToInbox({
+      radarId: payload.id,
+      app,
+      title,
+      displayBody,
+      detectTitle,
+      detectBody,
+      aumid: radarAumid,
+      url: safeUrl,
+    });
+
+    // En modo concentración guardamos la alerta en bandeja sin interrumpir con banners ni popups.
+    if (focusActive) return;
+
+    activeRadarAlert = {
+      id: String(payload.id || ""),
+      app,
+      title,
+      summary,
+      category,
+      categoryKey,
+      source,
+      franchise,
+      tags,
+      badge,
+      brand: String(brandSpec?.brand || "radar_novedades"),
+      color: accentColor,
+      url: safeUrl,
+    };
+
+    const svgMarkup = typeof brandSpec?.svg === "string" ? brandSpec.svg.trim() : "";
+    if (els.radarBannerIcon) {
+      if (svgMarkup) {
+        els.radarBannerIcon.innerHTML = svgMarkup;
+        setAttrIfChanged(els.radarBannerIcon, "data-brand", String(brandSpec.brand || "radar_novedades"));
+        els.radarBannerIcon.style?.setProperty?.("--brand-color", iconColor);
+        if (els.radarBannerIcon.style) {
+          els.radarBannerIcon.style.color = iconColor;
+        }
+      } else {
+        els.radarBannerIcon.textContent = brandSpec?.emoji || "📡";
+        setAttrIfChanged(els.radarBannerIcon, "data-brand", null);
+        els.radarBannerIcon.style?.removeProperty?.("--brand-color");
+        els.radarBannerIcon.style?.removeProperty?.("color");
+      }
+    }
+    if (els.radarBannerCategory) {
+      els.radarBannerCategory.textContent = category;
+    }
+    if (els.radarBannerBadge) {
+      els.radarBannerBadge.textContent = badge;
+      els.radarBannerBadge.hidden = !badge;
+    }
+    if (els.radarBannerTitle) {
+      els.radarBannerTitle.textContent = title;
+    }
+    if (els.radarBannerSummary) {
+      els.radarBannerSummary.textContent = summary;
+      els.radarBannerSummary.hidden = !summary;
+    }
+    if (els.radarOpenBtn) {
+      els.radarOpenBtn.hidden = !safeUrl;
+    }
+
+    const badgeUpper = badge.toUpperCase();
+    const targetMood = badgeUpper === "HOY" ? "surprise" : "curious";
+    setState(targetMood);
+    spawnParticles("sparkle", 3);
+
+    if (canActivateCompactNotif()) {
+      if (els.radarBanner) {
+        els.radarBanner.style?.setProperty?.("--radar-accent", accentColor);
+        els.radarBanner.hidden = true;
+      }
+      clearRadarAutoHideTimer();
+      showCompactNotification({
+        id: savedRecord?.id ?? hashRadarNotifId(payload.id || title),
+        isRadar: true,
+        url: safeUrl,
+        appLabel: badge ? `${category} · ${badge}` : category,
+        title,
+        body: summary || source || "",
+        time: savedRecord?.time ?? (Date.now() / 1000),
+        brand: String(brandSpec?.brand || "radar_novedades"),
+        svg: svgMarkup || window.MEKA_ICONS?.UI_ICONS?.radar || "",
+        color: iconColor || accentColor || "#38bdf8",
+        mood: badgeUpper === "HOY" ? "happy" : "working",
+      });
+      return;
+    }
+
+    if (els.radarBanner) {
+      els.radarBanner.style?.setProperty?.("--radar-accent", accentColor);
+      els.radarBanner.hidden = false;
+    }
+
+    const isUserInteracting =
+      (els.menu && !els.menu.hidden) ||
+      isAnyStageInputActive() ||
+      skinsCardOpen;
+
+    if (!notchExpanded) {
+      if (!isUserInteracting) {
+        triggerMomentaryExpansion("hero", RADAR_ALERT_AUTO_HIDE_MS);
+      } else {
+        triggerIslandSubtlePulse(targetMood, badge ? `${badge} · ${title}` : title, {
+          pulseKey: "radar",
+          brandColor: iconColor,
+          brandColor2: accentColor,
+          iconSvg: brandSpec?.svg || "",
+        });
+      }
+    } else {
+      requestExpandedHeightUpdate();
+    }
+
+    radarBannerHovered = isStageHovered();
+    scheduleRadarAutoHide(RADAR_ALERT_AUTO_HIDE_MS);
+  }
+
+  function hideRadarAlert({ collapseIfMomentary = false } = {}) {
+    clearRadarAutoHideTimer();
+    activeRadarAlert = null;
+    radarAutoHideDeadline = 0;
+    radarRemainingMs = 0;
+    radarBannerHovered = false;
+    if (els.radarBanner) {
+      els.radarBanner.hidden = true;
+    }
+    requestExpandedHeightUpdate();
+    if (collapseIfMomentary && wasCollapsedBeforeMomentary && !isStageHovered() && canAutoCollapse()) {
+      wasCollapsedBeforeMomentary = false;
+      clearMomentaryExpansionTimer();
+      setNotchExpanded(false);
+    }
   }
 
   function formatTaskDue(dueAt, remindAt) {
@@ -4119,7 +6797,7 @@
         }
         return data;
       }
-      if (notchExpanded && stageView !== "hero") {
+      if (notchExpanded && stageView !== "hero" && !isTaskQuickInputActive()) {
         setStageView("hero");
       }
       if (pendingTasks.length > 0) {
@@ -4251,6 +6929,7 @@
     },
     message: (d) => {
       const st = normalizeEmotion(d.emotion, d.text) || "happy";
+      const avatarName = getCleanAvatarName(skin());
       if (st === "error") {
         play("error");
         say(d.text || line("error"), {
@@ -4264,7 +6943,7 @@
         play(st, d.text, {
           directToDock: true,
           dockTone: "reply",
-          dockBadge: d.private ? "🔒 Respuesta" : "💬 Respuesta",
+          dockBadge: d.private ? `🔒 ${avatarName}` : `💬 ${avatarName}`,
           pulseState: st,
         });
       }
@@ -4285,12 +6964,13 @@
     "focus.started": (d) => handleFocusStarted(d),
     "focus.ended": (d) => handleFocusEnded(d),
     "reminder.due": (d) => {
+      const avatarName = getCleanAvatarName(skin());
       const reminderText = d.text || d.title || "Recordatorio pendiente";
       showProactiveAlert({
         kind: "reminder",
         taskId: d.id,
         title: d.title || d.text || "Recordatorio pendiente",
-        kicker: "⏰ Recordatorio de Hanna",
+        kicker: `⏰ Recordatorio de ${avatarName}`,
         icon: "⏰",
         showTaskActions: Boolean(d.id),
         mood: "surprise",
@@ -4309,13 +6989,14 @@
     },
     nudge: (d) => {
       if (!focusActive) {
+        const avatarName = getCleanAvatarName(skin());
         const isWelcome = d.kind === "welcome";
         const nudgeMood = isWelcome ? "greet" : "happy";
         showProactiveAlert({
           kind: d.kind || "nudge",
           taskId: null,
           title: d.text || "Tienes pendientes por revisar",
-          kicker: isWelcome ? "👋 Mientras no estabas" : "💡 Hanna Proactiva",
+          kicker: isWelcome ? "👋 Mientras no estabas" : `💡 ${avatarName} Proactiva`,
           icon: isWelcome ? "👋" : "✨",
           showTaskActions: false,
           mood: nudgeMood,
@@ -4327,7 +7008,7 @@
             forceExpand: Boolean(pet.autoExpandEvents),
             directToDock: true,
             dockTone: "nudge",
-            dockBadge: isWelcome ? "👋 Mientras no estabas" : "💡 Hanna",
+            dockBadge: isWelcome ? "👋 Mientras no estabas" : `💡 ${avatarName}`,
             pulseState: nudgeMood,
           });
         }
@@ -4351,6 +7032,7 @@
       }
       fetchPendingTasks();
     },
+    "radar.alert": (d) => showRadarAlert(d),
   };
 
   function handleEvent(event) {
@@ -4365,6 +7047,7 @@
       event.data?.message ||
       event.data?.action ||
       event.data?.text ||
+      event.data?.title ||
       event.data?.emotion ||
       (event.data?.app ? `${event.data.app}: ${event.data.title || event.data.body || ""}` : "") ||
       "";
@@ -4437,17 +7120,21 @@
       lastPowerLowOrSaver = isLowOrSaver;
 
       if (becamePlugged) {
-        play("charging", "⚡ Cargador conectado", {
+        spawnParticles("battery", 5);
+        spawnMiniParticles("battery", 2);
+        play("charging", "Cargador conectado", {
           suppressAutoExpand: true,
           pulseState: "charging",
-          pulseText: "⚡ Cargador conectado",
+          pulseText: "Cargador conectado",
           duration: 4200,
         });
         return;
       }
 
       if (becameLowOrSaver) {
-        const msg = d.saver ? "🔋 Ahorro de batería activo" : "🪫 Batería baja";
+        const msg = d.saver ? "Ahorro de batería activo" : "Batería baja";
+        spawnParticles("batteryLow", 4);
+        spawnMiniParticles("batteryLow", 2);
         if (!pet.sleeping) {
           play("dizzy", msg, {
             suppressAutoExpand: true,
@@ -4497,6 +7184,10 @@
     "win.context": (d = {}) => {
       const mode = String(d.mode || "normal").toLowerCase();
       activeWindowsContext = mode;
+      activeWindowsApp = String(d.app || "").trim();
+      activeWindowsContextSpec =
+        window.MEKA_ICONS?.resolveContextAppIcon?.(mode, activeWindowsApp, d.title || "") || null;
+
       if (pet.sleeping || isAutoSleeping || agentWorking || pendingConfirmId || activeMedia?.playing) {
         return;
       }
@@ -4507,7 +7198,12 @@
         setBase("gaming", { interrupt: true });
         show("gaming");
         if (!notchExpanded) {
-          triggerIslandSubtlePulse("gaming", d.app ? `🎮 ${d.app}` : "Modo Gaming 🎮");
+          triggerIslandSubtlePulse("gaming", activeWindowsContextSpec?.label || activeWindowsApp || "Modo Gaming", {
+            brandColor: activeWindowsContextSpec?.color,
+            brandColor2: activeWindowsContextSpec?.secondary,
+            iconSvg: activeWindowsContextSpec?.svg || "",
+            particleKind: activeWindowsContextSpec?.particle || "gamepad",
+          });
         }
         return;
       }
@@ -4518,7 +7214,12 @@
         setBase("focus", { interrupt: true });
         show("focus");
         if (!notchExpanded) {
-          triggerIslandSubtlePulse("focus", d.app ? `🎯 ${d.app}` : "Enfoque activo 🎯");
+          triggerIslandSubtlePulse("focus", activeWindowsContextSpec?.label || activeWindowsApp || "Enfoque activo", {
+            brandColor: activeWindowsContextSpec?.color,
+            brandColor2: activeWindowsContextSpec?.secondary,
+            iconSvg: activeWindowsContextSpec?.svg || "",
+            particleKind: activeWindowsContextSpec?.particle || "focus",
+          });
         }
         return;
       }
@@ -4530,11 +7231,18 @@
         show("focus");
         triggerTempBodyMotion("shush", 2400);
         if (!notchExpanded) {
-          triggerIslandSubtlePulse("focus", d.app ? `🤫 ${d.app}` : "🤫 En reunión");
+          triggerIslandSubtlePulse("focus", activeWindowsContextSpec?.label || activeWindowsApp || "En reunión", {
+            brandColor: activeWindowsContextSpec?.color,
+            brandColor2: activeWindowsContextSpec?.secondary,
+            iconSvg: activeWindowsContextSpec?.svg || "",
+            particleKind: activeWindowsContextSpec?.particle || "meeting",
+          });
         }
         return;
       }
 
+      activeWindowsApp = "";
+      activeWindowsContextSpec = null;
       if (base === "gaming" || base === "focus" || current === "gaming" || current === "focus") {
         setBase(agentWorking ? "working" : "idle", { interrupt: true });
         show(base);
@@ -4544,22 +7252,37 @@
     "win.device": (d = {}) => {
       const st = String(d.state || d.action || "").toLowerCase();
       const kind = String(d.kind || d.type || "usb").toLowerCase();
+      const devBrand = kind === "audio"
+        ? window.MEKA_ICONS?.BRAND_ICONS?.audio_device
+        : window.MEKA_ICONS?.BRAND_ICONS?.usb_device;
       if (st === "connected") {
-        const label = kind === "audio" ? "🎧 Dispositivo conectado" : "🔌 USB conectado";
+        const label = kind === "audio" ? "Dispositivo de audio conectado" : "USB conectado";
         play("curious", label, {
           suppressAutoExpand: true,
           pulseState: "curious",
           pulseText: label,
+          pulseIconSvg: devBrand?.svg || "",
+          brandColor: devBrand?.color || "#38bdf8",
+          dockBrandKey: devBrand?.brand || "",
+          dockBadgeSvg: devBrand?.svg || "",
+          dockBadgeColor: devBrand?.color || "",
+          particle: devBrand ? { key: devBrand.brand, svg: devBrand.svg, color: devBrand.color } : undefined,
           duration: 4200,
         });
         return;
       }
       if (st === "disconnected") {
-        const label = kind === "audio" ? "🎧 Dispositivo desconectado" : "🔌 USB desconectado";
+        const label = kind === "audio" ? "Dispositivo de audio desconectado" : "USB desconectado";
         play("sigh", label, {
           suppressAutoExpand: true,
           pulseState: "sigh",
           pulseText: label,
+          pulseIconSvg: devBrand?.svg || "",
+          brandColor: devBrand?.color || "#94a3b8",
+          dockBrandKey: devBrand?.brand || "",
+          dockBadgeSvg: devBrand?.svg || "",
+          dockBadgeColor: devBrand?.color || "",
+          particle: devBrand ? { key: devBrand.brand, svg: devBrand.svg, color: devBrand.color } : undefined,
           duration: 3600,
         });
       }
@@ -4567,19 +7290,24 @@
 
     "win.screenshot": () => {
       triggerTempBodyMotion("camera", 1800);
-      spawnParticles("📸", 3);
-      spawnMiniParticles("📸", 2);
+      const snipBrand = window.MEKA_ICONS?.BRAND_ICONS?.snipping;
+      spawnParticles("camera", 3);
+      spawnMiniParticles("camera", 2);
       try {
         els.stage?.animate(
           [{ filter: "brightness(1)" }, { filter: "brightness(1.25)" }, { filter: "brightness(1)" }],
           { duration: 460, easing: "ease-out" }
         );
       } catch (_) {}
-      say("📸 Captura detectada", {
+      say("Captura detectada", {
         suppressAutoExpand: true,
         pulseState: "surprise",
-        pulseText: "📸 Captura detectada",
-        brandColor: "#e2e8f0",
+        pulseText: "Captura detectada",
+        pulseIconSvg: snipBrand?.svg || "",
+        brandColor: snipBrand?.color || "#e879f9",
+        dockBrandKey: snipBrand?.brand || "snipping",
+        dockBadgeSvg: snipBrand?.svg || "",
+        dockBadgeColor: snipBrand?.color || "#e879f9",
       });
     },
 
@@ -4590,23 +7318,33 @@
       lastNetworkOnline = isOnline;
 
       if (!isOnline) {
-        play("dizzy", "📡 Sin conexión", {
+        const netOffBrand = window.MEKA_ICONS?.BRAND_ICONS?.network_off;
+        play("dizzy", "Sin conexión", {
           suppressAutoExpand: true,
           pulseState: "dizzy",
-          pulseText: "📡 Sin conexión",
+          pulseText: "Sin conexión",
+          pulseIconSvg: netOffBrand?.svg || "",
           brandColor: "#f59e0b",
+          dockBrandKey: netOffBrand?.brand || "network_off",
+          dockBadgeSvg: netOffBrand?.svg || "",
+          dockBadgeColor: "#f59e0b",
           duration: 4500,
         });
         return;
       }
 
       if (prevOnline !== true) {
-        play("happy", "🌐 Conexión restaurada", {
+        const netOnBrand = window.MEKA_ICONS?.BRAND_ICONS?.network;
+        play("happy", "Conexión restaurada", {
           suppressAutoExpand: true,
           pulseState: "happy",
-          pulseText: "🌐 Conexión restaurada",
+          pulseText: "Conexión restaurada",
+          pulseIconSvg: netOnBrand?.svg || "",
           brandColor: "#30d158",
           brandColor2: "#4ade80",
+          dockBrandKey: netOnBrand?.brand || "network",
+          dockBadgeSvg: netOnBrand?.svg || "",
+          dockBadgeColor: "#30d158",
           duration: 4200,
         });
       }
@@ -4622,18 +7360,19 @@
       const prevMuted = lastVolumeMuted;
       lastVolumePercent = pct;
       lastVolumeMuted = muted;
+      syncMediaMuteIcon(muted);
 
       if (muted === true) {
         triggerTempBodyMotion("shush", 1800);
         if (!notchExpanded) {
-          triggerIslandSubtlePulse(current || "idle", "🔇 Silenciado", {
+          triggerIslandSubtlePulse(current || "idle", "Audio silenciado", {
             brandColor: "#94a3b8",
             brandColor2: "#64748b",
           });
         } else if (!activeMedia?.playing && !agentWorking && !pendingConfirmId) {
-          updateAgentDock("🔇 Silenciado", {
+          updateAgentDock("Audio silenciado", {
             tone: "idle",
-            badge: "🔊 Audio",
+            badge: "Audio",
             animate: "update",
           });
         }
@@ -4641,18 +7380,20 @@
       }
 
       if (hasPercent && (pct !== prevPercent || prevMuted === true)) {
-        const volText = `🔊 Volumen ${pct}%`;
+        const volText = `Volumen ${pct}%`;
         if (!notchExpanded) {
           triggerIslandSubtlePulse(current || "idle", volText);
         } else if (!activeMedia?.playing && !agentWorking && !pendingConfirmId) {
           updateAgentDock(volText, {
             tone: "idle",
-            badge: "🔊 Audio",
+            badge: "Audio",
             animate: "update",
           });
         }
       }
     },
+
+    "radar.alert": (d = {}) => showRadarAlert(d),
   };
 
   function emitNativeEvent(event) {
@@ -4672,6 +7413,7 @@
       data.mode ||
       data.state ||
       data.source ||
+      data.title ||
       (typeof data.online === "boolean" ? (data.online ? "online" : "offline") : "") ||
       (typeof data.percent === "number" ? `${Math.round(data.percent)}%` : "");
     logActivity(type, String(detail || ""));
@@ -4938,6 +7680,7 @@
   }
 
   async function fetchSystemSnapshot(wsUrl, token = "", { silent = false } = {}) {
+    lastSystemSnapshotAt = Date.now();
     try {
       const u = new URL(wsUrl);
       const httpProto = u.protocol === "wss:" ? "https:" : "http:";
@@ -4962,6 +7705,8 @@
             if (mediaChanged || !silent) {
               updateMedia(data.media);
             } else if (typeof data.media.position === "number" && activeMedia) {
+              activeMediaSyncedPos = data.media.position;
+              activeMediaSyncedAt = activeMedia.playing ? Date.now() : 0;
               if (Math.abs((activeMedia.position || 0) - data.media.position) > 2.5) {
                 activeMedia.position = data.media.position;
                 if (typeof data.media.duration === "number") activeMedia.duration = data.media.duration;
@@ -4995,6 +7740,7 @@
             if (item?.id != null) seenNotificationIds.add(Number(item.id));
             notificationInbox.push(item);
           }
+          mergeLocalRadarIntoInbox();
           renderNotifBrief();
           renderNotifInbox();
         } else {
@@ -5007,12 +7753,17 @@
               onNotification(item);
             }
           }
-          const existingIds = notificationInbox.map((n) => Number(n.id));
-          for (const oldId of existingIds) {
+          const existingSnapshot = notificationInbox.slice();
+          for (const existingItem of existingSnapshot) {
+            const oldId = Number(existingItem?.id);
+            if (isRadarNotificationItem(existingItem) || oldId < 0) continue;
             if (!serverIds.has(oldId)) {
               onNotificationRemoved({ id: oldId });
             }
           }
+          mergeLocalRadarIntoInbox();
+          renderNotifBrief();
+          renderNotifInbox();
         }
       } else {
         console.warn(`[MEKA] GET /v1/system/notifications respondió HTTP ${notifRes.status}`);
@@ -5057,11 +7808,7 @@
       fetchFocusStatus(rawUrl, token);
       fetchPendingTasks(rawUrl, token);
       clearInterval(systemSyncTimer);
-      systemSyncTimer = setInterval(() => {
-        if (core.connected) {
-          fetchSystemSnapshot(core.url, core.token, { silent: true });
-        }
-      }, 3000);
+      systemSyncTimer = null;
     };
     ws.onmessage = (message) => {
       try {
@@ -5117,11 +7864,13 @@
   }
 
   function setupControls() {
+    hydrateStaticIcons();
     applyTheme(pet.theme);
     setGlassMode(pet.glass, { persist: false });
     setPrivateMode(pet.privateMode, { persist: false });
     setAutoExpandMode(pet.autoExpandEvents, { persist: false });
     setWinEventsEnabled(pet.winEventsEnabled, { persist: false });
+    setHeroMoodDrawerOpen(false);
     syncAutoStartUI();
     updateStageBadges();
 
@@ -5156,9 +7905,13 @@
       else sleep();
     });
     els.settingsProactiveBtn?.addEventListener("click", (event) => {
-      event.stopPropagation();
+      event.stopPropagation?.();
       setStageView("hero");
       triggerProactiveCheck();
+    });
+    (els.settingsRadarBtn || $("settingsRadarBtn"))?.addEventListener("click", (event) => {
+      event.stopPropagation?.();
+      setRadarFilterOnly(true, { switchToNotifs: true });
     });
     els.settingsCenterBtn?.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -5173,34 +7926,104 @@
       setStageView("hero");
       hideTemporarilyForScreenshot(10);
     });
+    els.settingsHideTrayBtn?.addEventListener("click", (event) => {
+      setStageView("hero");
+      hideToSystemTray(event);
+    });
+    els.topHideTrayBtn?.addEventListener("click", hideToSystemTray);
     els.closeAppBtn?.addEventListener("click", closeMekaApplication);
     els.topCloseAppBtn?.addEventListener("click", closeMekaApplication);
+    const moodDrawer = els.heroMoodDrawer || $("heroMoodDrawer");
+    const moodToggle = els.heroMoodToggle || $("heroMoodToggle");
+    let lastMoodFocusFromKey = false;
+    moodDrawer?.addEventListener("pointerdown", () => {
+      lastMoodFocusFromKey = false;
+      heroMoodKeyboardFocus = false;
+    });
+    moodDrawer?.addEventListener("keydown", (event) => {
+      if (event.key === "Tab" || event.key.startsWith("Arrow")) {
+        lastMoodFocusFromKey = true;
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Tab") {
+        lastMoodFocusFromKey = true;
+      }
+    }, true);
+    moodToggle?.addEventListener("click", (event) => {
+      event?.stopPropagation?.();
+      setHeroMoodDrawerOpen(!heroMoodDrawerOpen);
+    });
+    moodDrawer?.addEventListener("mouseenter", () => {
+      clearHeroMoodAutoHideTimer();
+    });
+    moodDrawer?.addEventListener("mouseleave", () => {
+      heroMoodKeyboardFocus = false;
+      if (heroMoodDrawerOpen) {
+        scheduleHeroMoodAutoHide(HERO_MOOD_AUTO_HIDE_MS);
+      }
+    });
+    moodDrawer?.addEventListener("focusin", (event) => {
+      const target = event?.target;
+      const isFocusVisible = typeof target?.matches === "function" && target.matches(":focus-visible");
+      if (lastMoodFocusFromKey || isFocusVisible) {
+        heroMoodKeyboardFocus = true;
+        if (heroMoodDrawerOpen) {
+          clearHeroMoodAutoHideTimer();
+        }
+      }
+      lastMoodFocusFromKey = false;
+    });
+    moodDrawer?.addEventListener("focusout", (event) => {
+      const containsRelated = typeof moodDrawer?.contains === "function" && moodDrawer.contains(event?.relatedTarget);
+      if (!containsRelated) {
+        heroMoodKeyboardFocus = false;
+        const isHovered = typeof moodDrawer?.matches === "function" && moodDrawer.matches(":hover");
+        if (heroMoodDrawerOpen && !isHovered) {
+          scheduleHeroMoodAutoHide(HERO_MOOD_AUTO_HIDE_MS);
+        }
+      }
+    });
     (els.heroMoodBar || $("heroMoodBar"))?.addEventListener("click", (event) => {
-      const btn = event.target.closest("button[data-mood]");
+      const btn = event?.target?.closest?.("button[data-mood]") ||
+        findAncestor(event?.target, (node) => Boolean(node?.dataset?.mood || node?.getAttribute?.("data-mood")));
       if (!btn) return;
-      event.stopPropagation();
-      const mood = btn.dataset.mood;
+      event?.stopPropagation?.();
+      const mood = btn.dataset?.mood || btn.getAttribute?.("data-mood");
       if (!mood) return;
       if (mood === "sleeping") {
         if (pet.sleeping || isAutoSleeping) wake();
         else sleep();
-        return;
+      } else {
+        if (pet.sleeping || isAutoSleeping) wake({ quiet: true });
+        const safeMood = validState(mood) || "happy";
+        play(safeMood, line(safeMood), { suppressAutoExpand: true });
       }
-      if (pet.sleeping || isAutoSleeping) wake({ quiet: true });
-      const safeMood = validState(mood) || "happy";
-      play(safeMood, line(safeMood), { suppressAutoExpand: true });
+      clearHeroMoodAutoHideTimer();
+      if (heroMoodDrawerOpen && !isHeroMoodDrawerEngaged()) {
+        scheduleHeroMoodAutoHide(HERO_MOOD_AUTO_HIDE_MS);
+      }
     });
     els.coreResetSessionBtn?.addEventListener("click", (event) => {
       event.stopPropagation();
       resetCoreSession();
     });
-    els.taskQuickForm?.addEventListener("submit", async (event) => {
+    const quickForm = els.taskQuickForm || $("taskQuickForm");
+    quickForm?.addEventListener("submit", async (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (!els.taskQuickInput) return;
-      const ok = await createQuickTask(els.taskQuickInput.value);
+      const quickInput = els.taskQuickInput || $("taskQuickInput");
+      if (!quickInput) return;
+      clearTimeout(notchCollapseTimer);
+      clearMomentaryExpansionTimer();
+      wasCollapsedBeforeMomentary = false;
+      const wasInNotifs = stageView === "notifs" || document.activeElement === quickInput;
+      const ok = await createQuickTask(quickInput.value);
       if (ok) {
-        els.taskQuickInput.value = "";
+        quickInput.value = "";
+      }
+      if (wasInNotifs && notchExpanded && stageView !== "notifs") {
+        setStageView("notifs");
       }
     });
 
@@ -5226,43 +8049,241 @@
       els.eventLog?.replaceChildren();
     });
 
-    els.mediaPrev?.addEventListener("click", (event) => {
-      event.stopPropagation();
-      sendMediaAction("previous");
+    (els.mediaPrev || $("mediaPrev"))?.addEventListener("click", (event) => {
+      event?.stopPropagation?.();
+      void sendMediaAction("previous");
     });
-    els.mediaPlayPause?.addEventListener("click", (event) => {
-      event.stopPropagation();
-      sendMediaAction("play_pause");
+    (els.mediaPlayPause || $("mediaPlayPause"))?.addEventListener("click", (event) => {
+      event?.stopPropagation?.();
+      void sendMediaAction("play_pause");
     });
-    els.mediaNext?.addEventListener("click", (event) => {
-      event.stopPropagation();
-      sendMediaAction("next");
+    (els.mediaNext || $("mediaNext"))?.addEventListener("click", (event) => {
+      event?.stopPropagation?.();
+      void sendMediaAction("next");
     });
-    els.mediaLikeBtn?.addEventListener("click", (event) => {
-      event.stopPropagation();
-      const next = els.mediaLikeBtn.getAttribute("aria-pressed") !== "true";
-      els.mediaLikeBtn.setAttribute("aria-pressed", String(next));
-      els.mediaLikeBtn.classList.toggle("is-active", next);
-      if (next) {
-        spawnParticles("💜", 5);
-      }
+
+    const mediaBarEl = els.mediaBar || $("mediaBar");
+    const mediaProgEl = els.mediaProgressNative || $("mediaProgressNative");
+    let mediaScrubActive = false;
+    const applySafeMediaScrub = (targetEl, event) => {
+      try {
+        const barNode = targetEl || mediaBarEl || mediaProgEl;
+        if (!barNode) return;
+        const rect = typeof barNode.getBoundingClientRect === "function"
+          ? barNode.getBoundingClientRect()
+          : null;
+        let ratio = 0.5;
+        if (rect && Number(rect.width) > 0 && Number.isFinite(Number(event?.clientX))) {
+          ratio = Math.max(0, Math.min(1, (Number(event.clientX) - Number(rect.left || 0)) / Number(rect.width)));
+        }
+        const pctStr = `${(ratio * 100).toFixed(2)}%`;
+        if (activeMedia && Number(activeMedia.duration) > 0) {
+          const nextSec = ratio * Number(activeMedia.duration);
+          activeMedia.position = nextSec;
+          activeMediaSyncedPos = nextSec;
+          activeMediaSyncedAt = activeMedia.playing ? Date.now() : 0;
+          renderMediaProgress();
+          if (typeof window.mekaMediaSeek === "function") {
+            Promise.resolve(window.mekaMediaSeek(Math.round(nextSec))).catch(() => {});
+          }
+        } else {
+          if (els.mediaBarFill) els.mediaBarFill.style.inlineSize = pctStr;
+          if (els.mediaProgressNative) els.mediaProgressNative.value = ratio * 100;
+          mediaBarEl?.style?.setProperty?.("--media-progress", pctStr);
+        }
+      } catch (_) {}
+    };
+    mediaBarEl?.addEventListener("click", (event) => {
+      event?.stopPropagation?.();
+      applySafeMediaScrub(mediaBarEl, event);
     });
-    els.mediaShuffleBtn?.addEventListener("click", (event) => {
-      event.stopPropagation();
-      const next = els.mediaShuffleBtn.getAttribute("aria-pressed") !== "true";
-      els.mediaShuffleBtn.setAttribute("aria-pressed", String(next));
-      els.mediaShuffleBtn.classList.toggle("is-active", next);
+    mediaBarEl?.addEventListener("pointerdown", (event) => {
+      if (event?.button != null && event.button !== 0) return;
+      event?.stopPropagation?.();
+      mediaScrubActive = true;
+      try {
+        mediaBarEl.setPointerCapture?.(event.pointerId);
+      } catch (_) {}
+      applySafeMediaScrub(mediaBarEl, event);
     });
-    els.mediaOutputBtn?.addEventListener("click", (event) => {
-      event.stopPropagation();
-      if (!notchExpanded) {
-        setNotchExpanded(true, { view: "media", silent: true });
-      } else {
-        setStageView("media");
-      }
-      els.mediaOutputBtn.classList.add("is-active");
-      setTimeout(() => els.mediaOutputBtn?.classList.remove("is-active"), 550);
-      els.mediaPlayPause?.focus();
+    mediaBarEl?.addEventListener("pointermove", (event) => {
+      if (!mediaScrubActive) return;
+      event?.stopPropagation?.();
+      applySafeMediaScrub(mediaBarEl, event);
+    });
+    const endMediaScrub = (event) => {
+      if (!mediaScrubActive) return;
+      mediaScrubActive = false;
+      try {
+        if (event?.pointerId != null) mediaBarEl?.releasePointerCapture?.(event.pointerId);
+      } catch (_) {}
+    };
+    mediaBarEl?.addEventListener("pointerup", endMediaScrub);
+    mediaBarEl?.addEventListener("pointercancel", endMediaScrub);
+    mediaProgEl?.addEventListener("click", (event) => {
+      event?.stopPropagation?.();
+      applySafeMediaScrub(mediaProgEl, event);
+    });
+
+    const focusActivePlayer = async (event) => {
+      event?.stopPropagation?.();
+      await runSafeUiAction("No pudimos abrir el reproductor en este momento.", async () => {
+        const rawHint = String(activeMedia?.app || els.mediaSource?.textContent || "").trim();
+        const isGeneric = !rawHint || /^(?:sin reproducci[oó]n|m[uú]sica|reproductor|—)$/i.test(rawHint);
+        const appHint = isGeneric ? (activeMedia?.playing ? "Spotify" : "") : rawHint;
+        if (!appHint && !activeMedia?.title) {
+          notifyFriendlyError("No hay ningún reproductor activo para abrir.");
+          return;
+        }
+        if (typeof window.mekaFocusMediaApp !== "function") {
+          notifyFriendlyError("El acceso directo al reproductor solo está disponible en la app de escritorio.");
+          return;
+        }
+        const res = await window.mekaFocusMediaApp(appHint || "Spotify");
+        if (res === false || (res && typeof res === "object" && res.ok === false)) {
+          notifyFriendlyError(res?.message || "No encontramos ningún reproductor abierto en este momento.");
+        }
+      });
+    };
+    (els.mediaDevicePill || $("mediaDevicePill"))?.addEventListener("click", focusActivePlayer);
+    (els.mediaOpenAppBtn || $("mediaOpenAppBtn"))?.addEventListener("click", focusActivePlayer);
+
+    const copyBtn = els.mediaCopyTrackBtn || $("mediaCopyTrackBtn");
+    copyBtn?.addEventListener("click", async (event) => {
+      event?.stopPropagation?.();
+      await runSafeUiAction("No pudimos copiar el nombre de la canción.", async () => {
+        const title = String(activeMedia?.title || "").trim();
+        const artist = String(activeMedia?.artist || "").trim();
+        if (!title || /^(?:sin reproducci[oó]n|sin t[ií]tulo)$/i.test(title)) {
+          notifyFriendlyError("No hay ninguna canción reproduciéndose para copiar.");
+          return;
+        }
+        const trackText = artist ? `${title} - ${artist}` : title;
+        let copied = false;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(trackText);
+            copied = true;
+          }
+        } catch (_) {}
+        if (!copied) {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = trackText;
+            ta.setAttribute?.("readonly", "");
+            if (ta.style) {
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+            }
+            document.body?.appendChild?.(ta);
+            ta.select?.();
+            copied = Boolean(document.execCommand?.("copy"));
+            ta.remove?.();
+          } catch (_) {}
+        }
+        if (!copied) {
+          notifyFriendlyError("No pudimos copiar el título de la canción al portapapeles.");
+          return;
+        }
+        const icons = window.MEKA_ICONS?.UI_ICONS;
+        copyBtn.classList?.add?.("is-active");
+        if (icons?.check) copyBtn.innerHTML = icons.check;
+        clearTimeout(lastCopiedTrackTimer);
+        lastCopiedTrackTimer = setTimeout(() => {
+          copyBtn.classList?.remove?.("is-active");
+          if (icons?.copy) copyBtn.innerHTML = icons.copy;
+        }, 1200);
+      });
+    });
+
+    (els.mediaSearchYtBtn || $("mediaSearchYtBtn"))?.addEventListener("click", async (event) => {
+      event?.stopPropagation?.();
+      await runSafeUiAction("No pudimos buscar esta canción en YouTube.", async () => {
+        const title = String(activeMedia?.title || "").trim();
+        const artist = String(activeMedia?.artist || "").trim();
+        if (!title || /^(?:sin reproducci[oó]n|sin t[ií]tulo)$/i.test(title)) {
+          notifyFriendlyError("Reproduce una canción primero para buscarla en YouTube.");
+          return;
+        }
+        const q = artist ? `${title} ${artist}` : title;
+        if (typeof window.mekaSearchYouTube === "function") {
+          const res = await window.mekaSearchYouTube(q);
+          if (res && typeof res === "object" && res.ok === false) {
+            notifyFriendlyError(res.message || "No pudimos abrir YouTube en tu navegador.");
+          }
+        } else if (typeof window.open === "function") {
+          window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "_blank", "noopener");
+        } else {
+          notifyFriendlyError("No pudimos abrir YouTube en este entorno.");
+        }
+      });
+    });
+
+    (els.mediaTimeTotal || $("mediaTimeTotal"))?.addEventListener("click", (event) => {
+      try {
+        event?.stopPropagation?.();
+        mediaShowRemaining = !mediaShowRemaining;
+        renderMediaProgress();
+      } catch (_) {}
+    });
+
+    const muteBtn = els.mediaMuteBtn || $("mediaMuteBtn");
+    muteBtn?.addEventListener("click", async (event) => {
+      event?.stopPropagation?.();
+      await runSafeUiAction("No pudimos silenciar o reactivar el audio en este momento.", async () => {
+        if (typeof window.mekaToggleMute === "function") {
+          const res = await window.mekaToggleMute();
+          if (res && res.ok === false) {
+            notifyFriendlyError(res.message || "No pudimos cambiar el silencio del audio en este momento.");
+            return;
+          }
+          if (res && typeof res.muted === "boolean") {
+            lastVolumeMuted = res.muted;
+            syncMediaMuteIcon(res.muted);
+            return;
+          }
+        }
+        const next = muteBtn.getAttribute?.("aria-pressed") !== "true";
+        lastVolumeMuted = next;
+        syncMediaMuteIcon(next);
+      });
+    });
+    muteBtn?.addEventListener("wheel", async (event) => {
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      await runSafeUiAction("No pudimos ajustar el volumen en este momento.", async () => {
+        if (typeof window.mekaStepVolume !== "function") return;
+        const delta = Number(event?.deltaY || 0) < 0 ? 2 : -2;
+        const res = await window.mekaStepVolume(delta);
+        if (res && res.ok === false) {
+          notifyFriendlyError(res.message || "No pudimos ajustar el volumen en este momento.");
+          return;
+        }
+        if (res && typeof res.muted === "boolean") {
+          lastVolumeMuted = res.muted;
+          syncMediaMuteIcon(res.muted);
+        }
+      });
+    }, { passive: false });
+
+    const outBtn = els.mediaOutputBtn || $("mediaOutputBtn");
+    outBtn?.addEventListener("click", async (event) => {
+      event?.stopPropagation?.();
+      await runSafeUiAction("No pudimos abrir las opciones de sonido de Windows.", async () => {
+        if (typeof window.mekaOpenVolumeMixer === "function") {
+          const res = await window.mekaOpenVolumeMixer();
+          if (res && typeof res === "object" && res.ok === false) {
+            notifyFriendlyError(res.message || "No pudimos abrir las opciones de sonido de Windows.");
+            return;
+          }
+        } else if (!notchExpanded) {
+          setNotchExpanded(true, { view: "media", silent: true });
+        } else {
+          setStageView("media");
+        }
+        outBtn.classList?.add?.("is-active");
+        setTimeout(() => outBtn?.classList?.remove?.("is-active"), 550);
+      });
     });
 
     els.proactiveDoneBtn?.addEventListener("click", (event) => {
@@ -5285,10 +8306,75 @@
       event.stopPropagation();
       hideProactiveAlert();
     });
-    els.proactiveAskBtn?.addEventListener("click", (event) => {
+    els.radarOpenBtn?.addEventListener("click", (event) => {
       event.stopPropagation();
+      const targetUrl = activeRadarAlert?.url;
+      if (targetUrl) {
+        void openRadarUrl(targetUrl);
+      }
+      hideRadarAlert({ collapseIfMomentary: true });
+    });
+    els.radarCloseBtn?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      hideRadarAlert({ collapseIfMomentary: true });
+    });
+    els.radarBanner?.addEventListener("mouseenter", () => {
+      pauseRadarAutoHide();
+    });
+    els.radarBanner?.addEventListener("mouseleave", () => {
+      resumeRadarAutoHide();
+    });
+    els.proactiveAskBtn?.addEventListener("click", (event) => {
+      event.stopPropagation?.();
       triggerProactiveCheck();
     });
+    (els.notifRadarBtn || $("notifRadarBtn"))?.addEventListener("click", (event) => {
+      event.stopPropagation?.();
+      setRadarFilterOnly(!radarFilterOnly);
+    });
+    (els.radarOpenDashboardBtn || $("radarOpenDashboardBtn"))?.addEventListener("click", (event) => {
+      event.stopPropagation?.();
+      void openRadarDashboard();
+    });
+    (els.radarShowAllNotifsBtn || $("radarShowAllNotifsBtn"))?.addEventListener("click", (event) => {
+      event.stopPropagation?.();
+      setRadarFilterOnly(false);
+    });
+    (els.compactNotifCloseBtn || $("compactNotifCloseBtn"))?.addEventListener("click", (event) => {
+      event.stopPropagation?.();
+      dismissCompactNotifPopup();
+    });
+    (els.compactNotifAvatarTrigger || $("compactNotifAvatarTrigger"))?.addEventListener("click", (event) => {
+      event.stopPropagation?.();
+      openCompactNotifTarget({ preferPanel: true });
+    });
+    const compactCardEl = els.compactNotifCard || $("compactNotifCard");
+    let compactCardDownPos = null;
+    compactCardEl?.addEventListener("pointerdown", (event) => {
+      compactCardDownPos = { x: Number(event?.clientX) || 0, y: Number(event?.clientY) || 0 };
+    });
+    compactCardEl?.addEventListener("click", (event) => {
+      const target = event?.target;
+      const closeBtn = els.compactNotifCloseBtn || $("compactNotifCloseBtn");
+      if (
+        target === closeBtn ||
+        target?.closest?.("button") ||
+        (closeBtn && typeof closeBtn.contains === "function" && closeBtn.contains(target))
+      ) {
+        return;
+      }
+      if (compactCardDownPos && (event?.clientX != null || event?.clientY != null)) {
+        const dx = Math.abs((Number(event.clientX) || 0) - compactCardDownPos.x);
+        const dy = Math.abs((Number(event.clientY) || 0) - compactCardDownPos.y);
+        compactCardDownPos = null;
+        if (dx > 6 || dy > 6) return;
+      }
+      event?.stopPropagation?.();
+      openCompactNotifTarget({ preferPanel: false });
+    });
+    (els.compactNotifScroll || $("compactNotifScroll"))?.addEventListener("wheel", (event) => {
+      event?.stopPropagation?.();
+    }, { passive: true });
     els.stageTaskList?.addEventListener("click", (event) => {
       const btn = event.target.closest("button[data-task-action]");
       if (!btn) return;
@@ -5362,9 +8448,13 @@
         if (dt <= 0) return y;
         const xd = (tgt - xp) / dt;
         xp = tgt;
-        const k2s = Math.max(k2, (dt * dt) / 2 + (dt * k1) / 2, dt * k1);
-        y += dt * yd;
-        yd += (dt * (tgt + k3 * xd - y - k1 * yd)) / k2s;
+        const substeps = dt > 0.01 ? 3 : 2;
+        const stepDt = dt / substeps;
+        const k2s = Math.max(k2, (stepDt * stepDt) / 2 + (stepDt * k1) / 2, stepDt * k1);
+        for (let s = 0; s < substeps; s++) {
+          y += stepDt * yd;
+          yd += (stepDt * (tgt + (s === 0 ? k3 * xd : 0) - y - k1 * yd)) / k2s;
+        }
         return y;
       },
       get value() { return y; },
@@ -5375,20 +8465,273 @@
     };
   }
 
-  const widthSpring = createSpring(236, 1.1, 0.92, 1.0);
-  const heightSpring = createSpring(46, 1.1, 0.92, 1.0);
-  const radiusSpring = createSpring(23, 1.1, 0.92, 1.0);
+  const EXPANDED_ISLAND_WIDTH = 352;
+  const COLLAPSED_ISLAND_WIDTH = 236;
+  const widthSpring = createSpring(COLLAPSED_ISLAND_WIDTH, 4.0, 0.86, 0.2);
+  const heightSpring = createSpring(46, 4.0, 0.86, 0.2);
+  const radiusSpring = createSpring(23, 4.0, 0.86, 0.2);
 
   let springAnimId = null;
   let lastSpringTime = 0;
+  let cachedExpandedTargetH = 434;
+  let lastSpringIpcMs = 0;
+  let lastAppliedW = null;
+  let lastAppliedH = null;
+  let lastAppliedR = null;
+
+  function measureNodeBoxHeight(el) {
+    if (!el) return 0;
+    return Math.max(el.offsetHeight || 0, el.scrollHeight || 0);
+  }
+
+  function getStackPeekPadding(stackEl, count, isNotifStack = false) {
+    const cs = stackEl && typeof getComputedStyle === "function" ? getComputedStyle(stackEl) : null;
+    const cssPadBottom = parseFloat(cs?.paddingBottom);
+    if (Number.isFinite(cssPadBottom) && cssPadBottom > 0) {
+      return cssPadBottom;
+    }
+    const n = Number(count) || 0;
+    if (n <= 1) return 0;
+    const table = isNotifStack ? [0, 9, 14, 19] : [0, 7, 13, 18];
+    return table[Math.min(3, n - 1)];
+  }
+
+  function measureStackContainerHeight(stackEl, count, isNotifStack = false) {
+    if (!stackEl) return 0;
+    const inlineH = parseFloat(stackEl.style?.getPropertyValue?.("--stack-card-h"));
+    const cs = typeof getComputedStyle === "function" ? getComputedStyle(stackEl) : null;
+    const cssVarH = parseFloat(cs?.getPropertyValue?.("--stack-card-h"));
+    const cardH = Number.isFinite(inlineH) && inlineH > 0
+      ? inlineH
+      : (Number.isFinite(cssVarH) && cssVarH > 0 ? cssVarH : 0);
+
+    const peekPad = getStackPeekPadding(stackEl, count, isNotifStack);
+    if (cardH > 0) {
+      return Math.ceil(cardH + peekPad);
+    }
+    const frontCard = findStackFrontCard(stackEl);
+    const frontH = measureNodeBoxHeight(frontCard);
+    if (frontH > 0) {
+      return Math.ceil(frontH + peekPad);
+    }
+    return measureNodeBoxHeight(stackEl);
+  }
+
+  function computeNotifCardHeight(notifCard, cs) {
+    const cardPadY = cs ? ((parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) : 0;
+    const cardBorderY = cs ? ((parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)) : 0;
+    const cardGap = parseFloat(cs?.rowGap || cs?.gap) || 6;
+    const minCardH = parseFloat(cs?.minBlockSize) || 0;
+    const maxCardH = parseFloat(cs?.maxBlockSize);
+    const capCardH = Number.isFinite(maxCardH) && maxCardH > 0 ? maxCardH : Infinity;
+
+    const scrollAreaEl = els.notifScrollArea || $("notifScrollArea");
+    const notifListEl = els.stageNotifList || $("stageNotifList");
+    const notifEmptyEl = els.stageNotifEmpty || $("stageNotifEmpty");
+
+    let innerH = 0;
+    let visibleParts = 0;
+    for (const part of Array.from(notifCard.children || [])) {
+      if (part.hidden || part.hasAttribute?.("hidden")) continue;
+      const pcs = typeof getComputedStyle === "function" ? getComputedStyle(part) : null;
+      if (pcs && (pcs.display === "none" || pcs.position === "absolute" || pcs.position === "fixed")) continue;
+
+      let partH = measureNodeBoxHeight(part);
+      if (part === scrollAreaEl) {
+        const scrollMaxH = parseFloat(pcs?.maxBlockSize);
+        const scrollCapH = Number.isFinite(scrollMaxH) && scrollMaxH > 0 ? scrollMaxH : Infinity;
+        const scrollPadY = pcs
+          ? ((parseFloat(pcs.paddingTop) || 0) + (parseFloat(pcs.paddingBottom) || 0))
+          : 0;
+        const scrollGap = parseFloat(pcs?.rowGap || pcs?.gap) || 0;
+        let sectionsH = 0;
+        let visibleSections = 0;
+        for (const sec of Array.from(part.children || [])) {
+          if (sec.hidden || sec.hasAttribute?.("hidden")) continue;
+          if (sec === notifEmptyEl && (notificationInbox.length > 0 || pendingTasks.length > 0)) continue;
+          const scs = typeof getComputedStyle === "function" ? getComputedStyle(sec) : null;
+          if (scs && (scs.display === "none" || scs.position === "absolute" || scs.position === "fixed")) continue;
+
+          let secH = 0;
+          if (sec === notifListEl) {
+            if (sec.classList?.contains?.("is-stacked")) {
+              const stackCount = Number(getAttrOrDataset(sec, "data-stack-count")) || sec.children?.length || notificationInbox.length;
+              secH = measureStackContainerHeight(sec, stackCount, true);
+            } else {
+              secH = measureNodeBoxHeight(sec);
+              if (secH === 0 && (sec.children?.length || 0) > 0) {
+                let listInner = 0;
+                for (const item of Array.from(sec.children || [])) {
+                  listInner += measureNodeBoxHeight(item);
+                }
+                secH = listInner;
+              }
+            }
+          } else {
+            secH = measureNodeBoxHeight(sec);
+          }
+
+          if (secH <= 0) continue;
+          const smt = parseFloat(scs?.marginTop) || 0;
+          const smb = parseFloat(scs?.marginBottom) || 0;
+          sectionsH += secH + smt + smb;
+          visibleSections += 1;
+        }
+        const computedScrollH = scrollPadY + sectionsH + Math.max(0, visibleSections - 1) * scrollGap;
+        if (visibleSections > 0 && computedScrollH > 0) {
+          partH = Math.min(scrollCapH, computedScrollH);
+        } else {
+          partH = Math.min(scrollCapH, partH);
+        }
+      }
+
+      if (partH <= 0) continue;
+      const pmt = parseFloat(pcs?.marginTop) || 0;
+      const pmb = parseFloat(pcs?.marginBottom) || 0;
+      innerH += partH + pmt + pmb;
+      visibleParts += 1;
+    }
+
+    if (visibleParts > 0 && innerH > 0) {
+      const total = cardBorderY + cardPadY + innerH + Math.max(0, visibleParts - 1) * cardGap;
+      return Math.min(capCardH, Math.max(minCardH, total));
+    }
+    return Math.min(capCardH, Math.max(minCardH, measureNodeBoxHeight(notifCard)));
+  }
+
+  function computeHeroCardHeight(heroCard, cs) {
+    const heroPadY = cs ? ((parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) : 0;
+    const heroBorderY = cs ? ((parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)) : 0;
+    const heroGap = parseFloat(cs?.rowGap || cs?.gap) || 6;
+    const minHeroH = parseFloat(cs?.minBlockSize) || 0;
+    const heroMaxH = parseFloat(cs?.maxBlockSize);
+    const capH = Number.isFinite(heroMaxH) && heroMaxH > 0 ? heroMaxH : Infinity;
+
+    let drawerDelta = 0;
+    if (els.heroMoodDrawerPanel && els.heroMoodDrawerInner) {
+      const drawerOpen = Boolean(els.heroMoodDrawer?.classList.contains("is-open"));
+      const currentPanelH = els.heroMoodDrawerPanel.offsetHeight || 0;
+      const fullPanelH = els.heroMoodDrawerInner.scrollHeight || 0;
+      const targetPanelH = drawerOpen ? fullPanelH : 0;
+      drawerDelta = targetPanelH - currentPanelH;
+    }
+
+    let innerH = 0;
+    let visibleParts = 0;
+    const dockEl = els.agentReplyDock || $("agentReplyDock");
+    const stackWrapEl = els.agentStackWrap || $("agentStackWrap");
+    const agentStackEl = els.agentMessageStack || $("agentMessageStack");
+    const dockBodyEl = els.agentDockBody || $("agentDockBody");
+
+    for (const part of Array.from(heroCard.children || [])) {
+      if (part.hidden || part.hasAttribute?.("hidden")) continue;
+      const pcs = typeof getComputedStyle === "function" ? getComputedStyle(part) : null;
+      if (pcs && (pcs.display === "none" || pcs.position === "absolute" || pcs.position === "fixed")) continue;
+      let partH = measureNodeBoxHeight(part);
+      if (part === els.heroMoodDrawer && drawerDelta !== 0) {
+        partH = Math.max(0, partH + drawerDelta);
+      } else if (part === dockEl) {
+        const dcs = pcs;
+        const dockPadY = dcs ? ((parseFloat(dcs.paddingTop) || 0) + (parseFloat(dcs.paddingBottom) || 0)) : 0;
+        const dockBorderY = dcs ? ((parseFloat(dcs.borderTopWidth) || 0) + (parseFloat(dcs.borderBottomWidth) || 0)) : 0;
+        const dockGap = parseFloat(dcs?.rowGap || dcs?.gap) || 4;
+        const minDockH = parseFloat(dcs?.minBlockSize) || 0;
+        const hasStack = Boolean(dockEl.classList?.contains?.("has-stack") && hannaMessageHistory.length > 0);
+        let dockChildrenH = 0;
+        let dockVisible = 0;
+        for (const dockPart of Array.from(part.children || [])) {
+          if (dockPart.hidden || dockPart.hasAttribute?.("hidden")) continue;
+          if (hasStack && dockPart === dockBodyEl) continue;
+          if (!hasStack && dockPart === stackWrapEl) continue;
+          const dpcs = typeof getComputedStyle === "function" ? getComputedStyle(dockPart) : null;
+          if (dpcs && dpcs.display === "none") continue;
+          const isStackPart = dockPart === stackWrapEl || dockPart === agentStackEl;
+          const dpH = isStackPart
+            ? measureStackContainerHeight(agentStackEl, hannaMessageHistory.length, false)
+            : measureNodeBoxHeight(dockPart);
+          if (dpH <= 0) continue;
+          dockChildrenH += dpH + (parseFloat(dpcs?.marginTop) || 0) + (parseFloat(dpcs?.marginBottom) || 0);
+          dockVisible += 1;
+        }
+        if (dockVisible > 0 && dockChildrenH > 0) {
+          partH = Math.max(
+            minDockH,
+            dockBorderY + dockPadY + dockChildrenH + Math.max(0, dockVisible - 1) * dockGap
+          );
+        }
+      }
+      if (partH <= 0) continue;
+      innerH += partH + (parseFloat(pcs?.marginTop) || 0) + (parseFloat(pcs?.marginBottom) || 0);
+      visibleParts += 1;
+    }
+
+    if (visibleParts > 0 && innerH > 0) {
+      const total = heroBorderY + heroPadY + innerH + Math.max(0, visibleParts - 1) * heroGap;
+      return Math.min(capH, Math.max(minHeroH, total));
+    }
+
+    const fallbackH = Math.max(heroCard.offsetHeight || 0, heroCard.scrollHeight || 0);
+    return Math.min(capH, Math.max(minHeroH, fallbackH + drawerDelta));
+  }
+
+  function computeStagePanelCardHeight(cardEl, cs, scrollBodyEl = null) {
+    if (!cardEl) return 0;
+    const padY = cs ? ((parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) : 0;
+    const borderY = cs ? ((parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)) : 0;
+    const gap = parseFloat(cs?.rowGap || cs?.gap) || 0;
+    const minH = parseFloat(cs?.minBlockSize) || 0;
+    const maxH = parseFloat(cs?.maxBlockSize);
+    const capH = Number.isFinite(maxH) && maxH > 0 ? maxH : Infinity;
+
+    if (scrollBodyEl) {
+      let innerH = 0;
+      let visible = 0;
+      for (const part of Array.from(cardEl.children || [])) {
+        if (part.hidden || part.hasAttribute?.("hidden")) continue;
+        const pcs = typeof getComputedStyle === "function" ? getComputedStyle(part) : null;
+        if (pcs && (pcs.display === "none" || pcs.position === "absolute" || pcs.position === "fixed")) continue;
+        const pH = part === scrollBodyEl
+          ? Math.max(part.offsetHeight || 0, part.scrollHeight || 0)
+          : measureNodeBoxHeight(part);
+        if (pH <= 0) continue;
+        innerH += pH + (parseFloat(pcs?.marginTop) || 0) + (parseFloat(pcs?.marginBottom) || 0);
+        visible += 1;
+      }
+      if (visible > 0 && innerH > 0) {
+        return Math.min(capH, Math.max(minH, borderY + padY + innerH + Math.max(0, visible - 1) * gap));
+      }
+    }
+
+    const rawH = Math.max(cardEl.offsetHeight || 0, cardEl.scrollHeight || 0);
+    return Math.min(capH, Math.max(minH, rawH));
+  }
 
   function computeExpandedHeight() {
+    if (compactNotifActive) {
+      const cardEl = els.compactNotifCard || $("compactNotifCard");
+      const headEl = cardEl?.querySelector?.(".compact-notif__head") || cardEl?.children?.[0] || null;
+      const scrollEl = els.compactNotifScroll || $("compactNotifScroll");
+      const rawHeadH = Number(headEl?.offsetHeight) || Number(headEl?.scrollHeight) || 0;
+      const headH = rawHeadH > 0 ? Math.min(34, rawHeadH) : 22;
+      let scrollContentH = Number(scrollEl?.scrollHeight) || Number(scrollEl?.offsetHeight) || 0;
+      if (scrollContentH <= 0) {
+        const tLen = String((els.compactNotifTitle || $("compactNotifTitle"))?.textContent || "").length;
+        const bLen = String((els.compactNotifBody || $("compactNotifBody"))?.textContent || "").length;
+        const estLines = Math.max(1, Math.ceil(tLen / 30) + Math.ceil(bLen / 34));
+        scrollContentH = estLines * 18;
+      }
+      const clampedScrollH = Math.min(132, scrollContentH);
+      const rawCompactH = Math.max(84, headH + clampedScrollH) + 22;
+      return Math.round(Math.max(96, Math.min(184, rawCompactH)));
+    }
     const maxViewportH = Math.max(176, Math.min((window.innerHeight || 600) - 16, 560));
     const stageStyle = els.stage && typeof getComputedStyle === "function" ? getComputedStyle(els.stage) : null;
     const borderY = stageStyle
       ? ((parseFloat(stageStyle.borderTopWidth) || 0) + (parseFloat(stageStyle.borderBottomWidth) || 0))
       : 0;
+    const topPad = parseFloat(stageStyle?.paddingTop) || 0;
     const bottomPad = Math.max(12, parseFloat(stageStyle?.paddingBottom) || 0);
+    const stageGap = parseFloat(stageStyle?.rowGap || stageStyle?.gap) || 0;
     const topH = els.stageTop?.offsetHeight || 46;
 
     let shelfTotal = 0;
@@ -5404,11 +8747,19 @@
         for (const child of Array.from(els.stageShelf.children || [])) {
           if (child.hidden || child.hasAttribute?.("hidden")) continue;
           const cs = typeof getComputedStyle === "function" ? getComputedStyle(child) : null;
-          if (cs && cs.display === "none") continue;
-          const scrollsSelf = cs && (cs.overflowY === "auto" || cs.overflowY === "scroll");
-          const childH = scrollsSelf && (child.offsetHeight || 0) > 0
-            ? child.offsetHeight
-            : Math.max(child.offsetHeight || 0, child.scrollHeight || 0);
+          if (cs && (cs.display === "none" || cs.position === "absolute" || cs.position === "fixed")) continue;
+          let childH;
+          if (child === (els.stageHero || $("stageHero"))) {
+            childH = computeHeroCardHeight(child, cs);
+          } else if (child === (els.stageNotifCard || $("stageNotifCard"))) {
+            childH = computeNotifCardHeight(child, cs);
+          } else if (child === (els.stageSkinsCard || $("stageSkinsCard"))) {
+            childH = computeStagePanelCardHeight(child, cs, els.skinCards || $("skinCards"));
+          } else if (child === (els.stageSettingsCard || $("stageSettingsCard"))) {
+            childH = computeStagePanelCardHeight(child, cs, els.settingsScrollArea || $("settingsScrollArea"));
+          } else {
+            childH = computeStagePanelCardHeight(child, cs, null);
+          }
           if (childH <= 0) continue;
           const mt = parseFloat(cs?.marginTop) || 0;
           const mb = parseFloat(cs?.marginBottom) || 0;
@@ -5434,8 +8785,14 @@
       }
     }
 
-    const total = borderY + topH + shelfTotal + chatH + bottomPad;
+    const stageRows = 1 + (shelfTotal > 0 ? 1 : 0) + (chatH > 0 ? 1 : 0);
+    const total = borderY + topPad + topH + shelfTotal + chatH + Math.max(0, stageRows - 1) * stageGap + bottomPad;
     return Math.round(Math.max(176, Math.min(maxViewportH, total)));
+  }
+
+  function refreshExpandedTargetHeight() {
+    cachedExpandedTargetH = computeExpandedHeight();
+    return cachedExpandedTargetH;
   }
 
   function requestExpandedHeightUpdate() {
@@ -5443,22 +8800,28 @@
     heightUpdateRafId = requestAnimationFrame(() => {
       heightUpdateRafId = null;
       if (!notchExpanded) return;
-      const newTargetH = computeExpandedHeight();
+      const newTargetH = refreshExpandedTargetHeight();
       if (Math.abs((heightSpring.target || 0) - newTargetH) >= 1) {
-        heightSpring.setParams(1.1, 0.92, 1.0);
+        heightSpring.setParams(4.2, 0.88, 0.15);
         heightSpring.target = newTargetH;
+        reportIslandRectFast(EXPANDED_ISLAND_WIDTH, newTargetH);
+        lastSpringIpcMs = performance.now();
         if (!springAnimId) {
           startSpring();
         }
-      } else if (!springAnimId && els.stage && Math.abs((els.stage.offsetHeight || 0) - newTargetH) >= 1) {
-        heightSpring.target = newTargetH;
-        startSpring();
+      } else if (!springAnimId && els.stage) {
+        const trackedH = lastAppliedH !== null ? lastAppliedH : heightSpring.value;
+        if (Math.abs((trackedH || 0) - newTargetH) >= 1) {
+          heightSpring.setParams(4.2, 0.88, 0.15);
+          heightSpring.target = newTargetH;
+          startSpring();
+        }
       }
     });
   }
 
   function reportIslandRect() {
-    if (!els.stage) return;
+    if (!els.stage || springAnimId !== null) return;
     const r = els.stage.getBoundingClientRect();
     if (typeof window.mekaIslandRect === "function") {
       window.mekaIslandRect(r.left, r.top, r.right, r.bottom);
@@ -5477,11 +8840,11 @@
 
   function tickSpring(now) {
     if (!lastSpringTime) lastSpringTime = now;
-    const dt = Math.min((now - lastSpringTime) / 1000, 0.04);
+    const dt = Math.min((now - lastSpringTime) / 1000, 0.035);
     lastSpringTime = now;
 
-    const targetW = notchExpanded ? 330 : 236;
-    const targetH = notchExpanded ? computeExpandedHeight() : 46;
+    const targetW = notchExpanded ? EXPANDED_ISLAND_WIDTH : COLLAPSED_ISLAND_WIDTH;
+    const targetH = notchExpanded ? cachedExpandedTargetH : 46;
     const targetR = notchExpanded ? 28 : 23;
     widthSpring.target = targetW;
     heightSpring.target = targetH;
@@ -5492,33 +8855,66 @@
     const currentR = radiusSpring.update(targetR, dt);
 
     if (els.stage) {
-      els.stage.style.inlineSize = `${Math.round(currentW * 10) / 10}px`;
-      els.stage.style.blockSize = `${Math.round(currentH * 10) / 10}px`;
-      els.stage.style.borderRadius = `${Math.round(currentR * 10) / 10}px`;
+      const nextW = Math.round(currentW * 10) / 10;
+      const nextH = Math.round(currentH * 10) / 10;
+      const nextR = Math.round(currentR * 10) / 10;
+      if (nextW !== lastAppliedW) {
+        els.stage.style.inlineSize = `${nextW}px`;
+        lastAppliedW = nextW;
+      }
+      if (nextH !== lastAppliedH) {
+        els.stage.style.blockSize = `${nextH}px`;
+        lastAppliedH = nextH;
+      }
+      if (nextR !== lastAppliedR) {
+        els.stage.style.borderRadius = `${nextR}px`;
+        lastAppliedR = nextR;
+      }
     }
 
-    reportIslandRectFast(currentW, currentH);
+    if (now - lastSpringIpcMs >= 90) {
+      lastSpringIpcMs = now;
+      reportIslandRectFast(Math.max(currentW, notchExpanded ? targetW : currentW), Math.max(currentH, notchExpanded ? targetH : currentH));
+    }
 
     const diffW = Math.abs(currentW - targetW);
     const diffH = Math.abs(currentH - targetH);
+    const diffR = Math.abs(currentR - targetR);
     const isSettled =
-      diffW < 0.4 &&
-      diffH < 0.4 &&
-      Math.abs(widthSpring.velocity) < 1.0 &&
-      Math.abs(heightSpring.velocity) < 1.0;
+      diffW < 0.8 &&
+      diffH < 0.8 &&
+      diffR < 0.4 &&
+      Math.abs(widthSpring.velocity) < 12 &&
+      Math.abs(heightSpring.velocity) < 12;
 
     if (!isSettled) {
       springAnimId = requestAnimationFrame(tickSpring);
     } else {
+      widthSpring.value = targetW;
+      heightSpring.value = targetH;
+      radiusSpring.value = targetR;
       if (els.stage) {
-        els.stage.style.inlineSize = `${targetW}px`;
-        els.stage.style.blockSize = `${targetH}px`;
-        els.stage.style.borderRadius = `${targetR}px`;
+        if (lastAppliedW !== targetW) {
+          els.stage.style.inlineSize = `${targetW}px`;
+          lastAppliedW = targetW;
+        }
+        if (lastAppliedH !== targetH) {
+          els.stage.style.blockSize = `${targetH}px`;
+          lastAppliedH = targetH;
+        }
+        if (lastAppliedR !== targetR) {
+          els.stage.style.borderRadius = `${targetR}px`;
+          lastAppliedR = targetR;
+        }
         els.stage.classList.remove("is-spring-active");
       }
-      reportIslandRect();
       springAnimId = null;
       lastSpringTime = 0;
+      reportIslandRect();
+      if (pendingMarqueeRefresh) {
+        pendingMarqueeRefresh = false;
+        updateAllMarquees();
+      }
     }
   }
 
@@ -5526,6 +8922,8 @@
     if (springAnimId) cancelAnimationFrame(springAnimId);
     els.stage?.classList.add("is-spring-active");
     lastSpringTime = 0;
+    lastSpringIpcMs = performance.now();
+    reportIslandRectFast(notchExpanded ? EXPANDED_ISLAND_WIDTH : COLLAPSED_ISLAND_WIDTH, notchExpanded ? cachedExpandedTargetH : 46);
     springAnimId = requestAnimationFrame(tickSpring);
   }
 
@@ -5533,8 +8931,7 @@
     if (!notchExpanded) return false;
     if (pendingConfirmId) return false;
     if (skinsCardOpen) return false;
-    if (document.activeElement === els.chatInput) return false;
-    if (els.chatInput && els.chatInput.value.trim().length > 0) return false;
+    if (isAnyStageInputActive()) return false;
     if (els.menu && !els.menu.hidden) return false;
     return true;
   }
@@ -5546,9 +8943,9 @@
     if (expanded) {
       notchExpanded = true;
       clearIslandSubtlePulse();
-      widthSpring.setParams(1.1, 0.92, 1.0);
-      heightSpring.setParams(1.1, 0.92, 1.0);
-      radiusSpring.setParams(1.1, 0.92, 1.0);
+      widthSpring.setParams(4.0, 0.86, 0.2);
+      heightSpring.setParams(4.0, 0.86, 0.2);
+      radiusSpring.setParams(4.0, 0.86, 0.2);
 
       if (typeof window.mekaSetNotchExpanded === "function") {
         window.mekaSetNotchExpanded(true);
@@ -5559,6 +8956,8 @@
       // Expand into the card of the requested view, pending confirm, or current active brief
       if (view) {
         setStageView(view);
+      } else if (stageView === "notifs" && isTaskQuickInputActive()) {
+        setStageView("notifs");
       } else if (pendingConfirmId) {
         setStageView("hero");
       } else if (!skinsCardOpen) {
@@ -5570,6 +8969,13 @@
       }
 
       updateStageBadges();
+      syncVisibleStacks();
+      syncMediaTickerState();
+      if (heightUpdateRafId !== null) {
+        cancelAnimationFrame(heightUpdateRafId);
+        heightUpdateRafId = null;
+      }
+      refreshExpandedTargetHeight();
       startSpring();
 
       if (!silent && stageView === "hero" && !hasDockMessage && !pendingConfirmId) {
@@ -5580,14 +8986,28 @@
 
       clearMomentaryExpansionTimer();
       wasCollapsedBeforeMomentary = false;
+      if (compactNotifActive) {
+        exitCompactNotifState();
+      }
       if (els.proactiveBanner && !els.proactiveBanner.hidden) {
         activeProactiveAlert = null;
         els.proactiveBanner.hidden = true;
         delete els.proactiveBanner.dataset.kind;
       }
+      if (els.radarBanner && !els.radarBanner.hidden) {
+        clearRadarAutoHideTimer();
+        activeRadarAlert = null;
+        radarAutoHideDeadline = 0;
+        radarRemainingMs = 0;
+        radarBannerHovered = false;
+        els.radarBanner.hidden = true;
+      }
 
       if (skinsCardOpen) {
         setSkinsCardOpen(false);
+      }
+      if (heroMoodDrawerOpen) {
+        setHeroMoodDrawerOpen(false);
       }
 
       notchExpanded = false;
@@ -5595,9 +9015,9 @@
         cancelAnimationFrame(heightUpdateRafId);
         heightUpdateRafId = null;
       }
-      widthSpring.setParams(1.2, 0.96, 0.0);
-      heightSpring.setParams(1.2, 0.96, 0.0);
-      radiusSpring.setParams(1.2, 0.96, 0.0);
+      widthSpring.setParams(4.6, 0.92, 0.0);
+      heightSpring.setParams(4.6, 0.92, 0.0);
+      radiusSpring.setParams(4.6, 0.92, 0.0);
 
       if (els.chatForm) {
         els.chatForm.hidden = !notchExpanded || (stageView !== "hero");
@@ -5605,6 +9025,7 @@
 
       els.stage?.classList.remove("is-expanded");
       document.body?.classList.remove("notch-is-expanded");
+      syncMediaTickerState();
       startSpring();
 
       if (typeof window.mekaSetNotchExpanded === "function") {
@@ -5624,10 +9045,43 @@
     setNotchExpanded(true);
     clearTimeout(notchAutoExpandTimer);
     notchAutoExpandTimer = setTimeout(() => {
-      if (!els.stage?.matches(":hover") && canAutoCollapse()) {
+      if (!isStageHovered() && canAutoCollapse()) {
         setNotchExpanded(false);
       }
     }, ttl);
+  }
+
+  function engageStageInput({ keepNotifsView = false } = {}) {
+    clearTimeout(stageInputFocusOutTimer);
+    stageInputFocusOutTimer = null;
+    clearTimeout(notchCollapseTimer);
+    clearMomentaryExpansionTimer();
+    wasCollapsedBeforeMomentary = false;
+    if (!notchExpanded) {
+      setNotchExpanded(true, keepNotifsView ? { view: "notifs", silent: true } : { silent: true });
+    } else if (keepNotifsView && stageView !== "notifs") {
+      setStageView("notifs");
+    }
+    if (typeof window.mekaWantsKeyboard === "function") {
+      window.mekaWantsKeyboard(true);
+    }
+  }
+
+  function scheduleStageInputFocusOutCheck() {
+    clearTimeout(stageInputFocusOutTimer);
+    stageInputFocusOutTimer = setTimeout(() => {
+      stageInputFocusOutTimer = null;
+      const active = typeof document !== "undefined" ? document.activeElement : null;
+      if (isStageInputElement(active)) {
+        return;
+      }
+      if (typeof window.mekaWantsKeyboard === "function") {
+        window.mekaWantsKeyboard(false);
+      }
+      if (!isStageHovered() && canAutoCollapse()) {
+        scheduleNotchCollapse(350);
+      }
+    }, 40);
   }
 
   function setupNotch() {
@@ -5643,10 +9097,21 @@
         stageWasDragged = false;
         return;
       }
+      if (compactNotifActive) {
+        return;
+      }
       // Ignorar clics en botones de acción (drawer, menú, chips), inputs, formularios o dots de paginación
-      if (event.target.closest("button") || event.target.closest("input") || event.target.closest("form") || event.target.closest(".brief-dots")) return;
+      if (
+        event.target?.closest?.("button") ||
+        event.target?.closest?.("input") ||
+        event.target?.closest?.("textarea") ||
+        event.target?.closest?.("form") ||
+        event.target?.closest?.(".brief-dots")
+      ) {
+        return;
+      }
       // Si está expandido y el clic es en el cuerpo inferior (mascota, dock), mantener desplegado para interactuar
-      if (notchExpanded && !event.target.closest("#stageTop")) return;
+      if (notchExpanded && !event.target?.closest?.("#stageTop")) return;
       // En modo colapsado: cualquier clic despliega.
       // En modo desplegado: un clic en la cabecera (#stageTop) repliega a píldora.
       setNotchExpanded(!notchExpanded);
@@ -5654,8 +9119,21 @@
 
     // Auto-colapso suave al salir el cursor o trackpad del área extendida
     els.stage.addEventListener("mouseleave", () => {
+      if (compactNotifActive) {
+        resumeCompactNotifAutoHide();
+        return;
+      }
+      if (activeRadarAlert) {
+        resumeRadarAutoHide();
+      }
+      if (isAnyStageInputActive()) {
+        clearTimeout(notchCollapseTimer);
+        clearMomentaryExpansionTimer();
+        wasCollapsedBeforeMomentary = false;
+        return;
+      }
       if (wasCollapsedBeforeMomentary) {
-        const remaining = Math.max(450, momentaryCollapseAt - Date.now());
+        const remaining = Math.max(450, momentaryCollapseAt - Date.now(), activeRadarAlert ? radarRemainingMs : 0);
         scheduleMomentaryCollapse(remaining);
       } else if (canAutoCollapse()) {
         scheduleNotchCollapse(350);
@@ -5665,11 +9143,21 @@
     // Al pasar el cursor solo mantiene la isla abierta si ya estaba desplegada; nunca auto-despliega
     els.stage.addEventListener("mouseenter", () => {
       clearTimeout(notchCollapseTimer);
+      if (compactNotifActive) {
+        pauseCompactNotifAutoHide();
+      }
+      if (activeRadarAlert) {
+        pauseRadarAutoHide();
+      }
     });
 
     // Si la ventana pierde foco (ej. clic en otra app), replegar automáticamente a píldora
     window.addEventListener("blur", () => {
-      if (canAutoCollapse()) {
+      if (compactNotifActive) {
+        resumeCompactNotifAutoHide();
+        return;
+      }
+      if (!isAnyStageInputActive() && canAutoCollapse()) {
         scheduleNotchCollapse(200);
       }
     });
@@ -5677,63 +9165,111 @@
     // Clic fuera del contenido (light-dismiss moderno estilo Samsung Brief / dialog)
     document.addEventListener("click", (event) => {
       if (!notchExpanded) return;
-      if (!els.stage.contains(event.target) && canAutoCollapse()) {
+      if (!els.stage.contains(event.target) && !isAnyStageInputActive() && canAutoCollapse()) {
         setNotchExpanded(false);
       }
     });
 
     // Tecla Escape para replegar selector, replegar notch o restaurar si estaba oculto para captura
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        if (els.stage?.classList.contains("is-screenshot-hidden")) {
-          restoreScreenshotHidden();
-        } else if (skinsCardOpen) {
-          setSkinsCardOpen(false);
-        } else if (notchExpanded) {
-          setNotchExpanded(false, { force: true });
+      if (event.key !== "Escape") return;
+      const quickInput = els.taskQuickInput || $("taskQuickInput");
+      const active = typeof document !== "undefined" ? document.activeElement : null;
+      if (quickInput && (event.target === quickInput || active === quickInput)) {
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        if (typeof quickInput.blur === "function") {
+          quickInput.blur();
         }
+        return;
+      }
+      if (isInputLikeElement(event.target) || isInputLikeElement(active)) {
+        return;
+      }
+      if (els.stage?.classList.contains("is-screenshot-hidden")) {
+        restoreScreenshotHidden();
+      } else if (heroMoodDrawerOpen) {
+        setHeroMoodDrawerOpen(false);
+      } else if (skinsCardOpen) {
+        setSkinsCardOpen(false);
+      } else if (notchExpanded) {
+        setNotchExpanded(false, { force: true });
       }
     });
 
-    // Mantener expandido y gestionar foco nativo (WS_EX_NOACTIVATE) mientras el chat tenga foco
-    const onInputFocus = () => {
-      clearTimeout(notchCollapseTimer);
-      clearMomentaryExpansionTimer();
-      wasCollapsedBeforeMomentary = false;
-      setNotchExpanded(true);
-      if (typeof window.mekaWantsKeyboard === "function") {
-        window.mekaWantsKeyboard(true);
-      }
+    // Mantener expandido y gestionar foco nativo (WS_EX_NOACTIVATE) mientras cualquier input de stage tenga foco
+    const bindStageInputGuards = (inputEl, { keepNotifsView = false } = {}) => {
+      if (!inputEl) return;
+      const activate = () => engageStageInput({ keepNotifsView });
+      inputEl.addEventListener("focus", activate);
+      inputEl.addEventListener("pointerdown", activate);
+      inputEl.addEventListener("input", activate);
+      inputEl.addEventListener("blur", scheduleStageInputFocusOutCheck);
     };
-    const onInputBlur = () => {
-      if (typeof window.mekaWantsKeyboard === "function") {
-        window.mekaWantsKeyboard(false);
-      }
-      if (!els.stage?.matches(":hover") && canAutoCollapse()) {
-        scheduleNotchCollapse(350);
-      }
-    };
-    els.chatInput?.addEventListener("focus", onInputFocus);
-    els.chatInput?.addEventListener("blur", onInputBlur);
+
+    bindStageInputGuards(els.chatInput, { keepNotifsView: false });
     const pInput = $("promptInput");
     if (pInput && pInput !== els.chatInput) {
-      pInput.addEventListener("focus", onInputFocus);
-      pInput.addEventListener("blur", onInputBlur);
+      bindStageInputGuards(pInput, { keepNotifsView: false });
     }
+    bindStageInputGuards(els.taskQuickInput || $("taskQuickInput"), { keepNotifsView: true });
 
-    // Delegación global para inputs del Drawer (#coreUrl, #coreToken) y chat
-    document.addEventListener("focusin", (event) => {
-      if (event.target.matches("input, textarea")) {
-        if (typeof window.mekaWantsKeyboard === "function") {
+    els.stage.addEventListener("pointerdown", (event) => {
+      const target = event.target;
+      const inQuickForm = Boolean(target?.closest?.("#taskQuickForm"));
+      if (inQuickForm || isInputLikeElement(target)) {
+        clearTimeout(stageInputFocusOutTimer);
+        stageInputFocusOutTimer = null;
+        clearTimeout(notchCollapseTimer);
+        clearMomentaryExpansionTimer();
+        wasCollapsedBeforeMomentary = false;
+        if (inQuickForm && notchExpanded && stageView !== "notifs") {
+          setStageView("notifs");
+        }
+        if (typeof window.mekaWantsKeyboard === "function" && isInputLikeElement(target)) {
           window.mekaWantsKeyboard(true);
         }
       }
     });
+
+    els.stage.addEventListener("input", (event) => {
+      if (!isInputLikeElement(event.target)) return;
+      const quickInput = els.taskQuickInput || $("taskQuickInput");
+      engageStageInput({ keepNotifsView: event.target === quickInput });
+    });
+
+    els.stage.addEventListener("focusin", (event) => {
+      if (!isInputLikeElement(event.target)) return;
+      const quickInput = els.taskQuickInput || $("taskQuickInput");
+      engageStageInput({ keepNotifsView: event.target === quickInput });
+    });
+
+    els.stage.addEventListener("focusout", (event) => {
+      if (!isInputLikeElement(event.target)) return;
+      scheduleStageInputFocusOutCheck();
+    });
+
+    // Delegación global para inputs dentro/fuera del stage
+    document.addEventListener("focusin", (event) => {
+      if (!isInputLikeElement(event.target)) return;
+      if (isStageInputElement(event.target)) {
+        const quickInput = els.taskQuickInput || $("taskQuickInput");
+        engageStageInput({ keepNotifsView: event.target === quickInput });
+      } else if (typeof window.mekaWantsKeyboard === "function") {
+        window.mekaWantsKeyboard(true);
+      }
+    });
     document.addEventListener("focusout", (event) => {
-      if (event.target.matches("input, textarea")) {
-        if (typeof window.mekaWantsKeyboard === "function") {
-          window.mekaWantsKeyboard(false);
-        }
+      if (!isInputLikeElement(event.target)) return;
+      if (isStageInputElement(event.target)) {
+        scheduleStageInputFocusOutCheck();
+      } else {
+        setTimeout(() => {
+          const active = typeof document !== "undefined" ? document.activeElement : null;
+          if (!isInputLikeElement(active) && typeof window.mekaWantsKeyboard === "function") {
+            window.mekaWantsKeyboard(false);
+          }
+        }, 40);
       }
     });
 
@@ -5784,13 +9320,19 @@
       const observedTargets = [
         els.stageShelf,
         els.stageHero,
+        els.heroMoodDrawer,
+        els.heroMoodDrawerPanel,
         els.stageNotifCard,
+        els.notifScrollArea,
+        els.stageNotifList,
         els.stageSkinsCard,
         els.stageFocusCard,
         els.stageSettingsCard,
         els.mediaWidget,
         els.agentReplyDock,
+        els.agentMessageStack || $("agentMessageStack"),
         els.proactiveBanner,
+        els.radarBanner,
         els.chatForm,
       ];
       for (const target of observedTargets) {
@@ -6109,10 +9651,10 @@
     // 2. Click listener en #briefDots para cambiar directamente de tarjeta (compatibilidad si existe)
     if (els.briefDots) {
       els.briefDots.addEventListener("click", (event) => {
-        event.stopPropagation();
-        const dot = event.target.closest("[data-brief-dot]");
+        event?.stopPropagation?.();
+        const dot = event?.target?.closest?.("[data-brief-dot]");
         if (dot) {
-          const target = dot.dataset.briefDot;
+          const target = dot.dataset?.briefDot || dot.getAttribute?.("data-brief-dot");
           if (target) {
             clearTimeout(briefPreviewTimer);
             pinUserBrief(target);
@@ -6125,11 +9667,11 @@
     // 3. Click listener en #stageNotifList para acciones de notificación (open / dismiss)
     if (els.stageNotifList) {
       els.stageNotifList.addEventListener("click", (event) => {
-        const btn = event.target.closest("button[data-action]");
+        const btn = event?.target?.closest?.("button[data-action]");
         if (!btn) return;
-        event.stopPropagation();
-        const action = btn.dataset.action;
-        const id = Number(btn.dataset.id);
+        event?.stopPropagation?.();
+        const action = getAttrOrDataset(btn, "data-action");
+        const id = Number(getAttrOrDataset(btn, "data-id"));
         if (id == null || isNaN(id)) return;
         if (action === "dismiss") {
           dismissNotification(id);
@@ -6139,10 +9681,20 @@
       });
     }
 
+    const agentStackRoot = els.agentMessageStack || $("agentMessageStack");
+    if (agentStackRoot) {
+      agentStackRoot.addEventListener("click", (event) => {
+        const btn = event?.target?.closest?.("button[data-action='dismiss-hanna']");
+        if (!btn) return;
+        event?.stopPropagation?.();
+        dismissHannaMessage(getAttrOrDataset(btn, "data-msg-id"));
+      });
+    }
+
     // 4. Click listener en botón de limpiar todas (#notifClearAllBtn)
     if (els.notifClearAllBtn) {
       els.notifClearAllBtn.addEventListener("click", (event) => {
-        event.stopPropagation();
+        event?.stopPropagation?.();
         clearAllNotifications();
       });
     }
@@ -6150,38 +9702,81 @@
     // 5. Click listeners contextuales en las tarjetas de brief para desplegar la vista correspondiente
     if (els.briefAvatar) {
       els.briefAvatar.addEventListener("click", (event) => {
-        event.stopPropagation();
-        clearTimeout(briefPreviewTimer);
-        pinUserBrief("avatar");
-        setActiveBrief("avatar");
-        setNotchExpanded(true);
+        try {
+          event?.stopPropagation?.();
+          clearTimeout(briefPreviewTimer);
+          pinUserBrief("avatar");
+          setActiveBrief("avatar");
+          if (!notchExpanded) {
+            setNotchExpanded(true, { view: "hero" });
+          } else {
+            setStageView("hero");
+          }
+        } catch (_) {}
       });
     }
     if (els.briefMedia) {
       els.briefMedia.addEventListener("click", (event) => {
-        event.stopPropagation();
-        clearTimeout(briefPreviewTimer);
-        pinUserBrief("media");
-        setActiveBrief("media");
-        setNotchExpanded(true);
+        try {
+          event?.stopPropagation?.();
+          clearTimeout(briefPreviewTimer);
+          pinUserBrief("media");
+          setActiveBrief("media");
+          if (!notchExpanded) {
+            setNotchExpanded(true, { view: "media" });
+          } else {
+            setStageView("media");
+          }
+        } catch (_) {}
       });
     }
     if (els.briefNotif) {
       els.briefNotif.addEventListener("click", (event) => {
-        event.stopPropagation();
-        clearTimeout(briefPreviewTimer);
-        pinUserBrief("notif");
-        setActiveBrief("notif");
-        setNotchExpanded(true);
+        try {
+          event?.stopPropagation?.();
+          clearTimeout(briefPreviewTimer);
+          pinUserBrief("notif");
+          setActiveBrief("notif");
+          if (!notchExpanded) {
+            setNotchExpanded(true, { view: "notifs" });
+          } else {
+            setStageView("notifs");
+          }
+        } catch (_) {}
       });
     }
 
-    // 6. Recalcular marquees en resize de ventana
+    // 6. Navegación One UI 9 Stacked Cards (mensajes de avatar acoplados + notificaciones apiladas)
+    bindStackedDeckNavigation(els.agentMessageStack || $("agentMessageStack"), {
+      getCount: () => (pendingConfirmId ? 1 : hannaMessageHistory.length),
+      getIndex: () => hannaActiveIndex,
+      setIndex: (idx, dir) => setHannaMessageIndex(idx, dir),
+    });
+    bindStackedDeckNavigation(els.stageNotifList || $("stageNotifList"), {
+      getCount: () => {
+        const shown = getDisplayedNotifInbox();
+        return !notifStackExpandedAll && shown.length > 1 ? shown.length : 0;
+      },
+      getIndex: () => notifStackIndex,
+      setIndex: (idx, dir) => setNotifStackIndex(idx, dir),
+    });
+
+    const stackModeBtn = els.notifStackModeBtn || $("notifStackModeBtn");
+    if (stackModeBtn) {
+      stackModeBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        notifStackExpandedAll = !notifStackExpandedAll;
+        renderNotifInbox();
+      });
+    }
+
+    // 7. Recalcular marquees en resize de ventana
     window.addEventListener("resize", () => {
       updateAllMarquees();
     });
 
-    // Render inicial del inbox de notificaciones
+    // Render inicial de pilas de mensajes e inbox de notificaciones
+    renderHannaMessageStacks();
     renderNotifInbox();
 
     // Estado inicial en brief avatar
@@ -6196,6 +9791,8 @@
     if (skinParam && CATALOG.skins[skinParam]) {
       pet.skin = skinParam;
     }
+    loadRadarPersistence();
+    mergeLocalRadarIntoInbox();
     setupSkinsSelector();
     setupControls();
     setupNotch();
@@ -6206,6 +9803,11 @@
 
     // Estado inicial sincronizado de vistas contextuales
     ensureBubbleAlwaysHidden();
+    if (els.menu) els.menu.hidden = true;
+    if (els.stageCompactNotif && !compactNotifActive) els.stageCompactNotif.hidden = true;
+    if (els.radarInboxBar) els.radarInboxBar.hidden = !radarFilterOnly;
+    if (els.radarBanner && !activeRadarAlert) els.radarBanner.hidden = true;
+    if (els.proactiveBanner && !activeProactiveAlert) els.proactiveBanner.hidden = true;
     if (els.confirmBar && !pendingConfirmId) els.confirmBar.hidden = true;
     if (els.bubbleTag && !pendingConfirmId) els.bubbleTag.hidden = true;
     setStageView(briefToStageView(activeBrief));
@@ -6226,28 +9828,70 @@
     if (els.coreToken && token) els.coreToken.value = token;
     updateFocusUI();
     connectCore(coreUrl, token);
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("visibilitychange", () => setHostVisible(!document.hidden));
+      if (document.hidden !== undefined) {
+        setHostVisible(!document.hidden);
+      }
+    }
+    if (typeof window !== "undefined" && !window.__mekaGlobalGuardBound && typeof window.addEventListener === "function") {
+      window.__mekaGlobalGuardBound = true;
+      window.addEventListener("error", (ev) => {
+        try {
+          logActivity("ui.error", String(ev?.message || "unexpected_error"));
+        } catch (_) {}
+      });
+      window.addEventListener("unhandledrejection", (ev) => {
+        if (typeof ev?.preventDefault === "function") ev.preventDefault();
+        try {
+          logActivity("ui.error", String(ev?.reason?.message || ev?.reason || "unhandled_promise"));
+        } catch (_) {}
+      });
+    }
     if (typeof window.mekaNotifyReady === "function") {
       try {
         window.mekaNotifyReady();
       } catch (_) {}
     }
+    void seedRadarRecentFromNative();
   }
 
   window.MEKA = {
     emit: handleEvent,
     emitNativeEvent,
+    setHostVisible,
+    isHostVisible: () => hostVisible,
+    restoreFromNativeTempHide,
+    hideToSystemTray,
     state: () => ({
       ...pet,
       current,
       base,
       activeBrief,
       stageView,
+      notchExpanded,
+      hannaActiveIndex,
+      notifStackIndex,
+      notifStackExpandedAll,
+      radarFilterOnly,
+      compactNotifActive,
       focusActive,
       focusUntil,
       notifications: [...notificationInbox],
+      localRadarInbox: [...localRadarInbox],
       pendingTasks: [...pendingTasks],
       activeProactiveAlert,
     }),
+    canAutoCollapse,
+    isAnyStageInputActive,
+    getHannaMessages: () => [...hannaMessageHistory],
+    setHannaMessageIndex,
+    dismissHannaMessage,
+    setNotifStackIndex,
+    setRadarFilterOnly,
+    openRadarDashboard,
+    seedRadarRecentFromNative,
+    dismissCompactNotifPopup,
     setBrief: setActiveBrief,
     cycleBrief: stepBrief,
     toggleNotch: () => setNotchExpanded(!notchExpanded),
@@ -6261,6 +9905,7 @@
     updateAllMarquees,
     setStageView,
     setSkinsCardOpen,
+    setHeroMoodDrawerOpen,
     setGlassMode,
     setAutoExpandMode,
     setWinEventsEnabled,

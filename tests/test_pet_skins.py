@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-WEB = Path(__file__).resolve().parent.parent / "pet" / "web"
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "pet" / "web"
 REQUIRED_LINES = {"greet", "idle", "happy", "working", "thinking", "sleeping", "wake",
                   "eating", "full", "error", "celebrate", "sad", "hungry", "tired", "broke", "chat"}  # fmt: skip
 
@@ -64,5 +65,6 @@ def test_app_icons_and_windows_resource_exist():
         desktop / "rsrc_windows_amd64.syso",
     ]
     for path in expected:
-        assert path.is_file(), f"falta el recurso de icono: {path}"
-        assert path.stat().st_size > 0, f"recurso vacío: {path}"
+        rel = path.relative_to(ROOT).as_posix()
+        assert path.is_file(), f"falta el recurso de icono: {rel}"
+        assert path.stat().st_size > 0, f"recurso vacío: {rel}"

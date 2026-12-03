@@ -619,17 +619,26 @@ def transform_frame(frame: Image.Image, step: FrameStep) -> Image.Image:
     return canvas
 
 
+def _rel_display(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.name
+
+
 def load_character_frames(pack_dir: Path, target_size: int = 320) -> list[Image.Image]:
     """Lee y refina los 12 fotogramas PNG de un paquete Chibi."""
     frames_dir = pack_dir / "Frames_PNG_512x512"
     if not frames_dir.is_dir():
-        raise FileNotFoundError(f"No existe el directorio de fotogramas: {frames_dir}")
+        raise FileNotFoundError(
+            f"No existe el directorio de fotogramas: {_rel_display(frames_dir)}"
+        )
 
     frames: list[Image.Image] = []
     for idx in range(1, 13):
         frame_path = frames_dir / f"frame_{idx:02d}.png"
         if not frame_path.is_file():
-            raise FileNotFoundError(f"Falta el fotograma requerido: {frame_path}")
+            raise FileNotFoundError(f"Falta el fotograma requerido: {_rel_display(frame_path)}")
         with Image.open(frame_path) as raw:
             frames.append(refine_chibi_frame(raw, target_size=target_size))
     return frames

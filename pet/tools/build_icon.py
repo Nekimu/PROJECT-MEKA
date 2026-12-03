@@ -25,7 +25,9 @@ from chibi_studio import refine_chibi_frame
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-HERO_FRAME = ROOT / "assets" / "Hana_Song_DVa_Chibi_12Frames_Web_Go" / "Frames_PNG_512x512" / "frame_06.png"
+HERO_FRAME = (
+    ROOT / "assets" / "Hana_Song_DVa_Chibi_12Frames_Web_Go" / "Frames_PNG_512x512" / "frame_06.png"
+)
 ICONS_DIR = ROOT / "pet" / "desktop" / "icons"
 WEB_FAVICON = ROOT / "pet" / "web" / "favicon.ico"
 SYSO_PATH = ROOT / "pet" / "desktop" / "rsrc_windows_amd64.syso"
@@ -87,9 +89,15 @@ def render_meka_app_icon(output_size: int = 512) -> Image.Image:
     base = Image.fromarray(np.dstack([r, g, b, a]), mode="RGBA")
 
     # Resplandores Liquid Glass internos
-    base = _add_radial_glow(base, (canvas_size * 0.25, canvas_size * 0.22), 540, (56, 189, 248), 115)
-    base = _add_radial_glow(base, (canvas_size * 0.78, canvas_size * 0.30), 520, (168, 85, 247), 130)
-    base = _add_radial_glow(base, (canvas_size * 0.52, canvas_size * 0.62), 480, (236, 72, 153), 120)
+    base = _add_radial_glow(
+        base, (canvas_size * 0.25, canvas_size * 0.22), 540, (56, 189, 248), 115
+    )
+    base = _add_radial_glow(
+        base, (canvas_size * 0.78, canvas_size * 0.30), 520, (168, 85, 247), 130
+    )
+    base = _add_radial_glow(
+        base, (canvas_size * 0.52, canvas_size * 0.62), 480, (236, 72, 153), 120
+    )
 
     # 2. Aro HUD tech sutil detrás de Hana
     ring_layer = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
@@ -218,7 +226,9 @@ def render_meka_app_icon(output_size: int = 512) -> Image.Image:
     return base
 
 
-def _encode_ico_images(master: Image.Image, sizes: list[int]) -> tuple[bytes, list[tuple[int, int, bytes]]]:
+def _encode_ico_images(
+    master: Image.Image, sizes: list[int]
+) -> tuple[bytes, list[tuple[int, int, bytes]]]:
     """Genera un archivo .ico multi-resolución (PNG >=128px y DIB RGBA <=64px) y retorna sus entradas."""
     entries: list[tuple[int, int, bytes]] = []
     for sz in sizes:
@@ -235,12 +245,12 @@ def _encode_ico_images(master: Image.Image, sizes: list[int]) -> tuple[bytes, li
             and_mask = b"\x00" * (and_stride * sz)
             bih = struct.pack(
                 "<IIIHHIIIIII",
-                40,          # biSize
-                sz,          # biWidth
-                sz * 2,      # biHeight (XOR + AND)
-                1,           # biPlanes
-                32,          # biBitCount
-                0,           # biCompression (BI_RGB)
+                40,  # biSize
+                sz,  # biWidth
+                sz * 2,  # biHeight (XOR + AND)
+                1,  # biPlanes
+                32,  # biBitCount
+                0,  # biCompression (BI_RGB)
                 len(bgra) + len(and_mask),
                 0,
                 0,
@@ -359,26 +369,26 @@ def build_coff_syso(entries: list[tuple[int, int, bytes]], syso_path: Path) -> N
 
     coff_hdr = struct.pack(
         "<HHIIIHH",
-        0x8664,      # IMAGE_FILE_MACHINE_AMD64
-        1,           # NumberOfSections
-        0,           # TimeDateStamp
+        0x8664,  # IMAGE_FILE_MACHINE_AMD64
+        1,  # NumberOfSections
+        0,  # TimeDateStamp
         ptr_symtab,  # PointerToSymbolTable
-        1,           # NumberOfSymbols
-        0,           # SizeOfOptionalHeader
-        0,           # Characteristics
+        1,  # NumberOfSymbols
+        0,  # SizeOfOptionalHeader
+        0,  # Characteristics
     )
     sec_hdr = struct.pack(
         "<8sIIIIIIHHI",
         b".rsrc\x00\x00\x00",
-        0,            # VirtualSize
-        0,            # VirtualAddress
-        len(rsrc),    # SizeOfRawData
-        ptr_raw_data, # PointerToRawData
-        ptr_relocs,   # PointerToRelocations
-        0,            # PointerToLinenumbers
+        0,  # VirtualSize
+        0,  # VirtualAddress
+        len(rsrc),  # SizeOfRawData
+        ptr_raw_data,  # PointerToRawData
+        ptr_relocs,  # PointerToRelocations
+        0,  # PointerToLinenumbers
         len(relocs),  # NumberOfRelocations
-        0,            # NumberOfLinenumbers
-        0x40000040,   # IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ
+        0,  # NumberOfLinenumbers
+        0x40000040,  # IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ
     )
     reloc_bytes = b"".join(struct.pack("<IIH", va, sym, rtype) for va, sym, rtype in relocs)
     # IMAGE_SYMBOL (18 bytes): .rsrc section symbol, StorageClass=3 (STATIC)
@@ -412,9 +422,12 @@ def main() -> None:
 
     build_coff_syso(entries, SYSO_PATH)
 
-    print(f"OK icon.png + icon.ico ({len(entries)} tamaños) -> {ICONS_DIR}")
-    print(f"OK favicon.ico -> {WEB_FAVICON}")
-    print(f"OK recurso COFF -> {SYSO_PATH} ({SYSO_PATH.stat().st_size} bytes)")
+    rel_icons = ICONS_DIR.relative_to(ROOT).as_posix()
+    rel_favicon = WEB_FAVICON.relative_to(ROOT).as_posix()
+    rel_syso = SYSO_PATH.relative_to(ROOT).as_posix()
+    print(f"OK icon.png + icon.ico ({len(entries)} tamaños) -> {rel_icons}")
+    print(f"OK favicon.ico -> {rel_favicon}")
+    print(f"OK recurso COFF -> {rel_syso} ({SYSO_PATH.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
