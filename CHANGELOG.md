@@ -4,6 +4,12 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Seguridad de la API (paquete A)
+- **Token siempre obligatorio**: sin `MEKA_API_TOKEN`, el Core genera uno al arrancar y lo guarda en `data/api_token` (S1). Desaparece el modo «sin token» en que cualquier proceso local aprobaba permisos de las manos.
+- **Dos alcances**: token completo (isla) y token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`; lo usan MCP y Telegram). El remoto fuerza `include_private=false` en manos, memoria y tareas, no puede listar ni responder permisos (403) y su WebSocket es de solo lectura (S2). `include_private` solo puede bajar el acceso.
+- **Origins más estrictos** (S3): `server.strict_origins` (transitorio en `false` hasta que la isla use un puerto fijo); en `true` solo se admiten el origen del Core, `tauri://localhost` y `server.allowed_origins`.
+- `scripts/iniciar_meka.cmd` pasa el token completo a la isla (`MEKA_API_TOKEN`).
+
 ### Núcleo: aislamiento, radar y arranque (diciembre 2026)
 - **Manos con aislamiento del sistema (T-042)**: la escritura se activa. Cada cambio aprobado lo ejecuta un proceso de **integridad baja** de Windows que solo puede escribir en las carpetas `writable` (etiquetadas con `icacls`); sin administrador ni RAM extra. Evaluado frente a usuario restringido y Docker/WSL2 en `docs/MANOS_AISLAMIENTO.md`. Nuevo `hands.sandbox`.
 - **Cerebro automático (`model: auto`)**: MEKA elige el modelo local según RAM, CPU y GPU, se ajusta a lo descargado y avisa si cambias de equipo (`ai/hardware.py`, `scripts/elegir_modelo.py`). En el portátil de referencia, Gemma 4 E2B.

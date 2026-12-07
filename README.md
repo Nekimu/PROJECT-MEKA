@@ -238,7 +238,7 @@ Comprueba la conexión con `claude mcp list` o `gemini mcp list` (debe decir *Co
 <details>
 <summary><b>API REST de MEKA Core</b></summary>
 
-Documentación interactiva en `http://127.0.0.1:8765/docs`. Si defines `MEKA_API_TOKEN`, todas las rutas salvo `/v1/health` piden `Authorization: Bearer <token>` (en el WebSocket, `?token=`).
+Documentación interactiva en `http://127.0.0.1:8765/docs`. Todas las rutas salvo `/v1/health` piden `Authorization: Bearer <token>` (en el WebSocket, `?token=`). El token es obligatorio: si no lo defines, el Core lo genera en `data/api_token` (completo) y `data/api_token_remote` (remoto, para MCP y Telegram).
 
 | Ruta | Uso |
 |---|---|
@@ -470,7 +470,9 @@ Se generan al ejecutar o son personales (ignorados por git): `data/` (la base de
 ## 🔒 Privacidad y seguridad
 
 - 🔑 Los **tokens** viven en `.env`, excluido de git. Nunca los subas al repositorio.
-- 🏠 **MEKA Core solo escucha en este equipo** (`127.0.0.1`). Para abrirlo a tu red o a Tailscale hace falta `MEKA_API_TOKEN`; sin él, el servidor se niega a arrancar.
+- 🏠 **MEKA Core solo escucha en este equipo** (`127.0.0.1`) y **siempre exige token**: el de `.env` o uno generado en `data/api_token` (fuera de git).
+- 🔐 **Dos alcances**: el token completo (la isla) ve lo privado y responde a los permisos de las manos; el token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`, usado por MCP y Telegram) nunca recibe datos privados —el servidor ignora `include_private=true`— ni puede aprobar permisos (403). Un agente con shell sigue pudiendo leer `data/` si corre con tu mismo usuario de Windows: el límite real es el aislamiento de las manos.
+- 🌐 **Webs ajenas bloqueadas** (Origin): solo el Core, `tauri://localhost` y `server.allowed_origins`; `server.strict_origins: true` cierra además el «cualquier puerto local» transitorio.
 - 🌐 El servidor **rechaza webs ajenas**: una página cualquiera no puede usar tu MEKA desde el navegador. Solo la mascota, `localhost` y los orígenes de `server.allowed_origins`.
 - 👤 **`ALLOWED_USER_IDS`** decide quién puede hablar con el bot.
 - 🧱 El **historial** se separa por chat y los **recuerdos** por usuario: nadie puede leer lo que otra persona le contó al asistente.

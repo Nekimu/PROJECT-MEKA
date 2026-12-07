@@ -50,11 +50,29 @@ de fuera, el trabajador la acepta pero Windows la deniega (HTTP 403).
 - Quitar la etiqueta de una carpeta si dejas de autorizarla:
   `icacls <carpeta> /setintegritylevel (OI)(CI)M /T`.
 
+## Endurecimiento (paquete B)
+
+- **Nombres de ruta**: se rechaza (400), en lectura y escritura y de nuevo en el trabajador, todo
+  componente con `:` (flujos NTFS alternativos: `.env:x`, `ok.txt:evil`), nombres reservados de
+  Windows (`CON`, `NUL`, `COM1`..., con o sin extensión) y nombres terminados en punto o espacio.
+- **Denylist ampliada** (sin distinguir mayúsculas): `.git-credentials`, `.netrc`, `.npmrc`,
+  `.pypirc`, `*.ppk`, `*.gpg`, `*.asc`, `*.kdbx`, `*.tfstate`, `*.tfvars`, `secrets.*`,
+  `credentials*`, `id_*`, `.aws`, `.azure`, `.kube`, `.docker`...
+- **Ejecutables y scripts** (`.bat .cmd .ps1 .vbs .js .hta .lnk .exe .dll .reg .py .jar`...):
+  `hands.block_executables: true` (por defecto) los rechaza (403) al escribir o mover. Con `false`
+  se permiten, pero el permiso lleva `danger: true` y un aviso en el resumen.
+- **Permiso informado**: el payload de `agent.confirm` añade `details.preview` (primeros ~300
+  caracteres del contenido) y `details.danger` (bool).
+- **Deshacer**: antes de tocar nada revalida que cada ruta (y sus padres) siga resolviéndose dentro
+  de la carpeta; si una subcarpeta pasó a ser un enlace o junction que sale, aborta todo (409).
+- **Trabajador**: recibe la raíz también por línea de comandos y exige que coincida con la del JSON.
+
 ## Configuración
 
 ```yaml
 hands:
   sandbox: low_integrity      # low_integrity (por defecto) | off (solo pruebas)
+  block_executables: true     # true: rechaza crear/mover ejecutables y scripts | false: solo avisa
   folders:
     ordenar: {path: "~/Ordenar", writable: true}
 ```
