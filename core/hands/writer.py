@@ -7,7 +7,10 @@ eventos los pone `Hands` (core/hands/__init__.py), antes de llamar a estas funci
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.hands.names import is_executable
 from core.hands.policy import Folder, HandsError, resolve
+
+PREVIEW_CHARS = 300
 
 
 @dataclass
@@ -19,6 +22,28 @@ class Change:
     summary: str  # Lo que verá el usuario en el diálogo de permiso
     targets: tuple[Path, ...]
     content: str | None = None
+    danger: bool = False  # Ejecutable o de script: el diálogo lo avisa
+    preview: str | None = None  # Extracto del contenido que se va a escribir
+
+
+def make_preview(content: str, limit: int = PREVIEW_CHARS) -> str:
+    """Primeros caracteres del contenido, sin saltos de línea excesivos."""
+    lines = content.replace("\r", "").split("\n")
+    text = "\n".join(line.rstrip() for line in lines)
+    while "\n\n\n" in text:
+        text = text.replace("\n\n\n", "\n\n")
+    text = text.strip()
+    return text[:limit] + ("…" if len(text) > limit else "")
+
+
+def _executable(rel: str, block: bool) -> bool:
+    if not is_executable(rel):
+        return False
+    if block:
+        raise HandsError(
+            "MEKA no crea archivos ejecutables ni de script (hands.block_executables)", 403
+        )
+    return True
 
 
 def _writable(folder: Folder):
@@ -30,10 +55,18 @@ def _writable(folder: Folder):
 
 
 def plan_write(
-    folder: Folder, path: str, content: str, *, overwrite: bool, max_chars: int, denied=()
+    folder: Folder,
+    path: str,
+    content: str,
+    *,
+    overwrite: bool,
+    max_chars: int,
+    denied=(),
+    block_exec: bool = True,
 ):
     _writable(folder)
     target, rel = resolve(folder, path, denied)
+    danger = _executable(rel, block_exec)
     if len(content) > max_chars:
         raise HandsError(f"Contenido demasiado largo (máximo {max_chars} caracteres)", 413)
     if target.is_dir():
@@ -41,23 +74,25 @@ def plan_write(
     if target.exists() and not overwrite:
         raise HandsError("El archivo ya existe (usa overwrite para reemplazarlo)", 409)
     verb = "Reemplazar" if target.exists() else "Crear"
-    return Change("write", [rel], f"{verb} {rel} en {folder.name}", (target,), content)
+    summary = f"{verb} {rel} en {folder.name}"
+    if danger:
+        summary += " (ATENCIÓN: archivo ejecutable o de script)"
+    return Change("write", [rel], summary, (target,), content, danger, make_preview(content))
 
 
-def plan_move(folder: Folder, src: str, dest: str, *, denied=()):
+def plan_move(folder: Folder, src: str, dest: str, *, denied=(), block_exec: bool = True):
     _writable(folder)
     source, src_rel = resolve(folder, src, denied)
     target, dest_rel = resolve(folder, dest, denied)
+    danger = _executable(dest_rel, block_exec)
     if not source.is_file():
         raise HandsError("Solo se mueven archivos que existen (no carpetas)", 404)
     if target.exists():
         raise HandsError("El destino ya existe: MEKA no sobrescribe al mover", 409)
-    return Change(
-        "move",
-        [src_rel, dest_rel],
-        f"Mover {src_rel} → {dest_rel} en {folder.name}",
-        (source, target),
-    )
+    summary = f"Mover {src_rel} → {dest_rel} en {folder.name}"
+    if danger:
+        summary += " (ATENCIÓN: archivo ejecutable o de script)"
+    return Change("move", [src_rel, dest_rel], summary, (source, target), danger=danger)
 
 
 def plan_delete(folder: Folder, path: str, *, denied=()):

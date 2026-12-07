@@ -1,0 +1,41 @@
+"""Nombres de ruta peligrosos en Windows y archivos ejecutables (paquete B de seguridad).
+
+- `:` en cualquier componente: flujos de datos alternativos (ADS). `.env:x` esquivaría la
+  denylist y `ok.txt:evil` escribiría en un flujo oculto.
+- Nombres reservados (`CON`, `NUL`, `COM1`...), con o sin extensión: abren dispositivos.
+- Componentes terminados en punto o espacio: Windows los recorta y apunta a otro nombre.
+- Extensiones ejecutables o de script: avisar (`danger`) o rechazar (`block_executables`).
+"""
+
+from pathlib import PurePosixPath
+
+RESERVED = frozenset(
+    {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+)  # fmt: skip
+
+EXECUTABLE_EXTENSIONS = frozenset(
+    {
+        ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh",
+        ".hta", ".lnk", ".url", ".scr", ".exe", ".com", ".msi", ".msp", ".dll", ".reg", ".pif",
+        ".cpl", ".jar", ".py", ".pyw", ".sh", ".gadget", ".inf", ".sct", ".ocx", ".sys", ".appx",
+        ".msix", ".application", ".xll", ".docm", ".xlsm", ".pptm",
+    }
+)  # fmt: skip
+
+
+def problem(parts) -> str | None:
+    """Motivo (400) por el que algún componente es peligroso, o None si todos son válidos."""
+    for part in parts:
+        if part in ("", ".", ".."):
+            continue
+        if ":" in part:
+            return "Rutas con ':' no permitidas (flujos de datos alternativos)"
+        if part != part.rstrip(" ."):
+            return "Nombres que terminan en punto o espacio no permitidos"
+        if part.split(".")[0].strip().lower() in RESERVED:
+            return "Nombre reservado de Windows no permitido"
+    return None
+
+
+def is_executable(relative: str | PurePosixPath) -> bool:
+    return PurePosixPath(str(relative)).suffix.lower() in EXECUTABLE_EXTENSIONS

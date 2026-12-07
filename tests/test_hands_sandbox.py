@@ -35,7 +35,7 @@ def test_el_trabajador_no_sale_de_la_carpeta(tmp_path):
 def test_el_trabajador_devuelve_el_error_sin_traza(tmp_path):
     job, out = tmp_path / "job.json", tmp_path / "out.json"
     job.write_text(json.dumps({"op": "rm -rf", "root": str(tmp_path), "targets": []}))
-    assert sandbox_worker.main(["w", str(job), str(out)]) == 1
+    assert sandbox_worker.main(["w", str(job), str(out), str(tmp_path)]) == 1
     assert json.loads(out.read_text()) == {
         "ok": False, "error": "ValueError", "message": "Operación desconocida: rm -rf"
     }  # fmt: skip

@@ -153,11 +153,10 @@ def test_permission_dialog_and_pet_events(setup):
     emitted = [events.get_nowait() for _ in range(events.qsize())]
     confirm = next(e for e in emitted if e["type"] == "agent.confirm")
     assert confirm["data"]["action"] == "Mover factura.pdf.txt → facturas/enero.txt en ordenar"
-    assert confirm["data"]["details"] == {
-        "folder": "ordenar",
-        "op": "move",
-        "paths": ["factura.pdf.txt", "facturas/enero.txt"],
-    }
+    details = confirm["data"]["details"]
+    assert details["folder"] == "ordenar" and details["op"] == "move"
+    assert details["paths"] == ["factura.pdf.txt", "facturas/enero.txt"]
+    assert details["danger"] is False  # Campos aditivos (paquete B): danger y preview
     assert [e["type"] for e in emitted][-2:] == ["agent.working", "agent.done"]
 
 

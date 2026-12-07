@@ -41,6 +41,7 @@ class Hands(ChangesMixin):
         self.max_results = int(hands.get("max_results", 200))
         self.max_files = int(hands.get("max_scanned_files", 5_000))
         self.max_write_chars = int(hands.get("max_write_chars", 200_000))
+        self.block_executables = bool(hands.get("block_executables", True))
         self.bus = bus
         self.runs = runs
         self.confirmations = confirmations

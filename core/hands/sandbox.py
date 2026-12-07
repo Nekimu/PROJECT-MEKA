@@ -97,7 +97,7 @@ class LowIntegritySandbox:
         env.pop("PYTHONPATH", None)
         try:
             code = lowproc.run_low(
-                [self.python, "-I", "-B", str(WORKER), str(job), str(result)],
+                [self.python, "-I", "-B", str(WORKER), str(job), str(result), str(folder.root.resolve())],
                 env=env, cwd=str(base), timeout=TIMEOUT,
             )  # fmt: skip
             outcome = json.loads(result.read_text(encoding="utf-8")) if result.exists() else {}

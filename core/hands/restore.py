@@ -15,7 +15,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from core.hands.policy import Folder, HandsError
+from core.hands.policy import Folder, HandsError, inside
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS hands_ops (
@@ -107,7 +107,12 @@ class RestorePoints:
 
     def restore(self, folder: Folder, operation: Operation):
         """Deja las rutas como estaban antes de la operación."""
+        # Revalidar TODO antes de tocar nada: si una subcarpeta pasó a ser una junction o un
+        # enlace que sale de la carpeta autorizada, se aborta sin deshacer ni una ruta
         for path in operation.paths:
+            self._ensure_inside(folder, path)
+        for path in operation.paths:
+            self._ensure_inside(folder, path)  # Otra vez, justo antes de tocar cada ruta
             target = folder.root / path
             if operation.existed.get(path):
                 if target.is_dir() or not self._in_snapshot(folder, operation, path):
@@ -121,6 +126,22 @@ class RestorePoints:
             self._db.execute(
                 "UPDATE hands_ops SET undone_at = ? WHERE id = ?", (time.time(), operation.id)
             )
+
+    @staticmethod
+    def _ensure_inside(folder: Folder, path: str):
+        parts = path.replace("\\", "/").split("/")
+        if path.startswith("/") or ".." in parts or ":" in path:
+            raise HandsError("Deshacer cancelado: una ruta sale de la carpeta autorizada", 409)
+        # La ruta y cada uno de sus padres deben resolverse dentro de la carpeta
+        current = folder.root
+        for part in parts:
+            current = current / part
+            if not inside(folder, current):
+                raise HandsError(
+                    "Deshacer cancelado: una ruta sale de la carpeta autorizada "
+                    "(enlace o junction). No se ha tocado nada",
+                    409,
+                )
 
     def _in_snapshot(self, folder: Folder, operation: Operation, path: str) -> bool:
         listed = self._run(folder, "ls-tree", "--name-only", operation.snapshot, "--", path)

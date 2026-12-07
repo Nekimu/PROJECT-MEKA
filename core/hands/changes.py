@@ -32,11 +32,19 @@ class ChangesMixin:
                     "(integridad baja de Windows). Ver docs/MANOS_AISLAMIENTO.md",
                     503,
                 )
+            if plan in (writer.plan_write, writer.plan_move):
+                kwargs["block_exec"] = self.block_executables
             change = plan(folder, denied=self.denied, **kwargs)
             self._check_backup_size(folder, change)
             approved = await self.confirmations.ask(
                 change.summary,
-                details={"folder": folder.name, "op": change.op, "paths": change.paths},
+                details={
+                    "folder": folder.name,
+                    "op": change.op,
+                    "paths": change.paths,
+                    "danger": change.danger,
+                    "preview": change.preview,
+                },
             )
             if not approved:
                 raise HandsError("No hubo permiso: no se ha cambiado nada", 403)
