@@ -17,7 +17,7 @@ from core.events import CORE_ONLY_EVENTS, OUTBOUND_EVENTS, event
 from core.logger import setup_logger
 from server.deps import AUTH, get_engine
 from server.schemas import EventRequest
-from server.security import websocket_authorized
+from server.security import FULL, websocket_scope
 
 logger = setup_logger("Server")
 
@@ -101,8 +101,9 @@ def publish(body: EventRequest, request: Request):
 class ClientSession:
     """Un cliente conectado al WebSocket: recibe los eventos del bus y envía los suyos."""
 
-    def __init__(self, websocket: WebSocket):
+    def __init__(self, websocket: WebSocket, scope: str = FULL):
         self.websocket = websocket
+        self.scope = scope
         self.engine: MekaEngine = websocket.app.state.engine
         self.local_user: str = websocket.app.state.local_user
         self.name = "cliente"
@@ -121,6 +122,10 @@ class ClientSession:
         self.queue.put_nowait(message)
 
     async def handle(self, type_: str, data: dict):
+        if self.scope != FULL and type_ != "client.hello":
+            # Token remoto (Telegram, MCP): solo escucha; no chatea ni responde permisos
+            logger.warning(f"{self.name}: {type_} ignorado (token remoto, solo lectura)")
+            return
         if type_ == "client.hello":
             if self.counted:
                 self.engine.clients[self.name] -= 1
@@ -237,8 +242,9 @@ class ClientSession:
 @router.websocket("/events")
 async def events(websocket: WebSocket):
     """Canal en tiempo real de la mascota y las apps."""
-    if not websocket_authorized(websocket):
+    scope = websocket_scope(websocket)
+    if scope is None:
         await websocket.close(code=1008)
         return
     await websocket.accept()
-    await ClientSession(websocket).run()
+    await ClientSession(websocket, scope).run()

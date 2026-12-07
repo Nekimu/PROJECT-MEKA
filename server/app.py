@@ -2,7 +2,7 @@
 
 Todos los canales (Telegram, MCP, la mascota, una futura app móvil) son clientes de
 este servidor. Por defecto solo escucha en 127.0.0.1; para usarlo desde otro equipo
-(red local o Tailscale) hace falta un token (`MEKA_API_TOKEN`).
+(red local o Tailscale) cambia `server.host`; la API exige siempre un token (`.env` o `data/api_token`).
 
 Este módulo solo compone la aplicación; las rutas viven en `server/routes/` (una por
 dominio) y la seguridad en `server/security.py`.
@@ -21,8 +21,9 @@ from fastapi import FastAPI
 from core.config import default_user
 from core.engine import MekaEngine
 from core.logger import setup_logger
+from server.origins import add_browser_access
 from server.routes import ROUTERS
-from server.security import ConfigError, add_browser_access, server_token
+from server.security import ConfigError, server_token, server_tokens
 
 __all__ = ["API_VERSION", "ConfigError", "build_server", "create_app", "server_token"]
 
@@ -35,7 +36,7 @@ def create_app(
     config: dict, engine: MekaEngine | None = None, *, startup_checks: bool = True
 ) -> FastAPI:
     server = config.get("server", {})
-    token = server_token(config)
+    token, remote_token = server_tokens(config)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -55,8 +56,10 @@ def create_app(
         await engine.system.start()
         await engine.proactive.start()
         logger.info(f"MEKA Core listo con {engine.persona.name} ({engine.persona.id})")
-        if not token:
-            logger.warning("Sin MEKA_API_TOKEN: solo este equipo puede usar la API.")
+        if not server.get("strict_origins", False):
+            logger.warning(
+                "server.strict_origins=false: se admite cualquier puerto local (Origin)."
+            )
         try:
             yield
         finally:
@@ -78,15 +81,11 @@ def create_app(
     # Lo que las rutas necesitan de la configuración, sin depender de variables globales
     app.state.engine = engine
     app.state.token = token
+    app.state.remote_token = remote_token
     app.state.max_upload = int(server.get("max_upload_mb", 20)) * 1024 * 1024
     app.state.local_user = default_user(config)
 
-    add_browser_access(
-        app,
-        server.get("allowed_origins") or [],
-        check_host=not token,  # Sin token, solo escucha en este equipo: Host local o nada
-        extra_hosts=server.get("allowed_hosts") or [],
-    )
+    add_browser_access(app, server)
     for router in ROUTERS:
         app.include_router(router)
     return app

@@ -11,9 +11,11 @@ server:
   host: "127.0.0.1"          # Solo este equipo. Para la red local o Tailscale, "0.0.0.0" + token
   port: 8765
   url: ""                    # Cómo lo encuentran los canales; vacío = http://host:port (o MEKA_CORE_URL)
-  # El token va en .env (MEKA_API_TOKEN). Es obligatorio si host no es 127.0.0.1/localhost
-  allowed_origins: []        # Webs extra que pueden conectarse (la mascota y localhost ya lo tienen)
-  allowed_hosts: []          # Sin token, solo se aceptan peticiones a 127.0.0.1/localhost (evita el «DNS rebinding»); añade aquí otros nombres de este equipo
+  # Tokens: .env (MEKA_API_TOKEN completo, MEKA_REMOTE_TOKEN para MCP/Telegram) o, si faltan,
+  # generados en data/api_token y data/api_token_remote. La API siempre exige token.
+  allowed_origins: []        # Webs extra que pueden conectarse (p. ej. https://app.example.invalid); el Core y tauri://localhost ya lo tienen
+  strict_origins: false      # TRANSITORIO: false admite cualquier puerto local (la isla de Go se sirve en uno aleatorio). true = solo el Core, tauri y allowed_origins
+  allowed_hosts: []          # Con host local, solo se aceptan peticiones a 127.0.0.1/localhost (evita el «DNS rebinding»); añade aquí otros nombres de este equipo
   max_upload_mb: 20          # Tamaño máximo de notas de voz, imágenes y documentos
   broadcast_messages: true   # La mascota también dice lo que MEKA responde por Telegram o MCP
   confirm_timeout_seconds: 120  # Espera máxima de un permiso (agent.confirm); sin respuesta = no
@@ -150,6 +152,7 @@ hands:                       # Las "manos" de MEKA (fase 3): leer carpetas que t
   #  ordenar: {path: "~/Ordenar", writable: true}       # Admite cambios: cada uno pide permiso
   #                                                     # y deja un punto de restauración
   sandbox: low_integrity     # Aislamiento de la escritura: low_integrity | off (solo pruebas)
+  block_executables: true    # Rechaza (403) crear/mover a .bat .ps1 .exe .py .js .lnk... (false: solo avisa)
   deny: []                   # Patrones extra que nunca se tocan (ya protegidos: .env, llaves, .git...)
   max_read_chars: 20000      # Caracteres máximos al leer un archivo
   max_results: 200           # Resultados máximos al listar o buscar

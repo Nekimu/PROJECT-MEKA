@@ -90,6 +90,8 @@ def load_config(config_path: str | os.PathLike | None = None) -> dict:
     server = config.setdefault("server", {})
     if os.getenv("MEKA_API_TOKEN"):
         server["token"] = os.getenv("MEKA_API_TOKEN").strip()
+    if os.getenv("MEKA_REMOTE_TOKEN"):
+        server["remote_token"] = os.getenv("MEKA_REMOTE_TOKEN").strip()
     if os.getenv("MEKA_CORE_URL"):
         server["url"] = os.getenv("MEKA_CORE_URL").strip()
 

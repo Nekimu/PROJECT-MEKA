@@ -16,6 +16,11 @@ if errorlevel 1 (
   where ollama >nul 2>nul && start "Ollama" /min ollama serve
 )
 
+rem Token completo para la isla (app de Go): .env, o el generado en data\api_token. No se muestra.
+if not defined MEKA_API_TOKEN (
+  for /f "usebackq delims=" %%T in (`"venv\Scripts\python.exe" -m core.tokens 2^>nul`) do set "MEKA_API_TOKEN=%%T"
+)
+
 "venv\Scripts\python.exe" run.py %*
 echo.
 echo MEKA se ha detenido.

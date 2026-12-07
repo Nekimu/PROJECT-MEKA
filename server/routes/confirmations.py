@@ -1,14 +1,20 @@
 """Permisos antes de acciones delicadas (agent.confirm → user.confirm → agent.confirmed)."""
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from server.deps import AUTH, get_engine
 from server.schemas import ConfirmationAnswer, ConfirmationRequest
+from server.security import require_full
 
 router = APIRouter(prefix="/v1/confirmations", tags=["permisos"], dependencies=AUTH)
 
 
-@router.get("")
+# Solo el token completo (la isla) responde permisos: un agente (token remoto) puede pedirlos
+# (POST /v1/confirmations) pero no aprobar los suyos ni ver los pendientes
+FULL_ONLY = [Depends(require_full)]
+
+
+@router.get("", dependencies=FULL_ONLY)
 def pending(request: Request):
     """Permisos que esperan respuesta (para un cliente que se acaba de conectar)."""
     return {"pending": get_engine(request).confirmations.pending()}
@@ -24,7 +30,7 @@ async def ask(body: ConfirmationRequest, request: Request):
     return {"approved": approved}
 
 
-@router.post("/{confirmation_id}")
+@router.post("/{confirmation_id}", dependencies=FULL_ONLY)
 def answer(confirmation_id: str, body: ConfirmationAnswer, request: Request):
     """Responde a un permiso pendiente (Telegram, el móvil o cualquier cliente sin WebSocket)."""
     if not get_engine(request).confirmations.resolve(confirmation_id, body.approved, by="api"):

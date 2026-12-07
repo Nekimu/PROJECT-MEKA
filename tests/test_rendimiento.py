@@ -52,7 +52,8 @@ def test_el_arranque_no_espera_al_diagnostico(tmp_path):
     engine = make_engine(tmp_path)
     engine.wait_until_ready = lambda stop: time.sleep(3) or {}  # Ollama apagado: lento
     start = time.perf_counter()
-    with TestClient(create_app({"server": {"allowed_hosts": ["testserver"]}}, engine)) as c:
+    config = {"server": {"allowed_hosts": ["testserver"]}}  # Tokens generados (tmp, ver conftest)
+    with TestClient(create_app(config, engine)) as c:
         assert c.get("/v1/health").status_code == 200
         ready = time.perf_counter() - start
     assert ready < 2.0
