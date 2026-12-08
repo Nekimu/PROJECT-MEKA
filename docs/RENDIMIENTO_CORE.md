@@ -34,6 +34,33 @@ Arreglos (tests en `tests/test_rendimiento.py`):
    Al conectarse la isla recibe el estado al momento.
 6. **Registro limpio**: las peticiones de sondeo con respuesta 200 no se escriben en el log.
 
+### Paquete C: trabajo evitado en cada mensaje
+
+Tests en `tests/test_rendimiento_c.py`.
+
+1. **Embeddings solo cuando hacen falta.** Con la memoria semántica activa, cada mensaje indexaba y
+   embebía la consulta, y con `keep_alive: 0` Ollama cargaba y descargaba embeddinggemma (~600 MB) cada
+   vez, dentro de `engine.lock`. Ahora solo se busca por significado si preguntas por recuerdos o si
+   hay recuerdos tuyos y el mensaje no es trivial (≥ 4 palabras o ≥ 20 caracteres); sin recuerdos, nunca
+   se llama al modelo. `index()` ya solo embebía lo pendiente. `memory.semantic.keep_alive` pasa a `"2m"`
+   (el modelo ocupa ~600 MB de RAM hasta 2 min tras el último uso). No se sacó el embed fuera de
+   `engine.lock`: la búsqueda vive dentro de `AIService.answer` y moverla exigiría partir el flujo del chat.
+2. **Poda de las manos.** `hands.restore_keep` (200) conserva las últimas operaciones por carpeta. Cada
+   punto de restauración es ahora un commit sin padre con su referencia en `refs/meka/ops/`, así que al
+   podar se borra la referencia y `git gc --prune=now` (en un hilo, tras podar ≥ 50 o una vez al día)
+   libera los objetos. Los repositorios en cadena de versiones anteriores se adoptan en la primera poda.
+   Deshacer una operación podada da un 410 claro.
+3. **Purgas.** Las conversaciones sin actividad en `sessions.max_age_days` (90) se borran al arrancar y,
+   como mucho, una vez al día; la poda de `runs` corre cada 50 inserciones en vez de en todas.
+4. Las excepciones tragadas (sqlite-vec, `when.py`, `hardware.py`, manos, juegos gratis...) ahora dejan una
+   línea de `debug`/`warning` sin contenido ni datos personales.
+
+Medición tras el paquete C (`medir_core.py`, Ollama encendido): memoria privada en reposo **52 MB**
+(igual), CPU en reposo ~0,2 %. El arranque salió en 9–10 s (también sin Ollama), muy por encima de los
+4,2 s de arriba, pero con la CPU del equipo al 85 % por otros procesos durante la medición: no es
+comparable y no se atribuye al paquete (que no añade nada al arranque salvo una purga SQL). Repetir con el
+equipo en reposo.
+
 ## 2. Modelos en este equipo, con el uso cotidiano en marcha
 
 **Escenario:** el equipo trabajando de verdad (Antigravity editando la isla, Oracle XE, el IDE y varias

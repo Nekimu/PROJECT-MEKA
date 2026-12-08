@@ -7,6 +7,12 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 ### Calidad del código
 - **Límite de 500 líneas por archivo de código** con trinquete: `scripts/limite_lineas.py`, hook `.githooks/pre-commit` y test en CI. Los archivos que ya lo superaban constan en `scripts/limite_lineas.json` con su máximo actual: solo pueden bajar (`ajustar`).
 
+### Rendimiento (paquete C)
+- **Embeddings a demanda**: sin pregunta explícita, la memoria semántica solo busca si el usuario tiene recuerdos y el mensaje no es trivial; «hola» ya no carga embeddinggemma. `memory.semantic.keep_alive` por defecto `"2m"` (antes 0).
+- **Poda de las manos**: `hands.restore_keep` (200 por carpeta); lo podado ya no se deshace (error 410) y `git gc --prune=now` corre en un hilo como mucho una vez al día. Los puntos de restauración nuevos cuelgan de `refs/meka/ops/` (sin cadena de commits).
+- **Purgas**: `sessions.max_age_days` (90) borra conversaciones sin uso; la poda de `runs` corre cada 50 inserciones.
+- Las excepciones tragadas dejan una línea de registro (sin contenido personal).
+
 ### Seguridad de la API (paquete A)
 - **Token siempre obligatorio**: sin `MEKA_API_TOKEN`, el Core genera uno al arrancar y lo guarda en `data/api_token` (S1). Desaparece el modo «sin token» en que cualquier proceso local aprobaba permisos de las manos.
 - **Dos alcances**: token completo (isla) y token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`; lo usan MCP y Telegram). El remoto fuerza `include_private=false` en manos, memoria y tareas, no puede listar ni responder permisos (403) y su WebSocket es de solo lectura (S2). `include_private` solo puede bajar el acceso.
