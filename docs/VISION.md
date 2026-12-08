@@ -36,7 +36,7 @@ flowchart TB
         CORE["<b>MEKA Core</b> (FastAPI)<br/>Alma: personalidad, memoria, estado<br/>Cerebro: Ollama · Claude · Gemini<br/>Manos: agente sobre carpetas autorizadas"]
         BUS(("REST + WebSocket<br/>127.0.0.1:8765"))
         CORE <--> BUS
-        PET["Mascota de escritorio<br/>(Tauri, ventana transparente)"]
+        PET["Mascota de escritorio<br/>(Go + WebView2, ventana transparente)"]
         BUS <--> PET
         TGC["Canal Telegram"] <--> BUS
         MCPC["Canal MCP"] <--> BUS
@@ -50,7 +50,7 @@ flowchart TB
 |---|---|---|
 | **Alma** | Personalidad, memoria por usuario, estado de la mascota | ✅ Personalidad y memoria en SQLite |
 | **Cerebro** | Generar respuestas e interpretar imágenes y documentos | ✅ Ollama, Claude y Gemini (`ai/providers/`) |
-| **Manos** | Leer y organizar archivos en carpetas autorizadas | ✅ Lectura (`core/hands/`, `/v1/hands`) · 💤 Escritura implementada pero inactiva hasta aislar el sistema (T-042) |
+| **Manos** | Leer y organizar archivos en carpetas autorizadas | ✅ Lectura (`core/hands/`, `/v1/hands`) · ✅ Escritura con permiso, deshacer y aislamiento de Windows (integridad baja, T-042) |
 | **Cuerpo** | Mostrar a la mascota y recoger la interacción | ✅ Telegram · ✅ MCP · ✅ prototipo de escritorio |
 
 ## Contrato de eventos
@@ -145,7 +145,7 @@ Cada personaje necesita como mínimo `idle`. Lo ideal es una imagen por estado:
 
 | Plataforma | Cómo | Estado |
 |---|---|---|
-| Escritorio | Tauri 2: ventana transparente, sin bordes y siempre visible | ✅ Prototipo |
+| Escritorio | Go + WebView2: ventana transparente, sin bordes y siempre visible | ✅ Prototipo |
 | Telegram | Bot actual | ✅ |
 | Android | App con burbuja flotante sobre otras apps | Fase 5 |
 | iOS | Widget y Live Activity (iOS no permite superposiciones sobre otras apps) | Fase 5 |

@@ -13,8 +13,8 @@ init(autoreset=True)
 
 def verify_ollama():
     ai_config = settings.get("ai", {}).get("providers", {}).get("ollama", {})
-    model_name = ai_config.get("model", "gemma3:12b")
-    base_url = ai_config.get("base_url", "http://localhost:11434")
+    model_name = ai_config.get("model", "auto")
+    base_url = ai_config.get("base_url", "http://127.0.0.1:11434")
     client = Client(host=base_url)
 
     print(f"{Fore.CYAN}--- Verificando conexión con Ollama ---")
@@ -32,6 +32,15 @@ def verify_ollama():
     print(f"{Fore.GREEN}Conexión exitosa. Modelos encontrados: {len(models)}")
     for m in models:
         print(f" - {m}")
+
+    if str(model_name).lower() == "auto":  # El que mejor va en este equipo (ai/hardware.py)
+        from ai import hardware
+
+        choice = hardware.choose(hardware.probe(), set(models), ai_config.get("auto_catalog"))
+        model_name = choice.model
+        print(f"{Fore.CYAN}model: auto → {model_name} ({choice.reason})")
+        if choice.suggestion:
+            print(f"{Fore.YELLOW}Para este equipo va mejor: {choice.suggestion}")
 
     # Ollama añade ":latest" si el nombre no lleva etiqueta
     wanted = model_name if ":" in model_name else f"{model_name}:latest"

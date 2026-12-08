@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from . import datos
+from .archivo import MAX_LINEAS
 from .datos import CERRADOS, ESTADOS, ICONOS, PRIORIDADES
 
 
@@ -46,9 +47,25 @@ def _por_agente(db: dict) -> list[str]:
     return lines
 
 
-def _detalle(db: dict) -> list[str]:
-    lines = ["", "## Detalle", ""]
+def _criticas(db: dict) -> list[str]:
+    """Fallos graves y de seguridad: lo primero que ve cualquier agente al abrir el tablero."""
+    abiertas = [
+        t for t in db["tareas"] if t["prioridad"] == "critica" and t["estado"] not in CERRADOS
+    ]
+    if not abiertas:
+        return ["", "## 🚨 Críticas y seguridad", "", "_Ninguna abierta._"]
+    lines = ["", "## 🚨 Críticas y seguridad (antes que cualquier otra tarea)", ""]
+    for t in abiertas:
+        nombre = db["agentes"][t["responsable"]]["nombre"]
+        lines.append(f"- **{t['id']}** {ICONOS[t['estado']]} {t['titulo']} — {nombre}")
+    return lines
+
+
+def _detalle(db: dict, *, cerradas: bool = True) -> list[str]:
+    lines = ["", "## Detalle de lo abierto" if not cerradas else "## Detalle", ""]
     for t in db["tareas"]:
+        if not cerradas and t["estado"] in CERRADOS:
+            continue
         lines += [
             f"### {t['id']} · {t['titulo']}",
             "",
@@ -72,23 +89,35 @@ def _detalle(db: dict) -> list[str]:
 
 def render(db: dict):
     """Regenera coordinacion/TABLERO.md a partir de tareas.json."""
-    lines = [
+    head = [
         "# Tablero de tareas — Project MEKA",
         "",
         "> ⚠️ **Archivo generado automáticamente.** No lo edites a mano: usa "
-        "`python scripts/tareas.py` (ver [README](README.md)). Fuente: `tareas.json`.",
+        "`python scripts/tareas.py` (ver [README](README.md)). Fuente: `tareas.json`. "
+        "Lo cerrado y antiguo está en [archivo/INDICE.md](archivo/INDICE.md).",
         "",
         f"_Última actualización: {datos.now()}_",
+        *_criticas(db),
         "",
         *_resumen(db),
         *_por_agente(db),
-        *_detalle(db),
     ]
+    lines = [*head, *_detalle(db)]
+    if len(lines) > MAX_LINEAS:  # Por muchas cerradas recientes: su detalle sobra
+        lines = [*head, *_detalle(db, cerradas=False)]
+    if len(lines) > MAX_LINEAS:
+        lines = [*lines[: MAX_LINEAS - 2], "", "_(Recortado: usa `tareas.py lista` o `buscar`.)_"]
     datos.RUTAS.board.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 
 
 def summary(db: dict) -> str:
     out = []
+    criticas = [
+        t for t in db["tareas"] if t["prioridad"] == "critica" and t["estado"] not in CERRADOS
+    ]
+    if criticas:
+        out.append("🚨 CRÍTICAS Y SEGURIDAD (primero esto):")
+        out += [f"  {t['id']} [{t['responsable']}] {t['titulo']}" for t in criticas]
     for key, agente in db["agentes"].items():
         activas = [
             t for t in db["tareas"] if t["responsable"] == key and t["estado"] not in CERRADOS
@@ -97,3 +126,19 @@ def summary(db: dict) -> str:
         for t in activas:
             out.append(f"  {ICONOS[t['estado']]} {t['id']} [{t['prioridad']}] {t['titulo']}")
     return "\n".join(out)
+
+
+def recientes(db: dict, n: int = 5) -> str:
+    """Las últimas cerradas: el contexto de lo que acaba de pasar al empezar una sesión."""
+    cerradas = sorted(
+        (t for t in db["tareas"] if t["estado"] in CERRADOS),
+        key=lambda t: t.get("actualizada", ""),
+        reverse=True,
+    )[:n]
+    if not cerradas:
+        return ""
+    lines = ["", f"Últimas {len(cerradas)} cerradas:"]
+    lines += [
+        f"  {ICONOS[t['estado']]} {t['id']} [{t['responsable']}] {t['titulo']}" for t in cerradas
+    ]
+    return "\n".join(lines)

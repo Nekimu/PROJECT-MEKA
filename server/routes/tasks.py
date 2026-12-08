@@ -1,9 +1,10 @@
 """Tareas y recordatorios (core/tasks/), y la vigilancia proactiva de Hanna."""
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from server.deps import AUTH, get_engine, resolve_user
 from server.schemas import TaskAction, TaskRequest
+from server.security import private_access
 
 # `user` = un ID, o `me` para el dueño (lo que usa la mascota)
 router = APIRouter(prefix="/v1/users/{user}/tasks", tags=["tareas"], dependencies=AUTH)
@@ -15,9 +16,7 @@ def list_tasks(
     user: str,
     request: Request,
     status: str = Query("pending", description="pending | done | all"),
-    include_private: bool = Query(
-        True, description="false para clientes que sacan los datos del equipo (MCP, Telegram)"
-    ),
+    include_private: bool = Depends(private_access),
 ):
     """Las de fecha más cercana primero; las que no tienen fecha, al final."""
     user = resolve_user(user, request)

@@ -39,8 +39,12 @@ def session(db: dict):
     _emit(
         "SessionStart",
         additionalContext=(
-            "Tablero compartido con Antigravity (coordinacion/TABLERO.md). Actualiza estados con "
-            "`python scripts/tareas.py estado T-XXX <estado> --agente claude` y menciona T-XXX "
-            "en los commits.\n" + vista.summary(db)
+            "Tablero compartido con Antigravity (coordinacion/TABLERO.md). Flujo completo en la "
+            "skill meka-flujo (.claude/skills/meka-flujo/SKILL.md). Prioridad: críticas y "
+            "seguridad antes que nada. Actualiza estados con "
+            "`python scripts/tareas.py estado T-XXX <estado> --agente claude`, menciona T-XXX "
+            "en los commits y busca lo archivado con `python scripts/tareas.py buscar <texto>`.\n"
+            + vista.summary(db)
+            + vista.recientes(db)
         ),
     )

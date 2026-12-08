@@ -4,6 +4,34 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Calidad del código
+- **Límite de 500 líneas por archivo de código** con trinquete: `scripts/limite_lineas.py`, hook `.githooks/pre-commit` y test en CI. Los archivos que ya lo superaban constan en `scripts/limite_lineas.json` con su máximo actual: solo pueden bajar (`ajustar`).
+
+### Rendimiento (paquete C)
+- **Embeddings a demanda**: sin pregunta explícita, la memoria semántica solo busca si el usuario tiene recuerdos y el mensaje no es trivial; «hola» ya no carga embeddinggemma. `memory.semantic.keep_alive` por defecto `"2m"` (antes 0).
+- **Poda de las manos**: `hands.restore_keep` (200 por carpeta); lo podado ya no se deshace (error 410) y `git gc --prune=now` corre en un hilo como mucho una vez al día. Los puntos de restauración nuevos cuelgan de `refs/meka/ops/` (sin cadena de commits).
+- **Purgas**: `sessions.max_age_days` (90) borra conversaciones sin uso; la poda de `runs` corre cada 50 inserciones.
+- Las excepciones tragadas dejan una línea de registro (sin contenido personal).
+
+### Seguridad de la API (paquete A)
+- **Token siempre obligatorio**: sin `MEKA_API_TOKEN`, el Core genera uno al arrancar y lo guarda en `data/api_token` (S1). Desaparece el modo «sin token» en que cualquier proceso local aprobaba permisos de las manos.
+- **Dos alcances**: token completo (isla) y token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`; lo usan MCP y Telegram). El remoto fuerza `include_private=false` en manos, memoria y tareas, no puede listar ni responder permisos (403) y su WebSocket es de solo lectura (S2). `include_private` solo puede bajar el acceso.
+- **Origins más estrictos** (S3): `server.strict_origins` (transitorio en `false` hasta que la isla use un puerto fijo); en `true` solo se admiten el origen del Core, `tauri://localhost` y `server.allowed_origins`.
+- `scripts/iniciar_meka.cmd` pasa el token completo a la isla (`MEKA_API_TOKEN`).
+
+### Núcleo: aislamiento, radar y arranque (diciembre 2026)
+- **Aviso de juegos gratis de Epic (T-096)**: `core/free_games.py` consulta la lista pública de promociones y publica un `radar.alert` (`category: "Juegos gratis"`, `badge: "GRATIS"`, `source: "epic"`). Solo avisa: MEKA no maneja cuentas, cookies ni credenciales y nunca abre el enlace (lo abre la isla si haces clic). Desactivado por defecto (`radar_free_games.enabled`). Descarga acotada (10 s, 512 KB, sin redirecciones, solo JSON), URL reconstruida desde un slug validado, dedupe en `data/radar_free_games.json`, backoff hasta 24 h. `POST /v1/events` con esa categoría exige una URL de `safe_store_url` (tienda de Epic o Steam). Campo extra `source` en `radar.alert` (el contrato permite campos extra; sin cambio de versión).
+- **Manos con aislamiento del sistema (T-042)**: la escritura se activa. Cada cambio aprobado lo ejecuta un proceso de **integridad baja** de Windows que solo puede escribir en las carpetas `writable` (etiquetadas con `icacls`); sin administrador ni RAM extra. Evaluado frente a usuario restringido y Docker/WSL2 en `docs/MANOS_AISLAMIENTO.md`. Nuevo `hands.sandbox`.
+- **Cerebro automático (`model: auto`)**: MEKA elige el modelo local según RAM, CPU y GPU, se ajusta a lo descargado y avisa si cambias de equipo (`ai/hardware.py`, `scripts/elegir_modelo.py`). En el portátil de referencia, Gemma 4 E2B.
+- **Contrato 1.13 · `radar.alert`**: el Core valida el enlace (solo `https://` o un `.html` en un disco local; nunca rutas de red UNC, que filtrarían el hash NTLM, ni `http`), el color y las longitudes.
+- **Arranque con Ollama lento**: el diagnóstico reintenta ~2 min sin errores CRITICAL falsos.
+- **Notificaciones de Windows (T-073)**: un toast roto ya no vacía la bandeja, plantillas antiguas, nombre de la app desde el AUMID y alias en filtros y en el modo concentración («Teams» = «Microsoft Teams»).
+
+### Compañera de escritorio (Go + Pixel Art)
+- **App de escritorio nativa en Go** (`pet/desktop/`): cliente ultraligero con Microsoft Edge WebView2, ventana fija (`300×390 px`) no redimensionable, siempre visible (`Always on Top`) sobre cualquier ventana, fondo 100 % transparente con DWM/COM y cero dependencias de Rust ni de interfaces en Python.
+- **Pixel Art animado y física táctil**: avatares `dva_pixel` y `clawd_pixel` con WebP animados en 64×64 escalados `NEAREST`, sombras dinámicas reactivas que se comprimen/expanden con saltos y respiración, y respuesta elástica interactiva al hacer clic o arrastrar.
+- **Barra lateral oculta desplegable**: cajón semitransparente con selector de personajes, interruptores de apariencia (Pixel/HD, claro/oscuro) y conexión con MEKA Core, integrado en la ventana fija sin saltos ni cierres involuntarios.
+
 ### Filosofía: compañera de productividad
 - El Tamagotchi pasa a ser solo **inspiración para interactuar y conversar** con el asistente. Sin mecánicas de cuidado (alimentar, energía, saciedad, ánimo, afecto, desbloqueos): MEKA ayuda, no distrae. `docs/VISION.md` actualizado.
 - **Modo concentración** (`core/focus.py`, `/v1/focus`): durante un bloque de trabajo el núcleo retiene notificaciones, música y avisos de agentes, deja pasar permisos, errores, apps importantes y la batería crítica, y al terminar envía un resumen de lo que esperó (`focus.started` / `focus.ended`, contrato 1.9).
@@ -49,7 +77,7 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ### Manos (fase 3)
 - **Lectura** de carpetas autorizadas (`hands.folders`): listar, leer (también PDF, DOCX y XLSX) y buscar, por API y MCP. Sin escapes (`..`, enlaces simbólicos), archivos sensibles siempre protegidos y carpetas `private` ocultas al MCP.
-- **Escritura** (escribir, mover, borrar, crear carpetas) con permiso por cambio, punto de restauración en un git "sombra" y deshacer. **Inactiva** hasta resolver el aislamiento del sistema (T-042).
+- **Escritura** (escribir, mover, borrar, crear carpetas) con permiso por cambio, punto de restauración en un git "sombra" y deshacer. Activa desde T-042 con aislamiento de integridad baja.
 
 ### Contrato y pruebas
 - Contrato **1.4 → 1.8** (siempre aditivo, con su historial en `core/contract.py`).

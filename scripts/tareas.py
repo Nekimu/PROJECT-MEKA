@@ -10,6 +10,8 @@ La lógica vive en `scripts/tablero/`; este archivo es solo la línea de comando
     python scripts/tareas.py estado T-003 en_progreso --agente claude [--nota "..."]
     python scripts/tareas.py sync                         # Actualiza estados a partir de los commits
     python scripts/tareas.py propietario pet/web/pet.js   # ¿De quién es este archivo?
+    python scripts/tareas.py archivar [--dias 7] [--conservar 10]   # Saca lo cerrado y antiguo
+    python scripts/tareas.py buscar radar                 # Busca en el tablero y en el archivo
 """
 
 from __future__ import annotations
@@ -21,10 +23,10 @@ from pathlib import Path
 # Se ejecuta como script (python scripts/tareas.py) y se importa en los tests (scripts.tareas)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from tablero import datos, gitsync, hooks, vista
+from tablero import archivo, datos, gitsync, hooks, vista
 from tablero.datos import ESTADOS, ICONOS, PRIORIDADES
 
-__all__ = ["datos", "gitsync", "hooks", "main", "vista"]
+__all__ = ["archivo", "datos", "gitsync", "hooks", "main", "vista"]
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -53,6 +55,11 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("rutas", nargs="+")
     s = sub.add_parser("hook-pretooluse")
     s.add_argument("--agente", required=True)
+    s = sub.add_parser("archivar")
+    s.add_argument("--dias", type=int, default=archivo.DIAS)
+    s.add_argument("--conservar", type=int, default=archivo.CONSERVAR)
+    s = sub.add_parser("buscar")
+    s.add_argument("texto")
     s = sub.add_parser("check-commit")
     s.add_argument("msg_file")
     return p
@@ -71,6 +78,8 @@ def _read_only(args, db: dict) -> int:
         hooks.session(db)
     elif args.cmd == "check-commit":
         return gitsync.check_commit(db, args.msg_file)
+    elif args.cmd == "buscar":
+        print("\n".join(archivo.buscar(db, args.texto)) or "Nada encontrado.")
     elif args.cmd == "propietario":
         for ruta in args.rutas:
             print(f"{datos.owner(db, ruta):12} {ruta}")
@@ -90,6 +99,10 @@ def _write(args, db: dict):
     """Órdenes que modifican el tablero (dentro del bloqueo)."""
     if args.cmd == "sync":
         print("\n".join(gitsync.sync(db)) or "Sin cambios de estado.")
+        archivo.archivar(db)  # El tablero no vuelve a crecer sin límite
+    elif args.cmd == "archivar":
+        ids = archivo.archivar(db, dias=args.dias, conservar=args.conservar)
+        print(f"Archivadas {len(ids)}: {', '.join(ids)}" if ids else "Nada que archivar.")
     elif args.cmd == "nueva":
         task = datos.new_task(
             db,
@@ -127,7 +140,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print(f"No hay tablero en {datos.RUTAS.data}", file=sys.stderr)
         return 1
-    if args.cmd in ("hook-pretooluse", "hook-session", "propietario", "check-commit", "lista"):
+    if args.cmd in ("hook-pretooluse", "hook-session", "propietario", "check-commit", "lista",
+                    "buscar"):  # fmt: skip
         return _read_only(args, datos.load())
     with datos.locked():
         _write(args, datos.load())

@@ -84,7 +84,7 @@ El documento completo, con las iteraciones previstas (Google Home, Home Assistan
 | | Función | Detalle |
 |:---:|---|---|
 | 🎭 | **Personajes intercambiables** | D.Va, Marin o Yotsuba, o el tuyo propio: [paquetes en `personas/`](personas/README.md) que se eligen con una línea de configuración. |
-| 🧠 | **Cerebro a elegir** | Ollama en local (por defecto `gemma3:12b`), Claude o Gemini, con un cerebro distinto para imágenes, uno de respaldo y un modo `local_only` que no deja salir nada del equipo. |
+| 🧠 | **Cerebro a elegir** | Ollama en local (por defecto `auto`: el modelo Gemma que mejor va en tu equipo, y cambia solo si cambias de PC), Claude o Gemini, con un cerebro distinto para imágenes, uno de respaldo y un modo `local_only` que no deja salir nada del equipo. |
 | 🎙️ | **Escucha tus audios** | Transcribe las notas de voz con faster-whisper (3 veces menos RAM que Whisper, sin PyTorch) y responde como a un mensaje escrito. |
 | 🔊 | **Habla** | Cada personaje tiene su voz (Edge-TTS por defecto; Qwen3-TTS y Piper opcionales). Llega como nota de voz nativa (OGG/Opus). |
 | 🖼️ | **Ve tus fotos** | Comenta las imágenes con un modelo multimodal. |
@@ -137,7 +137,8 @@ winget install ffmpeg   # si aún no tienes FFmpeg
 Después:
 
 ```bash
-ollama pull gemma3:12b                  # 1. Descarga el modelo
+python scripts/elegir_modelo.py         # 1. Qué modelo va mejor en tu equipo...
+ollama pull gemma4:e2b-it-qat           #    ...y descárgalo (ejemplo: 16 GB sin GPU)
 ollama pull embeddinggemma              #    y el de la memoria semántica (~600 MB)
 pip install -r requirements-qwen.txt    # 2. Opcional: Qwen3-TTS (clonar tu propia voz)
 pip install -r requirements-cloud.txt   #    Opcional: Claude y Gemini como cerebro
@@ -168,7 +169,7 @@ ALLOWED_USER_IDS=123456789
 
 | | Mínimo | Recomendado |
 |---|---|---|
-| **RAM** | 8 GB (`gemma3:4b` + `edge-tts`) | 16 GB (`gemma3:12b` + Qwen3-TTS en CPU) |
+| **RAM** | 8 GB (`gemma3:1b` + `edge-tts`) | 16 GB (`gemma4:e2b-it-qat` + Qwen3-TTS en CPU) |
 | **GPU** | No necesaria | ≥ 8 GB de VRAM para respuestas fluidas |
 | **Disco** | ~4 GB | ~15 GB (modelos de Ollama, Whisper y Qwen) |
 
@@ -237,7 +238,7 @@ Comprueba la conexión con `claude mcp list` o `gemini mcp list` (debe decir *Co
 <details>
 <summary><b>API REST de MEKA Core</b></summary>
 
-Documentación interactiva en `http://127.0.0.1:8765/docs`. Si defines `MEKA_API_TOKEN`, todas las rutas salvo `/v1/health` piden `Authorization: Bearer <token>` (en el WebSocket, `?token=`).
+Documentación interactiva en `http://127.0.0.1:8765/docs`. Todas las rutas salvo `/v1/health` piden `Authorization: Bearer <token>` (en el WebSocket, `?token=`). El token es obligatorio: si no lo defines, el Core lo genera en `data/api_token` (completo) y `data/api_token_remote` (remoto, para MCP y Telegram).
 
 | Ruta | Uso |
 |---|---|
@@ -296,9 +297,10 @@ Los secretos van en `.env` y todo lo demás en [`config.yml`](config.yml).
 | `system.media` | `true` | Lo que suena en cualquier reproductor de Windows, **con su carátula** (`GET /v1/system/media/artwork`, solo se lee al cambiar de canción y nunca sale del equipo). |
 | Telegram en la isla | — | La isla muestra las notificaciones de **Telegram Desktop** si en Telegram activas *Ajustes → Notificaciones y sonidos → Usar notificaciones de Windows*. Con sus ventanas propias, Windows no las ve. |
 | `focus.default_minutes` / `allow_apps` / `battery_alert` | `25` / `[]` / `15` | **Modo concentración**: retiene notificaciones, música y avisos de agentes; los permisos, los errores, las apps de `allow_apps` y la batería crítica pasan igual. Al terminar, resumen de lo que esperó. |
-| `hands.folders` | `{}` | Carpetas que MEKA puede **leer** (nombre: ruta, o `{path, private}`). Fuera de ellas nada; `.env`, llaves, `.git` y similares nunca, aunque estén dentro. La escritura (`writable: true`, con permiso y deshacer) existe pero está **pospuesta** hasta aislar el sistema: no la actives todavía. |
+| `hands.folders` | `{}` | Carpetas que MEKA puede **leer** (nombre: ruta, o `{path, private}`). Fuera de ellas nada; `.env`, llaves, `.git` y similares nunca, aunque estén dentro. Con `writable: true` MEKA puede escribir, mover y borrar: cada cambio pide permiso, deja un punto de restauración y lo ejecuta un proceso que Windows solo deja escribir en esa carpeta (`hands.sandbox`, ver [docs/MANOS_AISLAMIENTO.md](docs/MANOS_AISLAMIENTO.md)). |
 | `ai.history_size` | `20` | Mensajes recientes que recuerda por chat. |
-| `ai.providers.ollama.model` | `gemma3:12b` | Modelo de Ollama. Debe ser **multimodal** para ver fotos. |
+| `ai.providers.ollama.model` | `auto` | Modelo de Ollama. `auto` lo elige por la RAM, la GPU y los núcleos del equipo entre los que tengas descargados (`scripts/elegir_modelo.py` explica la elección). Para ver fotos debe ser **multimodal**. |
+| `ai.providers.ollama.thinking` | — | `false` desactiva el razonamiento previo (qwen3, gemma4); con `auto`, Gemma 4 ya va sin él. |
 | `ai.providers.ollama.keep_alive` | `0` | `0` descarga el modelo tras responder (ahorra RAM); `"5m"` lo mantiene cargado (más rápido). |
 | `ai.providers.ollama.*` | — | `base_url`, `temperature`, `options` y `vision_options` de Ollama. |
 | `ai.providers.claude.model` / `effort` | `claude-opus-5-5` / `low` | Modelo de Claude y cuánto piensa (`low` a `max`). Requiere `ANTHROPIC_API_KEY`. |
@@ -310,7 +312,7 @@ Los secretos van en `.env` y todo lo demás en [`config.yml`](config.yml).
 | `stt.engine` / `fallback_engine` | `faster-whisper` / `whisper` | Motor de voz a texto y su respaldo. faster-whisper usa ~3 veces menos RAM con el mismo resultado. |
 | `stt.model_size` | `base` | Whisper: `tiny`, `base`, `small`, `medium`, `large-v3`, `turbo`. |
 | `stt.unload_after_use` | `true` | Libera Whisper de la RAM tras cada nota de voz. |
-| `tts.engine` | `edge-tts` | `edge-tts`, `qwen-tts` o `piper`. La voz de edge-tts la pone cada personaje. |
+| `tts.engine` | `edge-tts` | `edge-tts`, `qwen-tts` o `piper`. La voz de edge-tts la pone cada personaje; para ver las disponibles: `python -m scripts.list_edge_voices es-MX`. |
 | `tts.fallback_engine` | `""` | Motor de respaldo si falla el principal. |
 | `tts.convert_to_ogg` | `true` | Convierte a OGG/Opus para que llegue como nota de voz. |
 | `tts.qwen.ref_audio` / `ref_text` | — | Solo con Qwen3-TTS: tu propia voz (en `voices/`, ignorada por git) y su transcripción exacta. |
@@ -351,11 +353,13 @@ Modelos de Ollama recomendados:
 
 | Modelo | Descarga aprox. | Visión | Para quién |
 |---|---|:---:|---|
-| `gemma3:4b` | 3,3 GB | ✅ | Equipos modestos |
-| `gemma3:12b` | 8,1 GB | ✅ | **Por defecto.** Buen equilibrio entre calidad y recursos |
-| `gemma4:e4b-it-qat` | ~6 GB | ✅ | La generación más reciente de Gemma; [merece la pena probarla](docs/AUDITORIA.md#3-nuevas-versiones-y-viabilidad) |
+| `gemma3:1b` | 0,8 GB | ❌ | 8 GB de RAM sin GPU (no clasifica bien notificaciones) |
+| `gemma4:e2b-it-qat` | 4,3 GB | ✅ | **16 GB sin GPU.** ~8 tok/s y 3 GB en un i5 de 4 núcleos ([medido](docs/RENDIMIENTO_CORE.md)) |
+| `gemma4:e4b-it-qat` | 6,2 GB | ✅ | Mac de 16 GB o GPU con ≥ 8 GB |
+| `gemma4:12b-it-qat` | 7,2 GB | ✅ | GPU con ≥ 10 GB |
+| `gemma4:26b` | 18,7 GB | ✅ | GPU con 24 GB |
 
-La RAM necesaria es algo mayor que el tamaño de descarga. Consulta los tamaños actuales en [ollama.com/library](https://ollama.com/library).
+Con `model: "auto"` MEKA elige de esta tabla según el equipo. La RAM necesaria es algo mayor que el tamaño de descarga. Consulta los tamaños actuales en [ollama.com/library](https://ollama.com/library).
 
 </details>
 
@@ -393,6 +397,13 @@ opción más holgada; con GPU, prueba E4B.
 > guarda como recuerdo ni se buscan recuerdos por palabras. Si los necesitas por voz, `stt.mode: always`.
 
 </details>
+
+## 🎁 Aviso de juegos gratis (opcional)
+
+MEKA puede avisarte en la isla cuando Epic Games regala un juego. Está **desactivado por defecto**; para activarlo pon `radar_free_games.enabled: true` en `config.yml` (país con `country`, revisión cada `interval_hours`, mínimo 6).
+
+- **Qué hace**: consulta la lista pública de Epic y muestra un aviso «GRATIS» con el título y la fecha límite. Si haces clic, la isla abre la tienda en tu navegador, donde ya tienes tu sesión.
+- **Qué no hace**: no reclama nada, no maneja cuentas, cookies ni contraseñas, y el Core nunca abre enlaces por su cuenta. El texto del aviso lo genera MEKA; no pasa por el modelo de IA.
 
 ## 🧠 Cómo funciona
 
@@ -449,7 +460,7 @@ PROJECT-MEKA/
 ├── ai/                     # Proveedores de IA (ai/providers), STT, TTS (ai/tts/), prompts y texto
 ├── channels/               # Clientes del núcleo: Telegram, MCP y el cliente HTTP común
 ├── personas/               # Paquetes de personaje (D.Va, Marin, Yotsuba...)
-├── pet/                    # Mascota de escritorio (web + Tauri), prototipo
+├── pet/                    # Mascota de escritorio (web + Go WebView2), prototipo
 ├── scripts/                # Diagnóstico y tablero de tareas (tareas.py + tablero/)
 ├── coordinacion/           # Tablero compartido Claude Code ↔ Antigravity
 ├── tests/                  # Tests automatizados (pytest)
@@ -466,7 +477,9 @@ Se generan al ejecutar o son personales (ignorados por git): `data/` (la base de
 ## 🔒 Privacidad y seguridad
 
 - 🔑 Los **tokens** viven en `.env`, excluido de git. Nunca los subas al repositorio.
-- 🏠 **MEKA Core solo escucha en este equipo** (`127.0.0.1`). Para abrirlo a tu red o a Tailscale hace falta `MEKA_API_TOKEN`; sin él, el servidor se niega a arrancar.
+- 🏠 **MEKA Core solo escucha en este equipo** (`127.0.0.1`) y **siempre exige token**: el de `.env` o uno generado en `data/api_token` (fuera de git).
+- 🔐 **Dos alcances**: el token completo (la isla) ve lo privado y responde a los permisos de las manos; el token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`, usado por MCP y Telegram) nunca recibe datos privados —el servidor ignora `include_private=true`— ni puede aprobar permisos (403). Un agente con shell sigue pudiendo leer `data/` si corre con tu mismo usuario de Windows: el límite real es el aislamiento de las manos.
+- 🌐 **Webs ajenas bloqueadas** (Origin): solo el Core, `tauri://localhost` y `server.allowed_origins`; `server.strict_origins: true` cierra además el «cualquier puerto local» transitorio.
 - 🌐 El servidor **rechaza webs ajenas**: una página cualquiera no puede usar tu MEKA desde el navegador. Solo la mascota, `localhost` y los orígenes de `server.allowed_origins`.
 - 👤 **`ALLOWED_USER_IDS`** decide quién puede hablar con el bot.
 - 🧱 El **historial** se separa por chat y los **recuerdos** por usuario: nadie puede leer lo que otra persona le contó al asistente.

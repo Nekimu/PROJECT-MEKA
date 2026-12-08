@@ -9,6 +9,7 @@ import asyncio
 import contextlib
 import gc
 import sys
+import time
 
 from ai.service import AIService
 from ai.stt import STTService
@@ -20,7 +21,7 @@ from core.events import EventBus
 from core.focus import FocusMode
 from core.hands import Hands
 from core.hands.restore import RestorePoints
-from core.logger import setup_logger
+from core.logger import quiet_logs, setup_logger
 from core.media import MediaMixin
 from core.memory import MemoryStore
 from core.persona import Persona, load_active_persona
@@ -33,6 +34,9 @@ from core.tasks.mixin import AgendaMixin
 __all__ = ["MekaEngine", "Reply", "UnsupportedFileError"]
 
 logger = setup_logger("Engine")
+
+# Al encender el PC, Ollama puede tardar en responder: reintentos del diagnóstico (~2 min)
+HEALTH_RETRY_DELAYS = (5, 10, 20, 30, 60)
 
 
 class MekaEngine(MediaMixin, AgendaMixin):
@@ -92,6 +96,7 @@ class MekaEngine(MediaMixin, AgendaMixin):
             restore_points=RestorePoints(
                 resolve_path(config.get("paths", {}).get("hands_dir", "data/hands")),
                 self.memory.db_path,
+                keep=config.get("hands", {}).get("restore_keep", 200),
             ),
         )
 
@@ -109,18 +114,49 @@ class MekaEngine(MediaMixin, AgendaMixin):
 
     # ------------------------------------------------------------------ ciclo de vida
 
+    def _health_checks(self) -> dict:
+        checks = {"ai": self.ai.check_health, "tts": self.tts.check_health,
+                  "stt": self.stt.check_health}  # fmt: skip
+        if self.semantic is not None:
+            checks["memoria semántica"] = self.semantic.check_health
+        return checks
+
     def check_health(self) -> dict[str, bool]:
         """Diagnóstico de arranque: no bloquea, solo avisa."""
-        status = {
-            "ai": self.ai.check_health(),
-            "tts": self.tts.check_health(),
-            "stt": self.stt.check_health(),
-        }
-        if self.semantic is not None:
-            status["memoria semántica"] = self.semantic.check_health()
+        status = {name: check() for name, check in self._health_checks().items()}
         for name, ok in status.items():
             if not ok:
                 logger.error(f"ADVERTENCIA: '{name}' no está listo; esa función podría fallar.")
+        return status
+
+    def wait_until_ready(self, stop=None, delays=HEALTH_RETRY_DELAYS) -> dict[str, bool]:
+        """Diagnóstico con paciencia: al encender el PC el Core arranca antes que Ollama.
+
+        Repite solo lo que falló (5 s, 10 s, 20 s... hasta ~2 min) sin llenar el registro de
+        CRITICAL falsos; si al final sigue fallando, avisa como siempre. `stop` (un
+        threading.Event) corta la espera al apagar."""
+        checks = self._health_checks()
+        status: dict[str, bool] = {}
+        pending = list(checks)
+        for attempt, delay in enumerate((0, *delays)):
+            if delay and stop is not None and stop.wait(delay):
+                return status
+            if delay and stop is None:
+                time.sleep(delay)
+            last = attempt == len(delays)
+            with contextlib.nullcontext() if last else quiet_logs():
+                for name in pending:
+                    status[name] = bool(checks[name]())
+            pending = [name for name in pending if not status[name]]
+            if not pending:
+                if attempt:
+                    logger.info(f"Diagnóstico: todo listo tras {attempt} reintento(s).")
+                return status
+            if attempt == 0:
+                logger.info(f"Diagnóstico: esperando a {', '.join(pending)} (¿Ollama arrancando?); "
+                            "reintento durante ~2 min.")  # fmt: skip
+        for name in pending:
+            logger.error(f"ADVERTENCIA: '{name}' no está listo; esa función podría fallar.")
         return status
 
     def close(self):

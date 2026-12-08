@@ -15,7 +15,15 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from core.hands.policy import Folder, HandsError
+from core.hands.policy import Folder, HandsError, inside
+from core.logger import setup_logger
+
+logger = setup_logger("Restore")
+
+DEFAULT_KEEP = 200  # Operaciones que se conservan por carpeta (hands.restore_keep)
+GC_EVERY_PRUNED = 50  # Se recompacta el git sombra al podar al menos tantas operaciones...
+GC_EVERY_SECONDS = 24 * 3600  # ...o, si se podó algo, como mucho una vez al día
+OPS_REF = "refs/meka/ops"  # Cada punto de restauración cuelga de su propia referencia
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS hands_ops (
@@ -53,9 +61,12 @@ class Operation:
 
 
 class RestorePoints:
-    def __init__(self, data_dir: Path, db_path: Path):
+    def __init__(self, data_dir: Path, db_path: Path, *, keep: int = DEFAULT_KEEP):
         self.data_dir = Path(data_dir)
+        self.keep = max(1, int(keep))
         self.git = shutil.which("git")
+        self._git_lock = threading.Lock()  # Un snapshot nunca coincide con un `git gc`
+        self._pruned: dict[str, int] = {}  # Operaciones podadas desde el último gc, por carpeta
         self._db = sqlite3.connect(str(db_path), check_same_thread=False)
         self._lock = threading.Lock()
         with self._lock, self._db:
@@ -66,7 +77,7 @@ class RestorePoints:
 
     # ------------------------------------------------------------------ git
 
-    def _run(self, folder: Folder, *args: str) -> str:
+    def _run(self, folder: Folder, *args: str, _ok: bool = False) -> str:
         if self.git is None:
             raise HandsError(
                 "Hace falta git para los puntos de restauración y no está instalado", 503
@@ -84,6 +95,8 @@ class RestorePoints:
             capture_output=True, text=True, encoding="utf-8", errors="replace",
         )  # fmt: skip
         if result.returncode != 0:
+            if _ok:  # Preguntas de sí/no (p. ej. ¿existe HEAD?): un fallo es "no"
+                return ""
             raise HandsError(f"git falló: {result.stderr.strip()[:200]}", 500)
         return result.stdout.strip()
 
@@ -91,11 +104,19 @@ class RestorePoints:
         """Guarda el estado actual de `paths` antes de cambiarlos."""
         existed = {p: (folder.root / p).exists() for p in paths}
         files = [p for p in paths if (folder.root / p).is_file()]
-        if files:
-            self._run(folder, "add", "--force", "--", *files)  # --force: ignora .gitignore ajenos
         operation = Operation(uuid.uuid4().hex[:12], folder.name, op, paths, existed)
-        self._run(folder, "commit", "-q", "--allow-empty", "-m", f"antes de {op} ({operation.id})")
-        operation.snapshot = self._run(folder, "rev-parse", "HEAD")
+        with self._git_lock:
+            if files:
+                self._run(
+                    folder, "add", "--force", "--", *files
+                )  # --force: ignora .gitignore ajenos
+            # Commit sin padre y con su propia referencia: al podar la operación se borra la
+            # referencia y `git gc` libera sus objetos (una cadena de commits no se liberaría)
+            tree = self._run(folder, "write-tree")
+            operation.snapshot = self._run(
+                folder, "commit-tree", tree, "-m", f"antes de {op} ({operation.id})"
+            )
+            self._run(folder, "update-ref", f"{OPS_REF}/{operation.id}", operation.snapshot)
         operation.created_at = time.time()
         with self._lock, self._db:
             self._db.execute(
@@ -103,11 +124,84 @@ class RestorePoints:
                 (operation.id, folder.name, op, json.dumps(paths), json.dumps(existed),
                  operation.snapshot, operation.created_at),
             )  # fmt: skip
+        try:
+            self._prune(folder)
+        except Exception as e:  # Podar nunca debe impedir un cambio ya respaldado
+            logger.warning(f"No se pudo podar el historial de '{folder.name}': {e}")
         return operation
+
+    # ------------------------------------------------------------------ poda
+
+    def _prune(self, folder: Folder):
+        """Conserva las últimas `keep` operaciones de la carpeta; las demás ya no se deshacen."""
+        with self._lock:
+            old = self._db.execute(
+                "SELECT id FROM hands_ops WHERE folder = ? ORDER BY created_at DESC, rowid DESC "
+                "LIMIT -1 OFFSET ?",
+                (folder.name, self.keep),
+            ).fetchall()
+        if not old:
+            return
+        ids = [row[0] for row in old]
+        with self._git_lock:
+            self._adopt_legacy_history(folder)
+            for op_id in ids:
+                self._run(folder, "update-ref", "-d", f"{OPS_REF}/{op_id}")
+        with self._lock, self._db:
+            self._db.executemany("DELETE FROM hands_ops WHERE id = ?", [(i,) for i in ids])
+        self._pruned[folder.name] = self._pruned.get(folder.name, 0) + len(ids)
+        logger.info(f"Podadas {len(ids)} operación(es) antiguas de '{folder.name}'")
+        self._maybe_gc(folder)
+
+    def _adopt_legacy_history(self, folder: Folder):
+        """Repositorios de versiones anteriores: los commits colgaban en cadena de HEAD y
+        nada se podía liberar. Cada operación vigente pasa a tener su referencia y se suelta HEAD."""
+        if not self._run(folder, "rev-parse", "--verify", "-q", "HEAD^{commit}", _ok=True):
+            return
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT id, snapshot FROM hands_ops WHERE folder = ? AND snapshot IS NOT NULL",
+                (folder.name,),
+            ).fetchall()
+        for op_id, snapshot in rows:
+            self._run(folder, "update-ref", f"{OPS_REF}/{op_id}", snapshot)
+        self._run(folder, "update-ref", "-d", "HEAD")
+
+    def _maybe_gc(self, folder: Folder):
+        """`git gc --prune=now` en un hilo aparte: al podar ≥ 50 o, tras podar, una vez al día."""
+        stamp = self.data_dir / f"{folder.name}.git" / "meka-gc"
+        recent = stamp.exists() and time.time() - stamp.stat().st_mtime < GC_EVERY_SECONDS
+        if self._pruned.get(folder.name, 0) < GC_EVERY_PRUNED and recent:
+            return
+        self._pruned[folder.name] = 0
+        stamp.touch()
+        threading.Thread(target=self._gc, args=(folder,), daemon=True, name="hands-gc").start()
+
+    def _gc(self, folder: Folder):
+        try:
+            with self._git_lock:
+                self._run(folder, "gc", "--prune=now", "--quiet")
+        except Exception as e:
+            logger.warning(f"git gc de '{folder.name}' falló: {e}")
 
     def restore(self, folder: Folder, operation: Operation):
         """Deja las rutas como estaban antes de la operación."""
+        with self._lock:
+            known = self._db.execute(
+                "SELECT 1 FROM hands_ops WHERE id = ?", (operation.id,)
+            ).fetchone()
+        if known is None:
+            raise HandsError(
+                "Esta operación ya no se puede deshacer: es tan antigua que se podó del historial "
+                f"(solo se conservan las últimas {self.keep} por carpeta)",
+                410,
+            )
+        # Revalidar TODO antes de tocar nada: si una subcarpeta pasó a ser una junction o un
+        # enlace que sale de la carpeta autorizada, se aborta sin deshacer ni una ruta
         for path in operation.paths:
+            self._ensure_inside(folder, path)
+        for path in operation.paths:
+            self._ensure_inside(folder, path)  # Otra vez, justo antes de tocar cada ruta
             target = folder.root / path
             if operation.existed.get(path):
                 if target.is_dir() or not self._in_snapshot(folder, operation, path):
@@ -121,6 +215,22 @@ class RestorePoints:
             self._db.execute(
                 "UPDATE hands_ops SET undone_at = ? WHERE id = ?", (time.time(), operation.id)
             )
+
+    @staticmethod
+    def _ensure_inside(folder: Folder, path: str):
+        parts = path.replace("\\", "/").split("/")
+        if path.startswith("/") or ".." in parts or ":" in path:
+            raise HandsError("Deshacer cancelado: una ruta sale de la carpeta autorizada", 409)
+        # La ruta y cada uno de sus padres deben resolverse dentro de la carpeta
+        current = folder.root
+        for part in parts:
+            current = current / part
+            if not inside(folder, current):
+                raise HandsError(
+                    "Deshacer cancelado: una ruta sale de la carpeta autorizada "
+                    "(enlace o junction). No se ha tocado nada",
+                    409,
+                )
 
     def _in_snapshot(self, folder: Folder, operation: Operation, path: str) -> bool:
         listed = self._run(folder, "ls-tree", "--name-only", operation.snapshot, "--", path)
