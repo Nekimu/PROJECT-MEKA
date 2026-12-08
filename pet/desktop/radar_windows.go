@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -28,7 +27,7 @@ const (
 	radarAppName              = "Radar de Novedades"
 	radarEventName            = "radar.alert"
 	radarDefaultAccentColor   = "#0071E3"
-	radarMaxRecentAlerts      = 25
+	radarMaxRecentAlerts      = 8
 	radarWatchDebounceDelay   = 1500 * time.Millisecond
 	radarFallbackPollInterval = 20 * time.Second
 	radarRemoteSafetyInterval = 5 * time.Minute
@@ -63,12 +62,45 @@ type RadarAlertPayload struct {
 	Title       string   `json:"title"`
 	Summary     string   `json:"summary,omitempty"`
 	Badge       string   `json:"badge,omitempty"`
+	Kind        string   `json:"kind,omitempty"`
+	StartDate   string   `json:"start_date,omitempty"`
+	EndDate     string   `json:"end_date,omitempty"`
+	EventTime   string   `json:"event_time,omitempty"`
 	Color       string   `json:"color,omitempty"`
 	URL         string   `json:"url,omitempty"`
 }
 
-// resolveRadarDashboardIndexPath locates <radarDir>\index.html (or <radarDir>\radar-app\index.html)
-// if present on disk, returning an absolute path or "" if unavailable.
+func regularFileExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
+func radarFilePathToURL(localPath string) string {
+	trimmed := strings.TrimSpace(localPath)
+	if trimmed == "" {
+		return ""
+	}
+	abs := trimmed
+	if a, err := filepath.Abs(trimmed); err == nil {
+		abs = a
+	}
+	if strings.HasPrefix(abs, `\\`) {
+		return ""
+	}
+	slashed := strings.TrimLeft(filepath.ToSlash(abs), "/")
+	parts := strings.Split(slashed, "/")
+	for i, seg := range parts {
+		if i == 0 && len(seg) == 2 && seg[1] == ':' {
+			// Preserve Windows drive colon (e.g. "G:")
+			continue
+		}
+		parts[i] = url.PathEscape(seg)
+	}
+	return "file:///" + strings.Join(parts, "/")
+}
+
+// resolveRadarDashboardIndexPath locates <radarDir>\index.html, <radarDir>\radar-app\index.html,
+// or a unique regular *.html file in <radarDir>, returning an absolute path or "" if unavailable.
 func resolveRadarDashboardIndexPath(radarDir string) string {
 	trimmed := strings.TrimSpace(radarDir)
 	if trimmed == "" {
@@ -86,9 +118,30 @@ func resolveRadarDashboardIndexPath(radarDir string) string {
 		candidates = append(candidates, filepath.Join(filepath.Dir(abs), "index.html"))
 	}
 	for _, c := range candidates {
-		if fileExists(c) {
+		if regularFileExists(c) {
 			return c
 		}
+	}
+
+	entries, err := os.ReadDir(abs)
+	if err != nil {
+		return ""
+	}
+	var htmlFiles []string
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		if !strings.EqualFold(filepath.Ext(entry.Name()), ".html") {
+			continue
+		}
+		full := filepath.Join(abs, entry.Name())
+		if regularFileExists(full) {
+			htmlFiles = append(htmlFiles, full)
+		}
+	}
+	if len(htmlFiles) == 1 {
+		return htmlFiles[0]
 	}
 	return ""
 }
@@ -107,16 +160,10 @@ func RadarDashboardURL(radarDir, eventID string) string {
 		}
 		indexPath = filepath.Join(abs, "index.html")
 	}
-	slashed := strings.TrimLeft(filepath.ToSlash(indexPath), "/")
-	parts := strings.Split(slashed, "/")
-	for i, seg := range parts {
-		if i == 0 && len(seg) == 2 && seg[1] == ':' {
-			// Preserve Windows drive colon (e.g. "G:")
-			continue
-		}
-		parts[i] = url.PathEscape(seg)
+	u := radarFilePathToURL(indexPath)
+	if u == "" {
+		return ""
 	}
-	u := "file:///" + strings.Join(parts, "/")
 	if eventID != "" {
 		u += "?event=" + url.QueryEscape(eventID)
 	}
@@ -241,12 +288,14 @@ func resolveRadarDirFromRoots(explicit, envDir string, driveRoots []string) stri
 	return ""
 }
 
+var radarDriveRootsFn = mountedWindowsDriveRoots
+
 // resolveRadarDir resolves the Radar de Novedades directory in priority order:
 // 1) --radar-dir CLI flag
 // 2) MEKA_RADAR_DIR env var
 // 3) Auto-scan mounted Windows drives (C..Z) for *\Mi unidad\Novedades* or *\My Drive\Novedades*
 func resolveRadarDir(explicit string) string {
-	return resolveRadarDirFromRoots(explicit, os.Getenv("MEKA_RADAR_DIR"), mountedWindowsDriveRoots())
+	return resolveRadarDirFromRoots(explicit, os.Getenv("MEKA_RADAR_DIR"), radarDriveRootsFn())
 }
 
 var (
@@ -323,30 +372,6 @@ func readSheetURLFromFile(path string) string {
 	return ""
 }
 
-// radarSheetWebURL converts a Google Sheets CSV export URL into a human-friendly HTTPS view URL
-// when local index.html is unavailable.
-func radarSheetWebURL(sheetCSVURL string) string {
-	trimmed := strings.TrimSpace(sheetCSVURL)
-	if trimmed == "" {
-		return ""
-	}
-	parsed, err := url.Parse(trimmed)
-	if err != nil || !strings.EqualFold(parsed.Scheme, "https") {
-		return ""
-	}
-	if strings.EqualFold(parsed.Hostname(), "docs.google.com") {
-		if m := radarSheetPathIDRe.FindStringSubmatch(parsed.Path); len(m) == 2 {
-			gid := strings.TrimSpace(parsed.Query().Get("gid"))
-			webURL := "https://docs.google.com/spreadsheets/d/" + m[1] + "/edit"
-			if gid != "" {
-				webURL += "?gid=" + url.QueryEscape(gid)
-			}
-			return webURL
-		}
-	}
-	return parsed.String()
-}
-
 // resolveRadarSheetCSVURL resolves the Google Sheets CSV export URL in priority order:
 // 1) --radar-sheet-url flag
 // 2) MEKA_RADAR_SHEET_URL env var
@@ -391,6 +416,7 @@ var (
 	activeRadarMu               sync.RWMutex
 	activeRadarEngine           *RadarEngine
 	activeRadarExplicitDir      string
+	activeRadarExplicitHTML     string
 	activeRadarExplicitSheetURL string
 )
 
@@ -407,19 +433,21 @@ func getActiveRadarEngine() *RadarEngine {
 	return e
 }
 
-func setActiveRadarExplicitConfig(dir, sheetURL string) {
+func setActiveRadarExplicitConfig(dir, htmlPathOrURL, sheetURL string) {
 	activeRadarMu.Lock()
 	activeRadarExplicitDir = strings.TrimSpace(dir)
+	activeRadarExplicitHTML = strings.TrimSpace(htmlPathOrURL)
 	activeRadarExplicitSheetURL = strings.TrimSpace(sheetURL)
 	activeRadarMu.Unlock()
 }
 
-func getActiveRadarExplicitConfig() (string, string) {
+func getActiveRadarExplicitConfig() (string, string, string) {
 	activeRadarMu.RLock()
 	dir := activeRadarExplicitDir
+	htmlPathOrURL := activeRadarExplicitHTML
 	sheet := activeRadarExplicitSheetURL
 	activeRadarMu.RUnlock()
-	return dir, sheet
+	return dir, htmlPathOrURL, sheet
 }
 
 // RadarEngine evaluates organic notification rules (NUEVO, HOY, MAÑANA) and emits
@@ -441,10 +469,11 @@ type RadarEngine struct {
 	emitFn          func(eventType string, data any)
 	saveStateFn     func(path string, st *RadarState) error
 	nowFn           func() time.Time
-	lastDay         string
-	cachedData      *RadarData
-	cachedRecent    []RadarAlertPayload
-	cachedRecentDay string
+	lastDay          string
+	cachedData       *RadarData
+	cachedRecent     []RadarAlertPayload
+	cachedRecentDay  string
+	sessionNewAlerts []RadarAlertPayload
 }
 
 // NewRadarEngine loads (or migrates) persisted state and initializes the Radar engine.
@@ -453,13 +482,22 @@ func NewRadarEngine(radarDir, statePath, legacyStatePath string, emitFn func(str
 	if err != nil {
 		return nil, err
 	}
+	trimmedDir := strings.TrimSpace(radarDir)
+	dataPath := ""
+	gsheetPath := ""
+	syncDataJS := false
+	if trimmedDir != "" {
+		dataPath = filepath.Join(trimmedDir, "js", "data.js")
+		gsheetPath = findRadarGsheetPath(trimmedDir)
+		syncDataJS = true
+	}
 	now := time.Now()
 	return &RadarEngine{
-		radarDir:    radarDir,
-		dataPath:    filepath.Join(radarDir, "js", "data.js"),
-		gsheetPath:  findRadarGsheetPath(radarDir),
+		radarDir:    trimmedDir,
+		dataPath:    dataPath,
+		gsheetPath:  gsheetPath,
 		httpClient:  &http.Client{Timeout: radarHTTPTimeout},
-		syncDataJS:  true,
+		syncDataJS:  syncDataJS,
 		statePath:   statePath,
 		state:       st,
 		migrated:    migrated,
@@ -491,6 +529,50 @@ func (e *RadarEngine) RadarDir() string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.radarDir
+}
+
+// DataPath returns the resolved js/data.js path for this engine.
+func (e *RadarEngine) DataPath() string {
+	if e == nil {
+		return ""
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.dataPath
+}
+
+// GsheetPath returns the resolved *.gsheet path for this engine.
+func (e *RadarEngine) GsheetPath() string {
+	if e == nil {
+		return ""
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.gsheetPath
+}
+
+// AttachRadarDirIfEmpty attaches a newly discovered Radar directory if none is currently set.
+func (e *RadarEngine) AttachRadarDirIfEmpty(dir string) bool {
+	if e == nil {
+		return false
+	}
+	trimmed := strings.TrimSpace(dir)
+	if trimmed == "" {
+		return false
+	}
+	if abs, err := filepath.Abs(trimmed); err == nil {
+		trimmed = abs
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if strings.TrimSpace(e.radarDir) != "" {
+		return false
+	}
+	e.radarDir = trimmed
+	e.dataPath = filepath.Join(trimmed, "js", "data.js")
+	e.gsheetPath = findRadarGsheetPath(trimmed)
+	e.syncDataJS = true
+	return true
 }
 
 // SheetCSVURL returns the configured Google Sheets CSV export URL for this engine.
@@ -552,13 +634,18 @@ func (e *RadarEngine) Evaluate(data *RadarData, now time.Time) ([]RadarAlertPayl
 			if !e.state.KnownIDs[item.ID] {
 				e.state.KnownIDs[item.ID] = true
 				dirty = true
+				if isRadarItemExpired(item, todayStr) {
+					continue
+				}
 				newItems = append(newItems, item)
 			}
 		}
 
 		if len(newItems) == 1 {
 			item := newItems[0]
-			alerts = append(alerts, e.buildItemAlert(data, item, "NUEVO", item.Resumen))
+			alert := e.buildItemAlertWithKind(data, item, "NUEVO", "new", formatRadarNotificationSummary(item, ""))
+			alerts = append(alerts, alert)
+			e.recordSessionNewAlertLocked(alert)
 			if item.FechaInicio == todayStr && e.state.SentToday[item.ID] != todayStr {
 				// Avoid emitting both NUEVO and HOY for the exact same brand-new item on the same sync.
 				e.state.SentToday[item.ID] = todayStr
@@ -570,23 +657,37 @@ func (e *RadarEngine) Evaluate(data *RadarData, now time.Time) ([]RadarAlertPayl
 				dirty = true
 			}
 		} else if len(newItems) > 1 {
-			alerts = append(alerts, e.buildBatchNuevoAlert(newItems, todayStr))
+			if len(newItems) <= 3 {
+				for _, item := range newItems {
+					alert := e.buildItemAlertWithKind(data, item, "NUEVO", "new", formatRadarNotificationSummary(item, ""))
+					alerts = append(alerts, alert)
+					e.recordSessionNewAlertLocked(alert)
+					if item.FechaInicio == todayStr && e.state.SentToday[item.ID] != todayStr {
+						e.state.SentToday[item.ID] = todayStr
+						dirty = true
+					}
+					if item.FechaInicio == tomorrowStr && e.state.SentTomorrow[item.ID] != tomorrowStr {
+						e.state.SentTomorrow[item.ID] = tomorrowStr
+						dirty = true
+					}
+				}
+			} else {
+				batch := e.buildBatchNuevoAlert(newItems, todayStr)
+				alerts = append(alerts, batch)
+				e.recordSessionNewAlertLocked(batch)
+			}
 		}
 	}
 
 	// Rule B: HOY (fechaInicio == today, once per item/day — runs even on first launch)
 	for _, item := range allItems {
-		if item.ID == "" || item.FechaInicio != todayStr {
+		if item.ID == "" || item.FechaInicio != todayStr || isRadarItemExpired(item, todayStr) {
 			continue
 		}
 		if e.state.SentToday[item.ID] == todayStr {
 			continue
 		}
-		summary := item.Resumen
-		if item.Hora != "" {
-			summary = fmt.Sprintf("%s · %s", item.Hora, radarTruncateRunes(item.Resumen, 140))
-		}
-		alerts = append(alerts, e.buildItemAlert(data, item, "HOY", summary))
+		alerts = append(alerts, e.buildItemAlertWithKind(data, item, "HOY", "today", formatRadarNotificationSummary(item, "")))
 		e.state.SentToday[item.ID] = todayStr
 		dirty = true
 	}
@@ -594,7 +695,7 @@ func (e *RadarEngine) Evaluate(data *RadarData, now time.Time) ([]RadarAlertPayl
 	// Rule C: MAÑANA (fechaInicio == tomorrow ONLY when estado == "CONFIRMADO", skipped on silent first-run seeding)
 	if wasInitialized {
 		for _, item := range allItems {
-			if item.ID == "" || item.FechaInicio != tomorrowStr {
+			if item.ID == "" || item.FechaInicio != tomorrowStr || isRadarItemExpired(item, todayStr) {
 				continue
 			}
 			if !strings.EqualFold(strings.TrimSpace(item.Estado), "CONFIRMADO") {
@@ -603,13 +704,7 @@ func (e *RadarEngine) Evaluate(data *RadarData, now time.Time) ([]RadarAlertPayl
 			if e.state.SentTomorrow[item.ID] == tomorrowStr {
 				continue
 			}
-			summary := item.Resumen
-			if item.Hora != "" {
-				summary = fmt.Sprintf("Mañana (%s) · %s", item.Hora, radarTruncateRunes(item.Resumen, 130))
-			} else {
-				summary = fmt.Sprintf("Mañana · %s", radarTruncateRunes(item.Resumen, 140))
-			}
-			alerts = append(alerts, e.buildItemAlert(data, item, "MAÑANA", summary))
+			alerts = append(alerts, e.buildItemAlertWithKind(data, item, "MAÑANA", "upcoming", formatRadarNotificationSummary(item, "Mañana")))
 			e.state.SentTomorrow[item.ID] = tomorrowStr
 			dirty = true
 		}
@@ -619,12 +714,151 @@ func (e *RadarEngine) Evaluate(data *RadarData, now time.Time) ([]RadarAlertPayl
 		dirty = true
 	}
 	e.cachedData = data
-	e.cachedRecent = buildRadarRecentAlerts(e.radarDir, data, now, radarMaxRecentAlerts)
+	e.cachedRecent = buildRadarRecentAlertsWithSession(e.radarDir, data, now, radarMaxRecentAlerts, e.sessionNewAlerts)
 	e.cachedRecentDay = todayStr
 	return alerts, dirty
 }
 
+var (
+	radarWrappedURLRe  = regexp.MustCompile(`(?i)\(\s*(?:https?://|file:///|www\.)\S+|\[\s*(?:https?://|file:///|www\.)\S+`)
+	radarTextURLRe     = regexp.MustCompile(`(?i)(?:https?://|file:///|www\.)\S+`)
+	radarMultiSpaceRe  = regexp.MustCompile(`\s+`)
+	radarEmptyParensRe = regexp.MustCompile(`\(\s*\)|\[\s*\]`)
+	radarDupSepRe      = regexp.MustCompile(`\s*[·|]\s*(?:[·|]\s*)+`)
+	radarColonSepRe    = regexp.MustCompile(`\s*[:\-–—]\s*([·|])`)
+	radarLeadingSepRe  = regexp.MustCompile(`^[\s·|\-–—:,;()\[\]]+`)
+	radarTrailingSepRe = regexp.MustCompile(`[\s·|\-–—:,;(\[]+$`)
+)
+
+// stripRadarTextURLs removes all URLs (http/https/file/www) and cleans dangling separators.
+func stripRadarTextURLs(s string) string {
+	out := strings.TrimSpace(s)
+	if out == "" {
+		return ""
+	}
+	out = radarWrappedURLRe.ReplaceAllString(out, " ")
+	out = radarTextURLRe.ReplaceAllString(out, " ")
+	out = radarEmptyParensRe.ReplaceAllString(out, " ")
+	out = radarMultiSpaceRe.ReplaceAllString(out, " ")
+	out = radarColonSepRe.ReplaceAllString(out, " $1")
+	out = radarDupSepRe.ReplaceAllString(out, " · ")
+	out = radarLeadingSepRe.ReplaceAllString(out, "")
+	out = radarTrailingSepRe.ReplaceAllString(out, "")
+	return strings.TrimSpace(out)
+}
+
+// formatRadarNotificationSummary formats a link-free notification summary containing Date + Time + Summary (capped at 1200 runes).
+const radarNotificationSummaryMaxRunes = 1200
+
+func formatRadarNotificationSummary(item RadarItem, prefix string) string {
+	cleanPrefix := stripRadarTextURLs(prefix)
+	datePart := stripRadarTextURLs(item.FechaTexto)
+	if datePart == "" {
+		fi := strings.TrimSpace(item.FechaInicio)
+		ff := strings.TrimSpace(item.FechaFin)
+		if fi != "" && ff != "" && ff != fi {
+			datePart = fi + " – " + ff
+		} else if fi != "" {
+			datePart = fi
+		}
+	}
+	timePart := stripRadarTextURLs(item.Hora)
+	resumen := stripRadarTextURLs(item.Resumen)
+	if resumen == "" {
+		resumen = stripRadarTextURLs(item.DisponibilidadMX)
+	}
+
+	var parts []string
+	if cleanPrefix != "" {
+		parts = append(parts, cleanPrefix)
+	}
+	if datePart != "" && !strings.EqualFold(datePart, cleanPrefix) {
+		parts = append(parts, datePart)
+	}
+	if timePart != "" {
+		parts = append(parts, timePart)
+	}
+	if resumen != "" {
+		parts = append(parts, resumen)
+	}
+	return radarTruncateRunes(strings.Join(parts, " · "), radarNotificationSummaryMaxRunes)
+}
+
+func inferRadarPayloadKind(badge string) string {
+	switch strings.ToUpper(strings.TrimSpace(badge)) {
+	case "NUEVO":
+		return "new"
+	case "HOY":
+		return "today"
+	case "ÚLTIMO DÍA", "ULTIMO DIA", "SE VA PRONTO":
+		return "ending_soon"
+	case "MAÑANA", "PRÓXIMO", "PROXIMO":
+		return "upcoming"
+	default:
+		return ""
+	}
+}
+
+func isRadarItemExpired(item RadarItem, todayStr string) bool {
+	if todayStr == "" {
+		todayStr = time.Now().Format("2006-01-02")
+	}
+	switch strings.ToUpper(strings.TrimSpace(item.Estado)) {
+	case "FINALIZADO", "TERMINADO", "PASADO", "CANCELADO", "EXPIRADO", "ARCHIVADO":
+		return true
+	}
+	fi := strings.TrimSpace(item.FechaInicio)
+	ff := strings.TrimSpace(item.FechaFin)
+	if ff != "" {
+		return ff < todayStr
+	}
+	if fi != "" && fi < todayStr {
+		return true
+	}
+	return false
+}
+
+func isRadarAlertExpired(alert RadarAlertPayload, todayStr string) bool {
+	if todayStr == "" {
+		todayStr = time.Now().Format("2006-01-02")
+	}
+	endDate := strings.TrimSpace(alert.EndDate)
+	startDate := strings.TrimSpace(alert.StartDate)
+	if endDate != "" {
+		return endDate < todayStr
+	}
+	if startDate != "" && startDate < todayStr {
+		return true
+	}
+	return false
+}
+
+func (e *RadarEngine) recordSessionNewAlertLocked(alert RadarAlertPayload) {
+	if e == nil || strings.TrimSpace(alert.ID) == "" && strings.TrimSpace(alert.Title) == "" {
+		return
+	}
+	filtered := make([]RadarAlertPayload, 0, len(e.sessionNewAlerts)+1)
+	filtered = append(filtered, alert)
+	for _, existing := range e.sessionNewAlerts {
+		if alert.ID != "" && strings.EqualFold(existing.ID, alert.ID) {
+			continue
+		}
+		if alert.ID == "" && strings.EqualFold(existing.Title, alert.Title) {
+			continue
+		}
+		filtered = append(filtered, existing)
+		if len(filtered) >= 10 {
+			break
+		}
+	}
+	e.sessionNewAlerts = filtered
+}
+
 func buildRadarItemPayload(radarDir string, data *RadarData, item RadarItem, badge, rawSummary string) RadarAlertPayload {
+	return buildRadarItemPayloadWithKind(radarDir, data, item, badge, inferRadarPayloadKind(badge), rawSummary)
+}
+
+func buildRadarItemPayloadWithKind(radarDir string, data *RadarData, item RadarItem, badge, kind, rawSummary string) RadarAlertPayload {
 	catKey := strings.TrimSpace(item.Categoria)
 	catLabel := catKey
 	catColor := radarDefaultAccentColor
@@ -639,11 +873,11 @@ func buildRadarItemPayload(radarDir string, data *RadarData, item RadarItem, bad
 		}
 	}
 
-	summary := strings.TrimSpace(rawSummary)
+	summary := stripRadarTextURLs(rawSummary)
 	if summary == "" {
-		summary = strings.TrimSpace(item.DisponibilidadMX)
+		summary = stripRadarTextURLs(item.DisponibilidadMX)
 	}
-	summary = radarTruncateRunes(summary, 180)
+	summary = radarTruncateRunes(summary, radarNotificationSummaryMaxRunes)
 
 	return RadarAlertPayload{
 		ID:          item.ID,
@@ -653,16 +887,24 @@ func buildRadarItemPayload(radarDir string, data *RadarData, item RadarItem, bad
 		Category:    catLabel,
 		CategoryKey: catKey,
 		Tags:        radarCleanTags(item.Etiquetas),
-		Title:       item.Titulo,
+		Title:       stripRadarTextURLs(item.Titulo),
 		Summary:     summary,
 		Badge:       badge,
+		Kind:        kind,
+		StartDate:   strings.TrimSpace(item.FechaInicio),
+		EndDate:     strings.TrimSpace(item.FechaFin),
+		EventTime:   strings.TrimSpace(item.Hora),
 		Color:       catColor,
-		URL:         RadarDashboardURL(radarDir, item.ID),
+		URL:         "",
 	}
 }
 
 func (e *RadarEngine) buildItemAlert(data *RadarData, item RadarItem, badge, rawSummary string) RadarAlertPayload {
 	return buildRadarItemPayload(e.radarDir, data, item, badge, rawSummary)
+}
+
+func (e *RadarEngine) buildItemAlertWithKind(data *RadarData, item RadarItem, badge, kind, rawSummary string) RadarAlertPayload {
+	return buildRadarItemPayloadWithKind(e.radarDir, data, item, badge, kind, rawSummary)
 }
 
 func radarItemDedupKey(item RadarItem) string {
@@ -675,14 +917,27 @@ func radarItemDedupKey(item RadarItem) string {
 	return ""
 }
 
-// buildRadarRecentAlerts selects up to maxItems Radar payloads ordered by priority:
-// 1) HOY, 2) MAÑANA, 3) ACTIVO / multi-day ongoing items, 4) upcoming & recent Roadmap items.
+func radarPayloadDedupKey(p RadarAlertPayload) string {
+	if id := strings.ToLower(strings.TrimSpace(p.ID)); id != "" {
+		return "id:" + id
+	}
+	if title := strings.ToLower(strings.TrimSpace(p.Title)); title != "" {
+		return "t:" + title
+	}
+	return ""
+}
+
+// buildRadarRecentAlerts selects up to maxItems Radar payloads for session startup without
+// flooding or reviving expired items: HOY -> Se van pronto (<= +2d) -> Próximos (<= +3d).
 func buildRadarRecentAlerts(radarDir string, data *RadarData, now time.Time, maxItems int) []RadarAlertPayload {
+	return buildRadarRecentAlertsWithSession(radarDir, data, now, maxItems, nil)
+}
+
+// buildRadarRecentAlertsWithSession prioritizes live session NUEVO alerts alongside HOY,
+// ending-soon (<= 2d), and imminent upcoming (<= 3d) non-expired Radar items.
+func buildRadarRecentAlertsWithSession(radarDir string, data *RadarData, now time.Time, maxItems int, sessionNew []RadarAlertPayload) []RadarAlertPayload {
 	if maxItems <= 0 {
 		maxItems = radarMaxRecentAlerts
-	}
-	if data == nil {
-		return []RadarAlertPayload{}
 	}
 	if now.IsZero() {
 		now = time.Now()
@@ -690,15 +945,43 @@ func buildRadarRecentAlerts(radarDir string, data *RadarData, now time.Time, max
 
 	todayStr := now.Format("2006-01-02")
 	tomorrowStr := now.AddDate(0, 0, 1).Format("2006-01-02")
+	endingSoonLimit := now.AddDate(0, 0, 2).Format("2006-01-02")
+	upcomingLimit := now.AddDate(0, 0, 3).Format("2006-01-02")
 
-	capHint := len(data.Roadmap) + len(data.Activos)
-	if capHint > maxItems {
-		capHint = maxItems
+	out := make([]RadarAlertPayload, 0, maxItems)
+	seen := make(map[string]bool, maxItems*2)
+
+	addPayload := func(p RadarAlertPayload) {
+		if len(out) >= maxItems {
+			return
+		}
+		key := radarPayloadDedupKey(p)
+		if key == "" || seen[key] {
+			return
+		}
+		seen[key] = true
+		out = append(out, p)
 	}
-	out := make([]RadarAlertPayload, 0, capHint)
-	seen := make(map[string]bool, len(data.Roadmap)+len(data.Activos))
 
-	add := func(item RadarItem, badge, summary string) {
+	// 1. Live session NUEVO alerts added during the current session (still valid/unexpired)
+	for _, s := range sessionNew {
+		if len(out) >= maxItems {
+			break
+		}
+		if isRadarAlertExpired(s, todayStr) {
+			continue
+		}
+		if strings.HasPrefix(s.ID, "radar-batch-") && s.ID != "radar-batch-"+todayStr {
+			continue
+		}
+		addPayload(s)
+	}
+
+	if data == nil {
+		return out
+	}
+
+	addItem := func(item RadarItem, badge, kind, summary string) {
 		if len(out) >= maxItems {
 			return
 		}
@@ -707,107 +990,80 @@ func buildRadarRecentAlerts(radarDir string, data *RadarData, now time.Time, max
 			return
 		}
 		seen[key] = true
-		out = append(out, buildRadarItemPayload(radarDir, data, item, badge, summary))
+		out = append(out, buildRadarItemPayloadWithKind(radarDir, data, item, badge, kind, summary))
 	}
 
 	all := make([]RadarItem, 0, len(data.Roadmap)+len(data.Activos))
 	all = append(all, data.Roadmap...)
 	all = append(all, data.Activos...)
 
-	// 1. Today's items (HOY)
+	// 2. Today's items (HOY)
 	for _, item := range all {
-		fi := strings.TrimSpace(item.FechaInicio)
-		if fi == todayStr || strings.EqualFold(strings.TrimSpace(item.Estado), "HOY") {
-			summary := item.Resumen
-			if h := strings.TrimSpace(item.Hora); h != "" {
-				summary = fmt.Sprintf("%s · %s", h, radarTruncateRunes(item.Resumen, 140))
-			}
-			add(item, "HOY", summary)
-		}
-	}
-
-	// 2. Tomorrow's items (MAÑANA)
-	for _, item := range all {
-		if strings.TrimSpace(item.FechaInicio) == tomorrowStr {
-			summary := item.Resumen
-			if h := strings.TrimSpace(item.Hora); h != "" {
-				summary = fmt.Sprintf("Mañana (%s) · %s", h, radarTruncateRunes(item.Resumen, 130))
-			} else {
-				summary = fmt.Sprintf("Mañana · %s", radarTruncateRunes(item.Resumen, 140))
-			}
-			add(item, "MAÑANA", summary)
-		}
-	}
-
-	// 3. Ongoing / Active items (RADAR_ACTIVOS and multi-day active Roadmap items)
-	for _, item := range data.Activos {
-		badge := strings.ToUpper(strings.TrimSpace(item.Estado))
-		if badge == "" {
-			badge = "ACTIVO"
-		}
-		summary := item.Resumen
-		if ft := strings.TrimSpace(item.FechaTexto); ft != "" {
-			summary = fmt.Sprintf("%s · %s", ft, radarTruncateRunes(item.Resumen, 140))
-		}
-		add(item, badge, summary)
-	}
-	for _, item := range data.Roadmap {
-		fi := strings.TrimSpace(item.FechaInicio)
-		ff := strings.TrimSpace(item.FechaFin)
-		isOngoing := (fi != "" && ff != "" && fi < todayStr && ff >= todayStr) ||
-			strings.EqualFold(strings.TrimSpace(item.Estado), "ACTIVO")
-		if !isOngoing {
+		if isRadarItemExpired(item, todayStr) {
 			continue
 		}
-		summary := item.Resumen
-		if ft := strings.TrimSpace(item.FechaTexto); ft != "" {
-			summary = fmt.Sprintf("%s · %s", ft, radarTruncateRunes(item.Resumen, 140))
+		fi := strings.TrimSpace(item.FechaInicio)
+		if fi == todayStr || strings.EqualFold(strings.TrimSpace(item.Estado), "HOY") {
+			addItem(item, "HOY", "today", formatRadarNotificationSummary(item, ""))
 		}
-		add(item, "ACTIVO", summary)
 	}
 
-	// 4. Remaining upcoming (soonest first) and recent past (newest first) Roadmap items
-	var upcoming, recentPast, undated []RadarItem
-	for _, item := range data.Roadmap {
+	// 3. Ending soon (currently active with FechaFin in [today, today+2d])
+	var endingSoon []RadarItem
+	for _, item := range all {
+		if isRadarItemExpired(item, todayStr) {
+			continue
+		}
 		key := radarItemDedupKey(item)
 		if key == "" || seen[key] {
 			continue
 		}
 		fi := strings.TrimSpace(item.FechaInicio)
-		switch {
-		case fi == "":
-			undated = append(undated, item)
-		case fi > tomorrowStr:
+		ff := strings.TrimSpace(item.FechaFin)
+		if ff != "" && ff >= todayStr && ff <= endingSoonLimit && (fi == "" || fi <= todayStr) {
+			endingSoon = append(endingSoon, item)
+		}
+	}
+	sort.SliceStable(endingSoon, func(i, j int) bool {
+		return strings.TrimSpace(endingSoon[i].FechaFin) < strings.TrimSpace(endingSoon[j].FechaFin)
+	})
+	for _, item := range endingSoon {
+		ff := strings.TrimSpace(item.FechaFin)
+		badge := "SE VA PRONTO"
+		prefix := "Termina pronto"
+		if ff == todayStr {
+			badge = "ÚLTIMO DÍA"
+			prefix = "Último día hoy"
+		}
+		addItem(item, badge, "ending_soon", formatRadarNotificationSummary(item, prefix))
+	}
+
+	// 4. Imminent upcoming items (tomorrow through +3 days, soonest first)
+	var upcoming []RadarItem
+	for _, item := range all {
+		if isRadarItemExpired(item, todayStr) {
+			continue
+		}
+		key := radarItemDedupKey(item)
+		if key == "" || seen[key] {
+			continue
+		}
+		fi := strings.TrimSpace(item.FechaInicio)
+		if fi > todayStr && fi <= upcomingLimit {
 			upcoming = append(upcoming, item)
-		default:
-			recentPast = append(recentPast, item)
 		}
 	}
 	sort.SliceStable(upcoming, func(i, j int) bool {
 		return strings.TrimSpace(upcoming[i].FechaInicio) < strings.TrimSpace(upcoming[j].FechaInicio)
 	})
-	sort.SliceStable(recentPast, func(i, j int) bool {
-		return strings.TrimSpace(recentPast[i].FechaInicio) > strings.TrimSpace(recentPast[j].FechaInicio)
-	})
-
-	emitRest := func(items []RadarItem) {
-		for _, item := range items {
-			badge := strings.ToUpper(strings.TrimSpace(item.Estado))
-			if badge == "" {
-				badge = "RADAR"
-			}
-			summary := item.Resumen
-			if ft := strings.TrimSpace(item.FechaTexto); ft != "" {
-				summary = fmt.Sprintf("%s · %s", ft, radarTruncateRunes(item.Resumen, 140))
-			} else if fi := strings.TrimSpace(item.FechaInicio); fi != "" {
-				summary = fmt.Sprintf("%s · %s", fi, radarTruncateRunes(item.Resumen, 140))
-			}
-			add(item, badge, summary)
+	for _, item := range upcoming {
+		fi := strings.TrimSpace(item.FechaInicio)
+		if fi == tomorrowStr {
+			addItem(item, "MAÑANA", "upcoming", formatRadarNotificationSummary(item, "Mañana"))
+		} else {
+			addItem(item, "PRÓXIMO", "upcoming", formatRadarNotificationSummary(item, ""))
 		}
 	}
-	emitRest(upcoming)
-	emitRest(recentPast)
-	emitRest(undated)
 
 	return out
 }
@@ -820,7 +1076,13 @@ func (e *RadarEngine) updateCache(data *RadarData, now time.Time) {
 		now = time.Now()
 	}
 	todayStr := now.Format("2006-01-02")
-	recent := buildRadarRecentAlerts(e.radarDir, data, now, radarMaxRecentAlerts)
+	e.mu.Lock()
+	radarDir := e.radarDir
+	sessionNew := make([]RadarAlertPayload, len(e.sessionNewAlerts))
+	copy(sessionNew, e.sessionNewAlerts)
+	e.mu.Unlock()
+
+	recent := buildRadarRecentAlertsWithSession(radarDir, data, now, radarMaxRecentAlerts, sessionNew)
 
 	e.mu.Lock()
 	e.cachedData = data
@@ -829,8 +1091,8 @@ func (e *RadarEngine) updateCache(data *RadarData, now time.Time) {
 	e.mu.Unlock()
 }
 
-// RecentAlerts returns up to maxItems (default 25) recent Radar items (HOY, MAÑANA, ACTIVO,
-// upcoming/recent Roadmap), reading js/data.js once on demand if the cache is empty.
+// RecentAlerts returns up to maxItems (default 8) session Radar items (NUEVO, HOY,
+// ÚLTIMO DÍA / SE VA PRONTO, MAÑANA / PRÓXIMO), reading js/data.js once on demand if empty.
 func (e *RadarEngine) RecentAlerts(maxItems int) []RadarAlertPayload {
 	if e == nil {
 		return []RadarAlertPayload{}
@@ -849,6 +1111,8 @@ func (e *RadarEngine) RecentAlerts(maxItems int) []RadarAlertPayload {
 	radarDir := e.radarDir
 	dataPath := e.dataPath
 	cachedData := e.cachedData
+	sessionNew := make([]RadarAlertPayload, len(e.sessionNewAlerts))
+	copy(sessionNew, e.sessionNewAlerts)
 	if cachedData != nil && e.cachedRecentDay == todayStr && maxItems <= len(e.cachedRecent) {
 		out := make([]RadarAlertPayload, maxItems)
 		copy(out, e.cachedRecent[:maxItems])
@@ -875,7 +1139,7 @@ func (e *RadarEngine) RecentAlerts(maxItems int) []RadarAlertPayload {
 		return []RadarAlertPayload{}
 	}
 
-	recent := buildRadarRecentAlerts(radarDir, cachedData, now, maxItems)
+	recent := buildRadarRecentAlertsWithSession(radarDir, cachedData, now, maxItems, sessionNew)
 	if maxItems >= radarMaxRecentAlerts {
 		cachedSlice := recent
 		if len(cachedSlice) > radarMaxRecentAlerts {
@@ -899,7 +1163,9 @@ func (e *RadarEngine) buildBatchNuevoAlert(items []RadarItem, todayStr string) R
 		if i >= 3 {
 			break
 		}
-		titles = append(titles, it.Titulo)
+		if cleanTitle := stripRadarTextURLs(it.Titulo); cleanTitle != "" {
+			titles = append(titles, cleanTitle)
+		}
 	}
 	summary := strings.Join(titles, " · ")
 	if len(items) > 3 {
@@ -911,10 +1177,11 @@ func (e *RadarEngine) buildBatchNuevoAlert(items []RadarItem, todayStr string) R
 		Category:    radarAppName,
 		CategoryKey: "radar_novedades",
 		Title:       fmt.Sprintf("%d nuevas novedades en tu Radar", len(items)),
-		Summary:     radarTruncateRunes(summary, 180),
+		Summary:     radarTruncateRunes(stripRadarTextURLs(summary), radarNotificationSummaryMaxRunes),
 		Badge:       "NUEVO",
+		Kind:        "new",
 		Color:       radarDefaultAccentColor,
-		URL:         RadarDashboardURL(e.radarDir, ""),
+		URL:         "",
 	}
 }
 
@@ -962,7 +1229,11 @@ func (e *RadarEngine) CheckOnce(ctx context.Context) error {
 	if ctx != nil && ctx.Err() != nil {
 		return ctx.Err()
 	}
-	data, err := ParseRadarDataFile(e.dataPath)
+	dataPath := e.DataPath()
+	if strings.TrimSpace(dataPath) == "" {
+		return nil
+	}
+	data, err := ParseRadarDataFile(dataPath)
 	if err != nil {
 		return err
 	}
@@ -1074,9 +1345,14 @@ func (e *RadarEngine) CheckSheetOnce(ctx context.Context) error {
 		return err
 	}
 
-	if e.syncDataJS && e.dataPath != "" {
+	e.mu.Lock()
+	syncDataJS := e.syncDataJS
+	dataPath := e.dataPath
+	e.mu.Unlock()
+
+	if syncDataJS && dataPath != "" {
 		if formatted, fmtErr := FormatRadarDataJS(data); fmtErr == nil {
-			if writeErr := writeRadarDataFileAtomic(e.dataPath, formatted); writeErr != nil {
+			if writeErr := writeRadarDataFileAtomic(dataPath, formatted); writeErr != nil {
 				logDesktopEvent("WARN", "radar", fmt.Sprintf("No se pudo actualizar js/data.js local: %v", writeErr))
 			}
 		}
@@ -1142,20 +1418,24 @@ func resetDebounceTimer(timer **time.Timer, ch *<-chan time.Time, delay time.Dur
 // Run watches <radarDir>\js and <radarDir>\*.gsheet via Win32 FindFirstChangeNotificationW
 // + 20s local stat fallback + 5m ETag safety net when Google Sheet CSV sync is enabled.
 func (e *RadarEngine) Run(ctx context.Context) {
-	hasSheet := strings.TrimSpace(e.sheetCSVURL) != ""
+	hasSheet := strings.TrimSpace(e.SheetCSVURL()) != ""
 	if hasSheet {
 		if err := e.CheckSheetOnce(ctx); err != nil {
 			logDesktopEvent("WARN", "radar", fmt.Sprintf("Error en sincronización inicial desde Sheets (usando respaldo local): %v", err))
-			if localErr := e.CheckOnce(ctx); localErr != nil {
-				logDesktopEvent("WARN", "radar", fmt.Sprintf("Error en revisión inicial local: %v", localErr))
+			if e.DataPath() != "" {
+				if localErr := e.CheckOnce(ctx); localErr != nil {
+					logDesktopEvent("WARN", "radar", fmt.Sprintf("Error en revisión inicial local: %v", localErr))
+				}
 			}
 		}
-	} else if err := e.CheckOnce(ctx); err != nil {
-		logDesktopEvent("WARN", "radar", fmt.Sprintf("Error en revisión inicial: %v", err))
+	} else if e.DataPath() != "" {
+		if err := e.CheckOnce(ctx); err != nil {
+			logDesktopEvent("WARN", "radar", fmt.Sprintf("Error en revisión inicial: %v", err))
+		}
 	}
 
-	lastDataSig := radarFileSignature(e.dataPath)
-	lastGsheetSig := radarFileSignature(e.gsheetPath)
+	lastDataSig := radarFileSignature(e.DataPath())
+	lastGsheetSig := radarFileSignature(e.GsheetPath())
 
 	var debounceTimer *time.Timer
 	var debounceCh <-chan time.Time
@@ -1163,19 +1443,29 @@ func (e *RadarEngine) Run(ctx context.Context) {
 	pendingData := false
 
 	changeCh := make(chan struct{}, 2)
-	if e.dataPath != "" {
-		jsDir := filepath.Dir(e.dataPath)
-		go func() {
-			defer recoverAndLog("radar-watch-js")
-			watchRadarDirNotifications(ctx, jsDir, changeCh)
-		}()
+	watchingJS := false
+	watchingRoot := false
+	startWatchersIfReady := func() {
+		dp := e.DataPath()
+		gp := e.GsheetPath()
+		rd := e.RadarDir()
+		if !watchingJS && dp != "" {
+			watchingJS = true
+			jsDir := filepath.Dir(dp)
+			go func() {
+				defer recoverAndLog("radar-watch-js")
+				watchRadarDirNotifications(ctx, jsDir, changeCh)
+			}()
+		}
+		if !watchingRoot && gp != "" && rd != "" {
+			watchingRoot = true
+			go func() {
+				defer recoverAndLog("radar-watch-root")
+				watchRadarDirNotifications(ctx, rd, changeCh)
+			}()
+		}
 	}
-	if e.gsheetPath != "" && e.radarDir != "" {
-		go func() {
-			defer recoverAndLog("radar-watch-root")
-			watchRadarDirNotifications(ctx, e.radarDir, changeCh)
-		}()
-	}
+	startWatchersIfReady()
 
 	fallbackTicker := time.NewTicker(radarFallbackPollInterval)
 	defer fallbackTicker.Stop()
@@ -1193,16 +1483,18 @@ func (e *RadarEngine) Run(ctx context.Context) {
 
 	checkSignatures := func() {
 		triggered := false
-		if hasSheet && e.gsheetPath != "" {
-			gsig := radarFileSignature(e.gsheetPath)
+		gp := e.GsheetPath()
+		dp := e.DataPath()
+		if hasSheet && gp != "" {
+			gsig := radarFileSignature(gp)
 			if gsig.valid && (!lastGsheetSig.valid || gsig.modUnix != lastGsheetSig.modUnix) {
 				lastGsheetSig = gsig
 				pendingSheet = true
 				triggered = true
 			}
 		}
-		if e.dataPath != "" {
-			dsig := radarFileSignature(e.dataPath)
+		if dp != "" {
+			dsig := radarFileSignature(dp)
 			if dsig.valid && dsig != lastDataSig {
 				lastDataSig = dsig
 				pendingData = true
@@ -1219,9 +1511,41 @@ func (e *RadarEngine) Run(ctx context.Context) {
 			logDesktopEvent("WARN", "radar", fmt.Sprintf("Error al sincronizar Sheets (%s): %v", reason, err))
 			return
 		}
-		if e.dataPath != "" {
+		if dp := e.DataPath(); dp != "" {
 			// Prevent redundant re-parse of js/data.js just written by CheckSheetOnce.
-			lastDataSig = radarFileSignature(e.dataPath)
+			lastDataSig = radarFileSignature(dp)
+		}
+	}
+
+	tryAttachRadarDir := func() {
+		if e.RadarDir() != "" {
+			return
+		}
+		explicitDir, _, _ := getActiveRadarExplicitConfig()
+		discovered := resolveRadarDir(explicitDir)
+		if discovered == "" || !e.AttachRadarDirIfEmpty(discovered) {
+			return
+		}
+		logDesktopEvent("INFO", "radar", fmt.Sprintf("Carpeta Radar de Novedades detectada dinámicamente (%s)", redactUserPath(discovered)))
+		startWatchersIfReady()
+		dp := e.DataPath()
+		gp := e.GsheetPath()
+		if hasSheet {
+			if data := e.CachedData(); data != nil && dp != "" {
+				if formatted, fmtErr := FormatRadarDataJS(data); fmtErr == nil {
+					if writeErr := writeRadarDataFileAtomic(dp, formatted); writeErr != nil {
+						logDesktopEvent("WARN", "radar", fmt.Sprintf("No se pudo sincronizar js/data.js tras montaje: %v", writeErr))
+					}
+				}
+			}
+			lastDataSig = radarFileSignature(dp)
+			lastGsheetSig = radarFileSignature(gp)
+		} else if dp != "" {
+			if err := e.CheckOnce(ctx); err != nil {
+				logDesktopEvent("WARN", "radar", fmt.Sprintf("Error en revisión local tras montaje Radar: %v", err))
+			}
+			lastDataSig = radarFileSignature(dp)
+			lastGsheetSig = radarFileSignature(gp)
 		}
 	}
 
@@ -1237,6 +1561,7 @@ func (e *RadarEngine) Run(ctx context.Context) {
 			checkSignatures()
 
 		case <-fallbackTicker.C:
+			tryAttachRadarDir()
 			checkSignatures()
 
 		case <-debounceCh:
@@ -1258,13 +1583,16 @@ func (e *RadarEngine) Run(ctx context.Context) {
 			runSheetSync("verificación periódica")
 
 		case <-rolloverTicker.C:
+			tryAttachRadarDir()
 			today := e.nowFn().Format("2006-01-02")
 			if today != e.lastDay {
 				e.lastDay = today
 				if hasSheet {
 					runSheetSync("cambio de día")
-				} else if err := e.CheckOnce(ctx); err != nil {
-					logDesktopEvent("WARN", "radar", fmt.Sprintf("Error en cambio de día: %v", err))
+				} else if e.DataPath() != "" {
+					if err := e.CheckOnce(ctx); err != nil {
+						logDesktopEvent("WARN", "radar", fmt.Sprintf("Error en cambio de día: %v", err))
+					}
 				}
 			}
 		}
@@ -1286,7 +1614,7 @@ func getRecentRadarAlerts(maxItems int) []RadarAlertPayload {
 		return items
 	}
 
-	explicitDir, _ := getActiveRadarExplicitConfig()
+	explicitDir, _, _ := getActiveRadarExplicitConfig()
 	radarDir := resolveRadarDir(explicitDir)
 	if radarDir == "" {
 		return []RadarAlertPayload{}
@@ -1298,70 +1626,182 @@ func getRecentRadarAlerts(maxItems int) []RadarAlertPayload {
 	return buildRadarRecentAlerts(radarDir, data, time.Now(), maxItems)
 }
 
-// resolveActiveRadarDashboardTarget resolves either <radarDir>\index.html (isLocalFile=true)
-// or a fallback HTTPS Google Sheet view URL (isLocalFile=false) when no local dashboard exists.
-func resolveActiveRadarDashboardTarget() (target string, isLocalFile bool) {
-	if engine := getActiveRadarEngine(); engine != nil {
-		if indexPath := resolveRadarDashboardIndexPath(engine.RadarDir()); indexPath != "" {
-			return indexPath, true
-		}
-		if webURL := radarSheetWebURL(engine.SheetCSVURL()); webURL != "" {
-			return webURL, false
-		}
+func isWindowsDrivePath(s string) bool {
+	if len(s) < 3 {
+		return false
+	}
+	c := s[0]
+	isLetter := (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+	return isLetter && s[1] == ':' && (s[2] == '\\' || s[2] == '/')
+}
+
+func isDisallowedRadarSpreadsheetURL(raw string) bool {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return false
+	}
+	u, err := url.Parse(trimmed)
+	if err != nil {
+		return true
+	}
+	host := strings.ToLower(u.Hostname())
+	pathLow := strings.ToLower(u.Path)
+	rawLow := strings.ToLower(trimmed)
+	if strings.Contains(host, "docs.google.com") && strings.Contains(pathLow, "/spreadsheets") {
+		return true
+	}
+	if strings.Contains(host, "sheets.google.com") || strings.Contains(pathLow, "/spreadsheets/d/") {
+		return true
+	}
+	if strings.Contains(rawLow, "export?format=csv") ||
+		strings.Contains(rawLow, "format=csv") ||
+		strings.Contains(rawLow, "format=xlsx") ||
+		strings.Contains(rawLow, "format=ods") ||
+		strings.Contains(rawLow, "tqx=out:csv") {
+		return true
+	}
+	return strings.HasSuffix(pathLow, ".csv") ||
+		strings.HasSuffix(pathLow, ".xlsx") ||
+		strings.HasSuffix(pathLow, ".xls") ||
+		strings.HasSuffix(pathLow, ".gsheet")
+}
+
+func radarFileURLToLocalPath(fileURL string) (string, bool) {
+	u, err := url.Parse(strings.TrimSpace(fileURL))
+	if err != nil || !strings.EqualFold(u.Scheme, "file") || u.Host != "" {
 		return "", false
 	}
+	decoded, err := url.PathUnescape(u.Path)
+	if err != nil || len(decoded) < 4 || decoded[0] != '/' {
+		return "", false
+	}
+	drive := decoded[1:]
+	if !isWindowsDrivePath(drive) {
+		return "", false
+	}
+	return filepath.FromSlash(drive), true
+}
 
-	explicitDir, explicitSheet := getActiveRadarExplicitConfig()
-	radarDir := resolveRadarDir(explicitDir)
-	if indexPath := resolveRadarDashboardIndexPath(radarDir); indexPath != "" {
-		return indexPath, true
+func validateLocalRadarHTMLFilePath(candidate string) (string, bool) {
+	trimmed := strings.TrimSpace(candidate)
+	if trimmed == "" || strings.ContainsAny(trimmed, "\r\n\x00") {
+		return "", false
 	}
-	sheetCSVURL := resolveRadarSheetCSVURL(explicitSheet, radarDir)
-	if webURL := radarSheetWebURL(sheetCSVURL); webURL != "" {
-		return webURL, false
+	if strings.HasPrefix(trimmed, `\\`) || strings.HasPrefix(trimmed, "//") {
+		return "", false
 	}
+	if !isWindowsDrivePath(trimmed) {
+		return "", false
+	}
+	for _, seg := range strings.FieldsFunc(trimmed, func(r rune) bool { return r == '\\' || r == '/' }) {
+		if seg == ".." {
+			return "", false
+		}
+	}
+	abs, err := filepath.Abs(trimmed)
+	if err != nil || strings.HasPrefix(abs, `\\`) {
+		return "", false
+	}
+	ext := strings.ToLower(filepath.Ext(abs))
+	if ext != ".html" && ext != ".htm" {
+		return "", false
+	}
+	base := filepath.Base(abs)
+	if strings.EqualFold(base, ".html") || strings.EqualFold(base, ".htm") {
+		return "", false
+	}
+	if !regularFileExists(abs) {
+		return "", false
+	}
+	fileURL := radarFilePathToURL(abs)
+	if fileURL == "" {
+		return "", false
+	}
+	return isAllowedExternalURL(fileURL)
+}
+
+// resolveValidRadarHTMLTarget resolves a validated file:/// or https:// URL for the Radar Roadmap HTML page.
+// Google Sheets and spreadsheet/CSV export URLs are strictly rejected.
+func resolveValidRadarHTMLTarget(explicitHTML, radarDir string) (targetURL string, ok bool) {
+	tryDir := func(dir string) (string, bool) {
+		indexPath := resolveRadarDashboardIndexPath(dir)
+		if indexPath == "" {
+			return "", false
+		}
+		return validateLocalRadarHTMLFilePath(indexPath)
+	}
+
+	// Priority 1: explicitHTML or MEKA_RADAR_HTML
+	htmlCandidate := strings.TrimSpace(explicitHTML)
+	if htmlCandidate == "" {
+		htmlCandidate = strings.TrimSpace(os.Getenv("MEKA_RADAR_HTML"))
+	}
+	if htmlCandidate != "" && !strings.ContainsAny(htmlCandidate, "\r\n\x00") {
+		if isWindowsDrivePath(htmlCandidate) {
+			if u, valid := validateLocalRadarHTMLFilePath(htmlCandidate); valid {
+				return u, true
+			}
+		} else if cleaned, allowed := isAllowedExternalURL(htmlCandidate); allowed && !isDisallowedRadarSpreadsheetURL(cleaned) {
+			if strings.HasPrefix(strings.ToLower(cleaned), "file:///") {
+				if localPath, okPath := radarFileURLToLocalPath(cleaned); okPath && regularFileExists(localPath) {
+					return cleaned, true
+				}
+			} else {
+				return cleaned, true
+			}
+		}
+	}
+
+	// Priority 2: HTML file inside radarDir
+	if strings.TrimSpace(radarDir) != "" {
+		if u, valid := tryDir(radarDir); valid {
+			return u, true
+		}
+	}
+
+	// Priority 3: dynamic re-discovery when radarDir == "" (e.g., Google Drive mounted after boot)
+	if strings.TrimSpace(radarDir) == "" {
+		explicitDir, _, _ := getActiveRadarExplicitConfig()
+		if discovered := resolveRadarDir(explicitDir); discovered != "" {
+			if engine := getActiveRadarEngine(); engine != nil {
+				engine.AttachRadarDirIfEmpty(discovered)
+			}
+			if u, valid := tryDir(discovered); valid {
+				return u, true
+			}
+		}
+	}
+
 	return "", false
 }
 
-// openActiveRadarDashboard opens <radarDir>\index.html (or fallback HTTPS sheet URL)
-// safely via explorer.exe and reaps the child process in a background goroutine.
-func openActiveRadarDashboard() bool {
-	target, isLocalFile := resolveActiveRadarDashboardTarget()
-	if target == "" || strings.ContainsAny(target, "\r\n\x00") {
-		return false
+// resolveActiveRadarDashboardTarget resolves ONLY a validated HTML Roadmap target (file:/// or https://).
+func resolveActiveRadarDashboardTarget() (target string, isLocalFile bool) {
+	_, explicitHTML, _ := getActiveRadarExplicitConfig()
+	radarDir := ""
+	if engine := getActiveRadarEngine(); engine != nil {
+		radarDir = engine.RadarDir()
 	}
-	if isLocalFile {
-		if !strings.EqualFold(filepath.Ext(target), ".html") || !fileExists(target) {
-			return false
-		}
-	} else {
-		cleaned, ok := isAllowedExternalURL(target)
-		if !ok || !strings.HasPrefix(strings.ToLower(cleaned), "https://") {
-			return false
-		}
-		target = cleaned
+	targetURL, ok := resolveValidRadarHTMLTarget(explicitHTML, radarDir)
+	if !ok {
+		return "", false
 	}
+	return targetURL, strings.HasPrefix(strings.ToLower(targetURL), "file:///")
+}
 
-	cmd := exec.Command("explorer.exe", target)
-	cmd.SysProcAttr = &syscall.SysProcAttr{
-		HideWindow:    true,
-		CreationFlags: 0x08000000, // CREATE_NO_WINDOW
-	}
-	if err := cmd.Start(); err != nil {
-		logDesktopEvent("WARN", "radar", fmt.Sprintf("No se pudo abrir panel Radar: %s", sanitizeTextPaths(err.Error())))
+// openActiveRadarDashboard opens ONLY the validated Radar HTML Roadmap target via openExternalURL.
+func openActiveRadarDashboard() bool {
+	targetURL, _ := resolveActiveRadarDashboardTarget()
+	if targetURL == "" || isDisallowedRadarSpreadsheetURL(targetURL) {
 		return false
 	}
-	go func() {
-		defer recoverAndLog("reap-radar-dashboard")
-		_ = cmd.Wait()
-	}()
-	return true
+	return openExternalURL(targetURL)
 }
 
 // startRadarMonitor launches the embedded Radar de Novedades background goroutine
 // bound to MEKA's lifecycle ctx.
-func startRadarMonitor(ctx context.Context, disp nativeDispatcher, explicitDir, explicitSheetURL string) {
-	setActiveRadarExplicitConfig(explicitDir, explicitSheetURL)
+func startRadarMonitor(ctx context.Context, disp nativeDispatcher, explicitDir, explicitHTML, explicitSheetURL string) {
+	setActiveRadarExplicitConfig(explicitDir, explicitHTML, explicitSheetURL)
 	if ctx == nil || isNilDispatcher(disp) {
 		return
 	}
@@ -1369,10 +1809,6 @@ func startRadarMonitor(ctx context.Context, disp nativeDispatcher, explicitDir, 
 		defer recoverAndLog("radar")
 		radarDir := resolveRadarDir(explicitDir)
 		sheetCSVURL := resolveRadarSheetCSVURL(explicitSheetURL, radarDir)
-		if radarDir == "" && sheetCSVURL == "" {
-			logDesktopEvent("INFO", "radar", "Carpeta y hoja Radar de Novedades no encontradas; monitor desactivado")
-			return
-		}
 
 		statePath, err := DefaultRadarStatePath()
 		if err != nil {
@@ -1388,15 +1824,17 @@ func startRadarMonitor(ctx context.Context, disp nativeDispatcher, explicitDir, 
 			return
 		}
 		engine.sheetCSVURL = sheetCSVURL
-		if radarDir == "" {
-			engine.dataPath = ""
-			engine.syncDataJS = false
-		}
 		setActiveRadarEngine(engine)
+
+		if radarDir == "" && sheetCSVURL == "" {
+			logDesktopEvent("INFO", "radar", "Carpeta Radar de Novedades no disponible al iniciar; esperando montaje dinámico")
+			engine.Run(ctx)
+			return
+		}
 
 		mode := "js/data.js local"
 		if sheetCSVURL != "" {
-			if engine.gsheetPath != "" {
+			if engine.GsheetPath() != "" {
 				mode = "Google Sheets CSV + .gsheet en tiempo real"
 			} else {
 				mode = "Google Sheets CSV"

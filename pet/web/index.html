@@ -134,7 +134,7 @@
           </span>
           <span class="stage__header-battery" id="headerBattery" title="Nivel de batería">
             <span class="stage__header-battery-icon" id="headerBatteryIcon" data-ui-icon="battery" aria-hidden="true"></span>
-            <span class="stage__header-battery-text" id="headerBatteryText">92%</span>
+            <span class="stage__header-battery-text" id="headerBatteryText">--%</span>
           </span>
           <button type="button" class="stage__icon-btn" id="topHideTrayBtn" title="Minimizar a la bandeja de Windows" aria-label="Minimizar a la bandeja" data-ui-icon="trayHide"></button>
           <button type="button" class="stage__icon-btn" id="menuBtn" title="Ajustes y modos rápidos" aria-label="Abrir ajustes y modos" aria-expanded="false" aria-controls="stageSettingsCard" data-ui-icon="moreHorizontal"></button>
@@ -174,7 +174,7 @@
             </div>
           </div>
           <div class="proactive-banner__actions radar-banner__actions" id="radarBannerActions">
-            <button type="button" class="proactive-banner__btn radar-banner__btn--open" id="radarOpenBtn">
+            <button type="button" class="proactive-banner__btn radar-banner__btn--open" id="radarOpenBtn" hidden>
               <span class="ui-inline-icon" data-ui-icon="externalApp" aria-hidden="true"></span>
               <span>Ver Roadmap</span>
             </button>
@@ -271,6 +271,8 @@
               <p class="agent-dock__text" id="agentDockText">Lista por aquí. Escríbeme o usa el micrófono cuando quieras.</p>
             </div>
             <span class="bubble__tag" id="bubbleTag" hidden>Autorización</span>
+            <span class="confirm-danger-badge" id="confirmDangerBadge" hidden>Acción sensible</span>
+            <pre class="confirm-preview" id="confirmPreview" hidden></pre>
             <div class="bubble__confirm" id="confirmBar" hidden>
               <button type="button" class="bubble__btn bubble__btn--approve" id="confirmApprove">Permitir</button>
               <button type="button" class="bubble__btn bubble__btn--reject" id="confirmReject">Cancelar</button>
@@ -444,7 +446,7 @@
         </section>
 
         <!-- Centro de Notificaciones estilo Samsung One UI 9 / Dynamic Island -->
-        <section class="stage__notif-card" id="stageNotifCard" aria-label="Centro de notificaciones" hidden>
+        <section class="stage__notif-card" id="stageNotifCard" data-notif-section="system" aria-label="Centro de notificaciones" hidden>
           <div class="notif-card__head">
             <div class="notif-card__head-top">
               <div class="notif-card__title-group">
@@ -457,24 +459,39 @@
               </button>
             </div>
             <div class="notif-card__head-actions">
-              <button type="button" class="notif-card__ask-btn" id="proactiveAskBtn" title="Consultar resumen proactivo"><span class="ui-inline-icon" data-ui-icon="sparkleMini" aria-hidden="true"></span><span>Pendientes</span></button>
+              <button type="button" class="notif-card__ask-btn notif-card__system-btn is-active" id="notifSystemBtn" aria-pressed="true" title="Ver notificaciones del sistema"><span class="ui-inline-icon" data-ui-icon="bell" aria-hidden="true"></span><span>Notifs</span></button>
               <button type="button" class="notif-card__ask-btn notif-card__radar-btn" id="notifRadarBtn" aria-pressed="false" title="Ver Radar de Novedades"><span class="ui-inline-icon" data-ui-icon="radar" aria-hidden="true"></span><span>Radar</span></button>
+              <button type="button" class="notif-card__ask-btn" id="proactiveAskBtn" aria-pressed="false" title="Ver pendientes y recordatorios"><span class="ui-inline-icon" data-ui-icon="sparkleMini" aria-hidden="true"></span><span>Pendientes</span></button>
+              <button type="button" class="notif-card__shortcut-btn" id="radarExternalShortcutBtn" title="Abrir página HTML del Roadmap de Radar" aria-label="Abrir HTML del Roadmap de Radar" data-ui-icon="externalApp"></button>
             </div>
           </div>
 
           <form class="task-quick-form" id="taskQuickForm" autocomplete="off">
-            <input
-              type="text"
-              class="task-quick-form__input"
-              id="taskQuickInput"
-              placeholder="Nuevo recordatorio o tarea..."
-              maxlength="140"
-              aria-label="Crear recordatorio o tarea rápida"
-            />
-            <button type="submit" class="task-quick-form__btn" title="Guardar recordatorio o tarea" aria-label="Guardar tarea" data-ui-icon="plus"></button>
+            <div class="task-quick-form__main">
+              <input
+                type="text"
+                class="task-quick-form__input"
+                id="taskQuickInput"
+                placeholder="Ej. Tomar café en 5 min o Tirar basura..."
+                maxlength="180"
+                aria-label="Crear recordatorio o tarea rápida"
+              />
+              <input
+                type="time"
+                class="task-quick-form__time"
+                id="taskQuickTime"
+                aria-label="Hora del recordatorio"
+                title="Hora opcional (ej. 18:30)"
+              />
+              <button type="submit" class="task-quick-form__btn" id="taskQuickSubmit" title="Guardar recordatorio o tarea" aria-label="Guardar tarea" data-ui-icon="plus"></button>
+            </div>
+            <div class="task-quick-form__chips" role="group" aria-label="Tiempos rápidos">
+              <button type="button" class="task-time-chip" data-offset-min="5" aria-pressed="false">+5m</button>
+              <button type="button" class="task-time-chip" data-offset-min="15" aria-pressed="false">+15m</button>
+              <button type="button" class="task-time-chip" data-offset-min="30" aria-pressed="false">+30m</button>
+              <button type="button" class="task-time-chip" data-offset-min="60" aria-pressed="false">+1h</button>
+            </div>
           </form>
-
-          <div class="radar-inbox-bar" id="radarInboxBar" hidden><span class="radar-inbox-bar__title"><span class="ui-inline-icon" data-ui-icon="radar" aria-hidden="true"></span><span>Radar de Novedades</span></span><div class="radar-inbox-bar__actions"><button type="button" class="notif-brief-mode-btn" id="radarOpenDashboardBtn" title="Abrir Roadmap completo">Abrir Roadmap</button><button type="button" class="notif-brief-mode-btn" id="radarShowAllNotifsBtn" title="Ver todas las notificaciones">Todas</button></div></div>
 
           <div class="notif-scroll-area" id="notifScrollArea">
             <div class="tasks-section" id="proactiveTasksSection" hidden>

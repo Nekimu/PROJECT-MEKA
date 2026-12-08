@@ -6,36 +6,50 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"mime"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
 
 const (
-	NotchWidth        = 236
-	NotchHeight       = 46
-	ExpandedWidth     = 352
-	ExpandedHeight    = 434
-	FixedWindowWidth  = 400
-	FixedWindowHeight = 600
+	NotchWidth           = 236
+	NotchHeight          = 46
+	ExpandedWidth        = 352
+	ExpandedHeight       = 434
+	FixedWindowWidth     = 400
+	FixedWindowHeight    = 600
+	DefaultUIPort        = 8766
+	maxProjectDotEnvBytes = 64 << 10
+)
+
+var (
+	dotEnvKeyRe    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	gdrivePrefixRe = regexp.MustCompile(`(?i)[A-Za-z]:[\\/](?:Mi unidad|My Drive)`)
 )
 
 type Config struct {
 	CoreURL        string
 	Token          string
+	UIPort         int
 	Skin           string
 	WebDir         string
 	RadarDir       string
+	RadarHTML      string
 	RadarSheetURL  string
 	CoreMode       string
 	Debug          bool
@@ -46,9 +60,19 @@ type Config struct {
 	Startup        bool
 	EnableStartup  bool
 	DisableStartup bool
-	ShowWindow     bool
-	StartHidden    bool
-	ServeOnly      string
+	ShowWindow          bool
+	StartHidden         bool
+	ServeOnly           string
+	ReleaseInstanceLock func()
+}
+
+func fatalStartupError(cfg Config, area, title, msg string) {
+	logDesktopEvent("ERROR", area, msg)
+	if !cfg.Silent {
+		showStartupErrorDialog(title, msg)
+	}
+	fmt.Fprintf(os.Stderr, "%s\n", msg)
+	os.Exit(1)
 }
 
 func resolveInitialWindowVisibility(cfg Config) bool {
@@ -69,13 +93,21 @@ func parseFlags() Config {
 	if defaultCore == "" {
 		defaultCore = "ws://127.0.0.1:8765/v1/events"
 	}
-	defaultToken := os.Getenv("MEKA_API_TOKEN")
+	defaultToken := strings.TrimSpace(os.Getenv("MEKA_API_TOKEN"))
+	defaultUIPort := DefaultUIPort
+	if rawPort := strings.TrimSpace(os.Getenv("MEKA_UI_PORT")); rawPort != "" {
+		if parsed, err := strconv.Atoi(rawPort); err == nil && parsed > 0 && parsed <= 65535 {
+			defaultUIPort = parsed
+		}
+	}
 
 	flag.StringVar(&cfg.CoreURL, "core", defaultCore, "URL WebSocket de MEKA Core")
 	flag.StringVar(&cfg.Token, "token", defaultToken, "Token opcional MEKA_API_TOKEN")
+	flag.IntVar(&cfg.UIPort, "ui-port", defaultUIPort, "Puerto local fijo de la interfaz UI (127.0.0.1)")
 	flag.StringVar(&cfg.Skin, "skin", "", "ID del personaje inicial (ej. hana, 2b, kiriko, marin, yotsuba)")
 	flag.StringVar(&cfg.WebDir, "web-dir", "", "Ruta a la carpeta pet/web (autodetectada si se omite)")
 	flag.StringVar(&cfg.RadarDir, "radar-dir", os.Getenv("MEKA_RADAR_DIR"), "Ruta opcional a la carpeta Radar de Novedades")
+	flag.StringVar(&cfg.RadarHTML, "radar-html", os.Getenv("MEKA_RADAR_HTML"), "Ruta o URL opcional al archivo HTML del Roadmap de Radar de Novedades")
 	flag.StringVar(&cfg.RadarSheetURL, "radar-sheet-url", os.Getenv("MEKA_RADAR_SHEET_URL"), "URL opcional del Google Sheet compartido para Radar de Novedades")
 	flag.StringVar(&cfg.CoreMode, "core-mode", "core", "Modo de arranque unificado en segundo plano (core o all)")
 	flag.BoolVar(&cfg.Debug, "debug", false, "Habilitar herramientas de desarrollo (DevTools)")
@@ -269,13 +301,41 @@ func replacePathPrefixInText(text, prefix, replacement string) string {
 	return b.String()
 }
 
+func redactGDrivePrefixes(text string) string {
+	if text == "" {
+		return text
+	}
+	matches := gdrivePrefixRe.FindAllStringIndex(text, -1)
+	if len(matches) == 0 {
+		return text
+	}
+	var b strings.Builder
+	last := 0
+	for _, m := range matches {
+		start, end := m[0], m[1]
+		atStart := start == 0 || isPathBoundaryChar(text[start-1])
+		atEnd := end == len(text) || isPathBoundaryChar(text[end])
+		if !atStart || !atEnd {
+			continue
+		}
+		b.WriteString(text[last:start])
+		b.WriteString("<GDRIVE>")
+		last = end
+	}
+	if last == 0 {
+		return text
+	}
+	b.WriteString(text[last:])
+	return b.String()
+}
+
 // sanitizeTextPaths redacta rutas bajo el perfil del usuario dentro de mensajes CLI o logs.
 func sanitizeTextPaths(text string) string {
 	out := text
 	for _, p := range collectUserPathPrefixes() {
 		out = replacePathPrefixInText(out, p.value, p.label)
 	}
-	return out
+	return redactGDrivePrefixes(out)
 }
 
 // redactUserPath reemplaza el prefijo del directorio de usuario por un marcador portable.
@@ -296,6 +356,118 @@ func formatWebDirForDisplay(webDir string) string {
 		}
 	}
 	return redactUserPath(webDir)
+}
+
+// loadProjectDotEnv lee `<projectRoot>/.env` de forma acotada (máx. 64 KiB)
+// y carga claves válidas únicamente si la variable aún no está definida en el entorno.
+func loadProjectDotEnv(projectRoot string) {
+	trimmedRoot := strings.TrimSpace(projectRoot)
+	if trimmedRoot == "" {
+		return
+	}
+	envPath := filepath.Join(trimmedRoot, ".env")
+	f, err := os.Open(envPath)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+
+	raw, err := io.ReadAll(io.LimitReader(f, maxProjectDotEnvBytes))
+	if err != nil {
+		return
+	}
+	raw = bytes.TrimPrefix(raw, []byte{0xEF, 0xBB, 0xBF})
+
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		if strings.HasPrefix(trimmed, "export ") || strings.HasPrefix(trimmed, "export\t") {
+			trimmed = strings.TrimSpace(trimmed[len("export"):])
+		}
+		eqIdx := strings.IndexByte(trimmed, '=')
+		if eqIdx <= 0 {
+			continue
+		}
+		key := strings.TrimSpace(trimmed[:eqIdx])
+		if !dotEnvKeyRe.MatchString(key) || !strings.HasPrefix(key, "MEKA_") {
+			continue
+		}
+		val := strings.TrimSpace(trimmed[eqIdx+1:])
+		if strings.ContainsAny(val, "\x00\r\n") {
+			continue
+		}
+		if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {
+			val = val[1 : len(val)-1]
+		}
+		if strings.ContainsAny(val, "\x00\r\n") {
+			continue
+		}
+		if os.Getenv(key) == "" {
+			_ = os.Setenv(key, val)
+		}
+	}
+}
+
+func backfillConfigFromEnv(cfg *Config) {
+	if cfg == nil {
+		return
+	}
+	if strings.TrimSpace(cfg.RadarDir) == "" {
+		cfg.RadarDir = strings.TrimSpace(os.Getenv("MEKA_RADAR_DIR"))
+	}
+	if strings.TrimSpace(cfg.RadarHTML) == "" {
+		cfg.RadarHTML = strings.TrimSpace(os.Getenv("MEKA_RADAR_HTML"))
+	}
+	if strings.TrimSpace(cfg.RadarSheetURL) == "" {
+		cfg.RadarSheetURL = strings.TrimSpace(os.Getenv("MEKA_RADAR_SHEET_URL"))
+	}
+	if strings.TrimSpace(cfg.Token) == "" {
+		cfg.Token = strings.TrimSpace(os.Getenv("MEKA_API_TOKEN"))
+	}
+}
+
+// ensureProjectAPIToken lee `<projectRoot>/data/api_token` o crea uno atómicamente (32 bytes base64url)
+// antes de lanzar MEKA Core y construir la URL autenticada de la isla.
+func ensureProjectAPIToken(projectRoot string) (string, error) {
+	if strings.TrimSpace(projectRoot) == "" {
+		return "", errors.New("raíz del proyecto vacía")
+	}
+	tokenPath := filepath.Join(projectRoot, "data", "api_token")
+	for attempt := 0; attempt < 3; attempt++ {
+		if raw, err := os.ReadFile(tokenPath); err == nil {
+			if tok := strings.TrimSpace(string(raw)); tok != "" {
+				return tok, nil
+			}
+		}
+		if err := os.MkdirAll(filepath.Dir(tokenPath), 0o755); err != nil {
+			return "", fmt.Errorf("mkdir data: %w", err)
+		}
+		buf := make([]byte, 32)
+		if _, err := rand.Read(buf); err != nil {
+			return "", fmt.Errorf("rand token: %w", err)
+		}
+		tok := base64.RawURLEncoding.EncodeToString(buf)
+		f, err := os.OpenFile(tokenPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		if err != nil {
+			if errors.Is(err, os.ErrExist) {
+				continue
+			}
+			return "", fmt.Errorf("write api_token: %w", err)
+		}
+		_, writeErr := f.WriteString(tok)
+		closeErr := f.Close()
+		if writeErr != nil {
+			return "", writeErr
+		}
+		if closeErr != nil {
+			return "", closeErr
+		}
+		return tok, nil
+	}
+	return "", fmt.Errorf("no se pudo leer ni crear %s", redactUserPath(tokenPath))
 }
 
 // newWebHandler construye el servidor HTTP local para `pet/web` con tipos MIME correctos
@@ -393,14 +565,10 @@ func main() {
 	webDir, err := resolveWebDir(cfg.WebDir)
 	if err != nil {
 		errMsg := sanitizeTextPaths(err.Error())
-		logDesktopEvent("ERROR", "startup", fmt.Sprintf("resolveWebDir falló: %s", errMsg))
-		if !cfg.Silent {
-			showStartupErrorDialog("MEKA · Error de arranque", fmt.Sprintf("No se encontraron los archivos web de MEKA:\n%s", errMsg))
-		}
-		fmt.Fprintf(os.Stderr, "Error: %s\n", errMsg)
-		os.Exit(1)
+		fatalStartupError(cfg, "startup", "MEKA · Error de arranque", fmt.Sprintf("No se encontraron los archivos web de MEKA:\n%s", errMsg))
 	}
 	cfg.WebDir = webDir
+	projectRoot := filepath.Dir(filepath.Dir(webDir))
 
 	if cfg.Uninstall {
 		if err := runUninstaller(cfg, webDir); err != nil {
@@ -427,19 +595,46 @@ func main() {
 		return
 	}
 
-	listenAddr := "127.0.0.1:0"
+	loadProjectDotEnv(projectRoot)
+	backfillConfigFromEnv(&cfg)
+
+	if strings.TrimSpace(cfg.Token) == "" {
+		tokenRoot := resolveProjectRoot(webDir)
+		if tokenRoot == "" {
+			tokenRoot = projectRoot
+		}
+		if tok, tokErr := ensureProjectAPIToken(tokenRoot); tokErr == nil && tok != "" {
+			cfg.Token = tok
+			_ = os.Setenv("MEKA_API_TOKEN", tok)
+		} else if tokErr != nil {
+			logDesktopEvent("WARN", "auth", fmt.Sprintf("No se pudo leer/generar data/api_token: %v", tokErr))
+		}
+	} else {
+		_ = os.Setenv("MEKA_API_TOKEN", strings.TrimSpace(cfg.Token))
+	}
+
+	if cfg.ServeOnly == "" {
+		releaseLock, ok := acquireAppInstanceLock(cfg)
+		if !ok {
+			logDesktopEvent("INFO", "startup", "Ya existía una instancia activa de MEKA; enfocando ventana previa")
+			return
+		}
+		defer releaseLock()
+		cfg.ReleaseInstanceLock = releaseLock
+	}
+
+	uiPort := cfg.UIPort
+	if uiPort <= 0 || uiPort > 65535 {
+		uiPort = DefaultUIPort
+	}
+	listenAddr := fmt.Sprintf("127.0.0.1:%d", uiPort)
 	if cfg.ServeOnly != "" {
 		listenAddr = cfg.ServeOnly
 	}
 
-	ln, err := net.Listen("tcp", listenAddr)
+	ln, err := listenFixedUIServer(listenAddr)
 	if err != nil {
-		logDesktopEvent("ERROR", "startup", fmt.Sprintf("net.Listen(%s) falló: %v", listenAddr, err))
-		if !cfg.Silent {
-			showStartupErrorDialog("MEKA · Error de red local", fmt.Sprintf("No se pudo abrir puerto local (%s):\n%v", listenAddr, err))
-		}
-		fmt.Fprintf(os.Stderr, "No se pudo abrir puerto local (%s): %v\n", listenAddr, err)
-		os.Exit(1)
+		fatalStartupError(cfg, "startup", "MEKA · Puerto local ocupado", fmt.Sprintf("El puerto UI fijo %s está ocupado o no disponible:\n%v", listenAddr, err))
 	}
 	defer ln.Close()
 
@@ -461,12 +656,7 @@ func main() {
 	}()
 
 	if err := verifyLocalWebServer(ln.Addr().String()); err != nil {
-		logDesktopEvent("ERROR", "startup", err.Error())
-		if !cfg.Silent {
-			showStartupErrorDialog("MEKA · Verificador de arranque", fmt.Sprintf("El servidor local de interfaz no respondió a tiempo:\n%v", err))
-		}
-		fmt.Fprintf(os.Stderr, "Error en verificador de arranque: %v\n", err)
-		os.Exit(1)
+		fatalStartupError(cfg, "startup", "MEKA · Verificador de arranque", fmt.Sprintf("El servidor local de interfaz no respondió a tiempo:\n%v", err))
 	}
 
 	stopHTTP := func() {
@@ -476,11 +666,6 @@ func main() {
 	}
 
 	if err := runNativeWindowWithShutdown(cfg, targetURL, stopHTTP); err != nil {
-		logDesktopEvent("ERROR", "startup", fmt.Sprintf("runNativeWindow falló: %v", err))
-		if !cfg.Silent {
-			showStartupErrorDialog("MEKA · Error de ventana", fmt.Sprintf("No se pudo iniciar la ventana nativa:\n%v", err))
-		}
-		fmt.Fprintf(os.Stderr, "Error en ventana nativa: %v\n", err)
-		os.Exit(1)
+		fatalStartupError(cfg, "startup", "MEKA · Error de ventana", fmt.Sprintf("No se pudo iniciar la ventana nativa:\n%v", err))
 	}
 }

@@ -14,6 +14,16 @@
   const hasNativeHost = () =>
     typeof window.mekaStartDrag === "function" || Boolean(window.MEKA_NATIVE);
   const params = new URLSearchParams(location.search);
+  const BOOT_TOKEN = params.get("token") || "";
+  if (params.has("token")) {
+    params.delete("token");
+    try {
+      if (typeof window.history?.replaceState === "function") {
+        const cleanQuery = params.toString();
+        window.history.replaceState(null, "", `${location.pathname || "/"}${cleanQuery ? `?${cleanQuery}` : ""}${location.hash || ""}`);
+      }
+    } catch (_) {}
+  }
   const IS_DESKTOP = hasNativeHost() || params.has("desktop");
   const DEFAULT_CORE_URL = "ws://127.0.0.1:8765/v1/events";
 
@@ -135,6 +145,7 @@
     proactiveSnoozeBtn: $("proactiveSnoozeBtn"),
     proactiveCloseBtn: $("proactiveCloseBtn"),
     proactiveAskBtn: $("proactiveAskBtn"),
+    notifSystemBtn: $("notifSystemBtn"),
     proactiveTasksSection: $("proactiveTasksSection"),
     radarBanner: $("radarBanner"),
     radarBannerIcon: $("radarBannerIcon"),
@@ -145,6 +156,7 @@
     radarOpenBtn: $("radarOpenBtn"),
     radarCloseBtn: $("radarCloseBtn"),
     notifRadarBtn: $("notifRadarBtn"),
+    radarExternalShortcutBtn: $("radarExternalShortcutBtn"),
     radarInboxBar: $("radarInboxBar"),
     radarOpenDashboardBtn: $("radarOpenDashboardBtn"),
     radarShowAllNotifsBtn: $("radarShowAllNotifsBtn"),
@@ -206,6 +218,8 @@
     bubbleSpeaker: $("bubbleSpeaker"),
     bubbleTag: $("bubbleTag"),
     bubbleText: $("bubbleText"),
+    confirmPreview: $("confirmPreview"),
+    confirmDangerBadge: $("confirmDangerBadge"),
     confirmBar: $("confirmBar"),
     confirmApprove: $("confirmApprove"),
     confirmReject: $("confirmReject"),
@@ -290,6 +304,8 @@
     coreResetSessionBtn: $("coreResetSessionBtn"),
     taskQuickForm: $("taskQuickForm"),
     taskQuickInput: $("taskQuickInput"),
+    taskQuickTime: $("taskQuickTime"),
+    taskQuickSubmit: $("taskQuickSubmit"),
     notifBriefHeader: $("notifBriefHeader"),
     notifStackCounter: $("notifStackCounter"),
     notifStackModeBtn: $("notifStackModeBtn"),
@@ -404,11 +420,21 @@
   let activeProactiveAlert = null;
   const RADAR_ALERT_AUTO_HIDE_MS = 12_000;
   const RADAR_INBOX_STORAGE_KEY = "meka.radar.inbox.v1";
+  const RADAR_SESSION_STORAGE_KEY = "meka.radar.session.v2";
   const RADAR_DISMISSED_STORAGE_KEY = "meka.radar.dismissed.v1";
-  const RADAR_INBOX_MAX_ITEMS = 60;
+  const RADAR_INBOX_MAX_ITEMS = 8;
+  const RADAR_SESSION_MAX_ITEMS = 20;
+  const LOCAL_TASKS_STORAGE_KEY = "meka.local.tasks.v1";
   let localRadarInbox = [];
   let dismissedRadarIds = new Set();
-  let radarFilterOnly = false;
+  let taskAlarmTimer = null;
+  let taskTickTimer = null;
+  let hannaPulseTimer = null;
+  let activeTaskChipMinutes = 0;
+  let offlineLocalTaskSeq = -5000;
+  const firedTaskReminderKeys = new Map();
+  let notifSection = "system"; // "system" | "tasks" | "radar"
+  let notifSectionSwitchTimer = null;
   let activeRadarAlert = null;
   let radarAutoHideTimer = null;
   let radarAutoHideDeadline = 0;
@@ -446,7 +472,7 @@
   let lastVolumeMuted = null;
   let petDoubleClickToggle = false;
   let heightUpdateRafId = null;
-  const HANNA_HISTORY_LIMIT = 200;
+  const HANNA_HISTORY_LIMIT = 10;
   let hannaMessageHistory = [];
   let hannaActiveIndex = 0;
   let hannaMessageSeq = 0;
@@ -460,6 +486,11 @@
   const STACK_WHEEL_COOLDOWN_MS = 240;
   const boundStackDecks = new WeakSet();
   const stackGlideTimers = new WeakMap();
+  const stackPostLayoutRafs = new WeakMap();
+  const proactiveCooldowns = new Map();
+  const recentNonRadarNotifTimes = [];
+  let contextFocusStartedAt = 0;
+  let lastPowerLow20 = false;
 
   const core = {
     ws: null,
@@ -505,7 +536,7 @@
       const token =
         tokenOverride !== undefined
           ? tokenOverride
-          : core.token || params.get("token") || (els.coreToken ? els.coreToken.value.trim() : "");
+          : core.token || BOOT_TOKEN || (els.coreToken ? els.coreToken.value.trim() : "");
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       return { baseUrl: `${httpProto}//${u.host}`, headers, token };
     } catch {
@@ -829,11 +860,17 @@
   }
 
   function isTaskQuickInputActive() {
+    const quickForm = els.taskQuickForm || $("taskQuickForm");
     const quickInput = els.taskQuickInput || $("taskQuickInput");
-    if (!quickInput) return false;
+    const quickTime = els.taskQuickTime || $("taskQuickTime");
+    if (!quickInput && !quickTime) return false;
     const active = typeof document !== "undefined" ? document.activeElement : null;
-    if (active === quickInput) return true;
-    return typeof quickInput.value === "string" && quickInput.value.trim().length > 0;
+    if (active && (active === quickInput || active === quickTime || (quickForm && active.closest?.("#taskQuickForm") === quickForm))) {
+      return true;
+    }
+    if (typeof quickInput?.value === "string" && quickInput.value.trim().length > 0) return true;
+    if (typeof quickTime?.value === "string" && quickTime.value.trim().length > 0) return true;
+    return activeTaskChipMinutes > 0;
   }
 
   function isAnyStageInputActive() {
@@ -841,9 +878,7 @@
     if (isStageInputElement(active)) return true;
     const chatVal = els.chatInput?.value;
     if (typeof chatVal === "string" && chatVal.trim().length > 0) return true;
-    const quickVal = (els.taskQuickInput || $("taskQuickInput"))?.value;
-    if (typeof quickVal === "string" && quickVal.trim().length > 0) return true;
-    return false;
+    return isTaskQuickInputActive();
   }
 
   function isStageHovered() {
@@ -1272,6 +1307,8 @@
       particle,
       duration,
       confirmId,
+      confirmPreview,
+      confirmDanger,
       directToDock,
       dockTone,
       dockBadge,
@@ -1314,6 +1351,8 @@
       say(text, {
         duration: confirmId ? (duration ?? 120_000) : undefined,
         confirmId,
+        confirmPreview,
+        confirmDanger,
         directToDock,
         dockTone,
         dockBadge,
@@ -1966,25 +2005,93 @@
     }
   }
 
-  function syncStackContainerHeight(container, minHeightPx = 56) {
+  const stackCardMinHeights = new WeakMap();
+  const observedStackContainers = new WeakSet();
+  const observedStackFrontCards = new WeakMap();
+  const stackCardToContainer = new WeakMap();
+  let stackResizeObserver = null;
+
+  function ensureStackResizeObserver() {
+    if (stackResizeObserver || typeof ResizeObserver !== "function") return stackResizeObserver;
+    stackResizeObserver = new ResizeObserver((entries) => {
+      if (!notchExpanded) return;
+      const seen = new Set();
+      for (const entry of entries || []) {
+        const target = entry?.target;
+        if (!target) continue;
+        const container = stackCardToContainer.get(target) || target;
+        if (!container || seen.has(container)) continue;
+        seen.add(container);
+        const minH = stackCardMinHeights.get(container) || 56;
+        applyStackContainerHeight(container, minH);
+      }
+    });
+    return stackResizeObserver;
+  }
+
+  function observeStackGeometry(container, frontCard, minH) {
+    if (!container) return;
+    stackCardMinHeights.set(container, minH);
+    const ro = ensureStackResizeObserver();
+    if (!ro) return;
+    if (!observedStackContainers.has(container)) {
+      observedStackContainers.add(container);
+      try { ro.observe(container); } catch (_) {}
+    }
+    const prevFront = observedStackFrontCards.get(container) || null;
+    if (prevFront && prevFront !== frontCard) {
+      try { ro.unobserve?.(prevFront); } catch (_) {}
+      stackCardToContainer.delete(prevFront);
+      observedStackFrontCards.delete(container);
+    }
+    if (frontCard && prevFront !== frontCard) {
+      stackCardToContainer.set(frontCard, container);
+      observedStackFrontCards.set(container, frontCard);
+      try { ro.observe(frontCard); } catch (_) {}
+    }
+  }
+
+  function measureFrontStackCardHeight(frontCard, minH) {
+    if (!frontCard) return minH;
+    const oh = Number(frontCard.offsetHeight) || 0;
+    const measured = oh > 0 ? oh : (Number(frontCard.scrollHeight) || 0);
+    return Math.ceil(Math.min(220, Math.max(minH, measured)));
+  }
+
+  function applyStackContainerHeight(container, minHeightPx = 56) {
     if (!container) return 0;
     const minH = Number.isFinite(Number(minHeightPx)) && Number(minHeightPx) > 0 ? Number(minHeightPx) : 56;
     const frontCard = findStackFrontCard(container);
+    observeStackGeometry(container, frontCard, minH);
     if (!frontCard) {
       container.style?.removeProperty?.("--stack-card-h");
       requestExpandedHeightUpdate();
       return 0;
     }
-    const measured = Math.max(
-      Number(frontCard.offsetHeight) || 0,
-      Number(frontCard.scrollHeight) || 0
-    );
-    const h = Math.ceil(Math.max(minH, measured));
+    const h = measureFrontStackCardHeight(frontCard, minH);
     const val = `${h}px`;
     if (container.style?.getPropertyValue?.("--stack-card-h") !== val) {
       container.style?.setProperty?.("--stack-card-h", val);
     }
     requestExpandedHeightUpdate();
+    return h;
+  }
+
+  function syncStackContainerHeight(container, minHeightPx = 56) {
+    const h = applyStackContainerHeight(container, minHeightPx);
+    if (container && notchExpanded && typeof requestAnimationFrame === "function") {
+      const prevId = stackPostLayoutRafs.get(container);
+      if (prevId != null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(prevId);
+      }
+      const rafId = requestAnimationFrame(() => {
+        stackPostLayoutRafs.delete(container);
+        if (notchExpanded) {
+          applyStackContainerHeight(container, minHeightPx);
+        }
+      });
+      stackPostLayoutRafs.set(container, rafId);
+    }
     return h;
   }
 
@@ -1995,7 +2102,7 @@
     if (stageView === "notifs") {
       const listEl = els.stageNotifList || $("stageNotifList");
       if (listEl?.classList?.contains?.("is-stacked")) {
-        syncStackContainerHeight(listEl, 84);
+        syncStackContainerHeight(listEl, 64);
       }
     }
   }
@@ -2017,9 +2124,6 @@
         return;
       }
 
-      if (typeof event.preventDefault === "function") event.preventDefault();
-      if (typeof event.stopPropagation === "function") event.stopPropagation();
-
       const rawDy = Number(event.deltaY) || 0;
       const rawDx = Number(event.deltaX) || 0;
       if (rawDy === 0 && rawDx !== 0) return;
@@ -2027,6 +2131,26 @@
       const scale = event.deltaMode === 1 ? 16 : (event.deltaMode === 2 ? 400 : 1);
       const dy = rawDy * scale;
       if (dy === 0) return;
+
+      // Dejar que el scroll interno nativo (sin barra visible) funcione antes de voltear la tarjeta
+      const scrollTarget = event.target?.closest?.(".notif-item__body, .brief-stack__card-text");
+      if (scrollTarget) {
+        const sh = Number(scrollTarget.scrollHeight) || 0;
+        const ch = Number(scrollTarget.clientHeight) || 0;
+        if (sh > ch + 1) {
+          const st = Number(scrollTarget.scrollTop) || 0;
+          const canScrollDown = dy > 0 && st + ch < sh - 1;
+          const canScrollUp = dy < 0 && st > 1;
+          if (canScrollDown || canScrollUp) {
+            wheelAccum = 0;
+            if (typeof event.stopPropagation === "function") event.stopPropagation();
+            return;
+          }
+        }
+      }
+
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      if (typeof event.stopPropagation === "function") event.stopPropagation();
 
       const now = Date.now();
       if (now - lastWheelTriggerAt < STACK_WHEEL_COOLDOWN_MS) {
@@ -2494,6 +2618,26 @@
     }
   }
 
+  function setConfirmDetailsUI(previewRaw, isDanger) {
+    const previewEl = els.confirmPreview || $("confirmPreview");
+    const dangerBadgeEl = els.confirmDangerBadge || $("confirmDangerBadge");
+    const previewText = String(previewRaw || "").trim().slice(0, 300);
+    if (previewEl) {
+      previewEl.textContent = previewText;
+      previewEl.hidden = !previewText;
+    }
+    if (dangerBadgeEl) {
+      dangerBadgeEl.hidden = !isDanger;
+    }
+    if (els.agentReplyDock) {
+      if (isDanger) {
+        els.agentReplyDock.dataset.danger = "true";
+      } else {
+        delete els.agentReplyDock.dataset.danger;
+      }
+    }
+  }
+
   async function flushBubbleToDock() {
     const queued = pendingBubbleDock;
     pendingBubbleDock = null;
@@ -2575,6 +2719,7 @@
       pendingConfirmId = confirmId;
       if (els.bubbleTag) els.bubbleTag.hidden = false;
       if (els.confirmBar) els.confirmBar.hidden = false;
+      setConfirmDetailsUI(opts.confirmPreview, Boolean(opts.confirmDanger));
       if (els.agentReplyDock) els.agentReplyDock.dataset.confirmPending = "true";
       updateAgentDock(text, { tone: dockTone, badge: dockBadge, animate: "catch" });
 
@@ -2584,6 +2729,7 @@
           pendingConfirmId = null;
           if (els.confirmBar) els.confirmBar.hidden = true;
           if (els.bubbleTag) els.bubbleTag.hidden = true;
+          setConfirmDetailsUI("", false);
           if (els.agentReplyDock) delete els.agentReplyDock.dataset.confirmPending;
           if (!flushPendingDockQueue()) {
             updateAgentDock("Tiempo de espera de autorización agotado.", {
@@ -2615,6 +2761,7 @@
 
     if (els.confirmBar) els.confirmBar.hidden = true;
     if (els.bubbleTag) els.bubbleTag.hidden = true;
+    setConfirmDetailsUI("", false);
     if (els.agentReplyDock) delete els.agentReplyDock.dataset.confirmPending;
     updateAgentDock(text, {
       tone: dockTone,
@@ -2652,6 +2799,7 @@
     pendingBubbleDock = null;
     if (els.confirmBar) els.confirmBar.hidden = true;
     if (els.bubbleTag) els.bubbleTag.hidden = true;
+    setConfirmDetailsUI("", false);
     if (els.agentReplyDock) delete els.agentReplyDock.dataset.confirmPending;
     ensureBubbleAlwaysHidden();
 
@@ -2801,6 +2949,11 @@
       };
       ensureRadarButtonHydrated(els.notifRadarBtn || $("notifRadarBtn"));
       ensureRadarButtonHydrated(els.settingsRadarBtn || $("settingsRadarBtn"));
+
+      const radarShortcutBtn = els.radarExternalShortcutBtn || $("radarExternalShortcutBtn");
+      if (radarShortcutBtn && icons.UI_ICONS?.externalApp && !String(radarShortcutBtn.innerHTML || "").includes("<svg")) {
+        radarShortcutBtn.innerHTML = icons.UI_ICONS.externalApp;
+      }
 
       const compactClose = els.compactNotifCloseBtn || $("compactNotifCloseBtn");
       if (compactClose && icons.UI_ICONS?.close && !String(compactClose.innerHTML || "").includes("<svg")) {
@@ -3619,9 +3772,88 @@
       .replace(/'/g, "&#039;");
   }
 
+  const SHORT_MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+  function normalizeNotifTimestampMs(raw, fallbackMs = Date.now()) {
+    if (raw == null || raw === "") return fallbackMs;
+    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+      return raw > 1e11 ? Math.trunc(raw) : Math.trunc(raw * 1000);
+    }
+    if (typeof raw === "string") {
+      const trimmed = raw.trim();
+      if (!trimmed) return fallbackMs;
+      const asNum = Number(trimmed);
+      if (Number.isFinite(asNum) && asNum > 0) {
+        return asNum > 1e11 ? Math.trunc(asNum) : Math.trunc(asNum * 1000);
+      }
+      const parsed = Date.parse(trimmed);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        return Math.trunc(parsed);
+      }
+    }
+    return fallbackMs;
+  }
+
+  function resolveNotifReceivedAtMs(item, fallbackMs = Date.now()) {
+    if (!item || typeof item !== "object") return fallbackMs;
+    const candidate = item.receivedAt ?? item.created_at ?? item.timestamp ?? item.ts ?? item.time;
+    return normalizeNotifTimestampMs(candidate, fallbackMs);
+  }
+
+  function ensureNotifTimestamps(item, fallbackMs = Date.now()) {
+    if (!item || typeof item !== "object") return item;
+    const receivedAt = resolveNotifReceivedAtMs(item, fallbackMs);
+    item.receivedAt = receivedAt;
+    if (typeof item.time !== "number" || !Number.isFinite(item.time) || item.time <= 0) {
+      item.time = receivedAt / 1000;
+    }
+    return item;
+  }
+
+  function getLocalDateKey(tsMs) {
+    const ms = normalizeNotifTimestampMs(tsMs, NaN);
+    if (!Number.isFinite(ms)) return "";
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) return "";
+    const yyyy = String(d.getFullYear());
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function isPastDayNotif(item, todayDateKey = getLocalDateKey(Date.now())) {
+    const receivedAt = resolveNotifReceivedAtMs(item, NaN);
+    const itemDateKey = getLocalDateKey(receivedAt);
+    return Boolean(itemDateKey && todayDateKey && itemDateKey < todayDateKey);
+  }
+
+  function formatPastDayLabel(tsMs) {
+    const ms = normalizeNotifTimestampMs(tsMs, NaN);
+    if (!Number.isFinite(ms)) return "Anterior";
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) return "Anterior";
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const itemDayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const dayDiff = Math.round((todayStart - itemDayStart) / 86_400_000);
+    if (dayDiff === 1) return "Ayer";
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mon = SHORT_MONTHS_ES[d.getMonth()] || "";
+    return `${dd} ${mon}`.trim();
+  }
+
+  function sortNotifItemsByRecency(items, todayDateKey = getLocalDateKey(Date.now())) {
+    return items.slice().sort((a, b) => {
+      const aPast = isPastDayNotif(a, todayDateKey) ? 1 : 0;
+      const bPast = isPastDayNotif(b, todayDateKey) ? 1 : 0;
+      if (aPast !== bPast) return aPast - bPast;
+      return resolveNotifReceivedAtMs(b, 0) - resolveNotifReceivedAtMs(a, 0);
+    });
+  }
+
   function formatNotifTime(time) {
     if (!time) return "Ahora";
-    const ts = typeof time === "number" ? (time > 1e11 ? time : time * 1000) : Date.now();
+    const ts = normalizeNotifTimestampMs(time, Date.now());
     const date = new Date(ts);
     if (isNaN(date.getTime())) return "Ahora";
     const now = Date.now();
@@ -3751,6 +3983,24 @@
     }, durationMs);
   }
 
+  function stripNotificationUrls(text) {
+    let s = String(text ?? "");
+    if (!s) return "";
+    s = s
+      .replace(/\(\s*(?:https?:\/\/|file:\/\/\/|www\.)[^\s)]+\s*\)/gi, " ")
+      .replace(/\[\s*(?:https?:\/\/|file:\/\/\/|www\.)[^\s\]]+\s*\]/gi, " ")
+      .replace(/(^|[^A-Za-z0-9_])(?:https?:\/\/|file:\/\/\/|www\.)\S+/gi, "$1")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/(?:[ \t]*[·•][ \t]*){2,}/g, " · ")
+      .replace(/(?:[ \t]*[—–][ \t]*){2,}/g, " — ")
+      .replace(/^[ \t]*(?:[·•—–|:,]|-(?!\d))+[ \t]*/g, "")
+      .replace(/[ \t]*[:|·•—–,-]+[ \t]*$/g, "")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\s*\n\s*\n+/g, "\n")
+      .trim();
+    return s;
+  }
+
   function renderNotifBrief() {
     if (!els.briefNotif) return;
     const count = notificationInbox.length;
@@ -3797,8 +4047,8 @@
         latest.aumid
       );
       const app = String(latest.app || "Notificación").trim();
-      const rawTitle = String(latest.title || "").trim();
-      const body = String(latest.body || "").trim();
+      const rawTitle = stripNotificationUrls(latest.title || "");
+      const body = stripNotificationUrls(latest.body || "");
       const dedupTitle = rawTitle && rawTitle.toLowerCase() !== app.toLowerCase() ? rawTitle : "";
       singleLine = `${app} · ${dedupTitle || body || "Nueva notificación"}`;
       if (els.briefNotifTitle) {
@@ -3857,18 +4107,27 @@
       notif.detectBody || notif.body,
       notif.aumid
     );
-    const appName = String(notif.app || "Sistema").trim() || "Sistema";
-    const titleStr = String(notif.title || "").trim();
+    const isRadar = isRadarNotificationItem(notif);
+    const appName = stripNotificationUrls(notif.app || "Sistema") || "Sistema";
+    const titleStr = stripNotificationUrls(notif.title || "");
     const effectiveTitle = titleStr && titleStr.toLowerCase() !== appName.toLowerCase() ? titleStr : "";
-    const bodyStr = String(notif.body || "");
-    const timeStr = formatNotifTime(notif.time);
+    const bodyStr = stripNotificationUrls(notif.body || "");
+    const receivedAtMs = resolveNotifReceivedAtMs(notif);
+    const todayDateKey = getLocalDateKey(Date.now());
+    const pastDay = isPastDayNotif(notif, todayDateKey);
+    const staleBadgeText = pastDay ? `No vista · ${formatPastDayLabel(receivedAtMs)}` : "";
+    const timeStr = formatNotifTime(receivedAtMs);
     const brandStr = String(spec.brand || "system");
     const colorStr = String(spec.color || "#38bdf8");
 
+    const freeGameStoreHost = isRadar && isFreeGamesCategory(notif?.category) ? extractAllowedStoreHost(notif?.url) : "";
+    const showFreeGameOpenBtn = Boolean(freeGameStoreHost);
+    const freeGameBtnText = showFreeGameOpenBtn ? `Abrir en ${freeGameStoreHost}` : "Abrir";
     let headEl;
     let appMetaEl;
     let brandEl;
     let appEl;
+    let staleBadgeEl;
     let timeEl;
     let headDismissBtn;
     let contentEl;
@@ -3880,8 +4139,10 @@
 
     if (!card) {
       card = document.createElement("div");
-      card.className = "notif-item";
+      card.className = pastDay ? "notif-item is-past-day" : "notif-item";
       setAttrIfChanged(card, "data-notif-id", idStr);
+      setAttrIfChanged(card, "data-is-radar", isRadar ? "true" : null);
+      setAttrIfChanged(card, "data-free-game", showFreeGameOpenBtn ? "true" : null);
       card.style?.setProperty?.("--brand-color", colorStr);
 
       headEl = document.createElement("div");
@@ -3903,6 +4164,12 @@
 
       appMetaEl.appendChild(brandEl);
       appMetaEl.appendChild(appEl);
+      if (pastDay) {
+        staleBadgeEl = document.createElement("span");
+        staleBadgeEl.className = "notif-item__stale-badge";
+        staleBadgeEl.textContent = staleBadgeText;
+        appMetaEl.appendChild(staleBadgeEl);
+      }
 
       timeEl = document.createElement("span");
       timeEl.className = "notif-item__time";
@@ -3950,14 +4217,16 @@
 
       actionsEl = document.createElement("div");
       actionsEl.className = "notif-item__actions";
+      actionsEl.hidden = isRadar && !showFreeGameOpenBtn;
 
       openBtn = document.createElement("button");
       openBtn.type = "button";
       openBtn.className = "notif-btn notif-btn--open";
       setAttrIfChanged(openBtn, "data-action", "open");
       setAttrIfChanged(openBtn, "data-id", idStr);
-      openBtn.title = "Abrir aplicación";
-      openBtn.textContent = "Abrir";
+      openBtn.title = showFreeGameOpenBtn ? freeGameBtnText : "Abrir aplicación";
+      openBtn.textContent = freeGameBtnText;
+      openBtn.hidden = isRadar && !showFreeGameOpenBtn;
       openBtn.addEventListener("click", (ev) => {
         ev?.stopPropagation?.();
         const rawId = Number(getAttrOrDataset(openBtn, "data-id"));
@@ -3970,6 +4239,7 @@
       setAttrIfChanged(dismissBtn, "data-action", "dismiss");
       setAttrIfChanged(dismissBtn, "data-id", idStr);
       dismissBtn.title = "Marcar como vista";
+      dismissBtn.hidden = true;
       if (closeIconSvg) {
         dismissBtn.innerHTML = closeIconSvg;
       } else {
@@ -3992,6 +4262,9 @@
       appMetaEl = headEl?.querySelector?.(".notif-item__app-meta") || headEl?.children?.[0];
       brandEl = appMetaEl?.querySelector?.(".notif-item__brand") || appMetaEl?.children?.[0];
       appEl = appMetaEl?.querySelector?.(".notif-item__app") || appMetaEl?.children?.[1];
+      staleBadgeEl = appMetaEl?.querySelector?.(".notif-item__stale-badge") ||
+        Array.from(appMetaEl?.children || []).find((ch) => ch.classList?.contains?.("notif-item__stale-badge")) ||
+        null;
       timeEl = headEl?.querySelector?.(".notif-item__time") || headEl?.children?.[1];
       headDismissBtn = headEl?.querySelector?.(".notif-card__item-dismiss") || headEl?.children?.[2];
       contentEl = card.querySelector?.(".notif-item__content") || card.children?.[1];
@@ -4003,7 +4276,10 @@
       openBtn = actionsEl?.querySelector?.(".notif-btn--open") || actionsEl?.children?.[0];
       dismissBtn = actionsEl?.querySelector?.(".notif-btn--dismiss") || actionsEl?.children?.[1];
 
+      card.classList?.toggle?.("is-past-day", pastDay);
       setAttrIfChanged(card, "data-notif-id", idStr);
+      setAttrIfChanged(card, "data-is-radar", isRadar ? "true" : null);
+      setAttrIfChanged(card, "data-free-game", showFreeGameOpenBtn ? "true" : null);
       if (card.style?.getPropertyValue?.("--brand-color") !== colorStr) {
         card.style?.setProperty?.("--brand-color", colorStr);
       }
@@ -4021,6 +4297,20 @@
         }
       }
       if (appEl) setTextIfChanged(appEl, appName);
+      if (appMetaEl) {
+        if (pastDay) {
+          if (!staleBadgeEl) {
+            staleBadgeEl = document.createElement("span");
+            staleBadgeEl.className = "notif-item__stale-badge";
+            staleBadgeEl.textContent = staleBadgeText;
+            appMetaEl.appendChild?.(staleBadgeEl);
+          } else {
+            setTextIfChanged(staleBadgeEl, staleBadgeText);
+          }
+        } else if (staleBadgeEl) {
+          removeChildNode(appMetaEl, staleBadgeEl);
+        }
+      }
       if (timeEl) setTextIfChanged(timeEl, timeStr);
       if (headDismissBtn) setAttrIfChanged(headDismissBtn, "data-id", idStr);
 
@@ -4056,8 +4346,19 @@
         }
       }
 
-      if (openBtn) setAttrIfChanged(openBtn, "data-id", idStr);
-      if (dismissBtn) setAttrIfChanged(dismissBtn, "data-id", idStr);
+      if (actionsEl) {
+        actionsEl.hidden = isRadar && !showFreeGameOpenBtn;
+      }
+      if (openBtn) {
+        setAttrIfChanged(openBtn, "data-id", idStr);
+        openBtn.hidden = isRadar && !showFreeGameOpenBtn;
+        openBtn.title = showFreeGameOpenBtn ? freeGameBtnText : "Abrir aplicación";
+        setTextIfChanged(openBtn, freeGameBtnText);
+      }
+      if (dismissBtn) {
+        setAttrIfChanged(dismissBtn, "data-id", idStr);
+        dismissBtn.hidden = true;
+      }
     }
 
     applyStackPositionAndGlide(card, pos, idx, visibleCount, isStacked, dir);
@@ -4068,28 +4369,101 @@
     return Boolean(item && (item.isRadar || item.aumid === "meka.radar.novedades"));
   }
 
-  function getDisplayedNotifInbox() {
-    return radarFilterOnly
-      ? notificationInbox.filter((n) => isRadarNotificationItem(n))
-      : notificationInbox;
+  function normalizeNotifSection(section) {
+    const v = String(section || "").trim().toLowerCase();
+    if (v === "tasks" || v === "pendientes") return "tasks";
+    if (v === "radar") return "radar";
+    return "system";
   }
 
-  function syncRadarFilterUI() {
+  function getDisplayedNotifInbox() {
+    if (notifSection === "tasks") return [];
+    const baseList = notifSection === "radar"
+      ? notificationInbox.filter((n) => isRadarNotificationItem(n))
+      : notificationInbox.filter((n) => !isRadarNotificationItem(n));
+    return sortNotifItemsByRecency(baseList);
+  }
+
+  function triggerNotifSectionTransition() {
+    const scrollEl = els.notifScrollArea || $("notifScrollArea");
+    if (!scrollEl || !scrollEl.classList) return;
+    if (notifSectionSwitchTimer) {
+      clearTimeout(notifSectionSwitchTimer);
+      notifSectionSwitchTimer = null;
+    }
+    const hadClass = Boolean(scrollEl.classList.contains?.("is-switching"));
+    const applyClass = () => {
+      scrollEl.classList?.add?.("is-switching");
+      notifSectionSwitchTimer = setTimeout(() => {
+        notifSectionSwitchTimer = null;
+        scrollEl.classList?.remove?.("is-switching");
+        if (notchExpanded) syncVisibleStacks();
+      }, 220);
+    };
+    if (hadClass) {
+      scrollEl.classList.remove("is-switching");
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => applyClass());
+      } else {
+        applyClass();
+      }
+    } else {
+      applyClass();
+    }
+  }
+
+  function syncNotifSectionUI() {
+    const isRadar = notifSection === "radar";
+    const isTasks = notifSection === "tasks";
+    const isSystem = notifSection === "system";
+    const card = els.stageNotifCard || $("stageNotifCard");
+    if (card) {
+      if (card.dataset) card.dataset.notifSection = notifSection;
+      setAttrIfChanged(card, "data-notif-section", notifSection);
+    }
+    const sysBtn = els.notifSystemBtn || $("notifSystemBtn");
+    if (sysBtn) {
+      sysBtn.classList?.toggle?.("is-active", isSystem);
+      setAttrIfChanged(sysBtn, "aria-pressed", String(isSystem));
+    }
     const radarBtn = els.notifRadarBtn || $("notifRadarBtn");
     if (radarBtn) {
-      radarBtn.classList?.toggle?.("is-active", radarFilterOnly);
-      setAttrIfChanged(radarBtn, "aria-pressed", String(radarFilterOnly));
+      radarBtn.classList?.toggle?.("is-active", isRadar);
+      setAttrIfChanged(radarBtn, "aria-pressed", String(isRadar));
+    }
+    const tasksBtn = els.proactiveAskBtn || $("proactiveAskBtn");
+    if (tasksBtn) {
+      tasksBtn.classList?.toggle?.("is-active", isTasks);
+      setAttrIfChanged(tasksBtn, "aria-pressed", String(isTasks));
     }
     const radarBar = els.radarInboxBar || $("radarInboxBar");
     if (radarBar) {
-      radarBar.hidden = !radarFilterOnly;
+      radarBar.hidden = !isRadar;
+    }
+    const quickForm = els.taskQuickForm || $("taskQuickForm");
+    if (quickForm) {
+      quickForm.hidden = !isTasks;
+    }
+    const tasksSec = els.proactiveTasksSection || $("proactiveTasksSection");
+    if (tasksSec) {
+      tasksSec.hidden = !isTasks;
+    }
+    const listEl = els.stageNotifList || $("stageNotifList");
+    if (listEl) {
+      listEl.hidden = isTasks;
+    }
+    const briefHeader = els.notifBriefHeader || $("notifBriefHeader");
+    if (briefHeader && isTasks) {
+      briefHeader.hidden = true;
     }
   }
 
-  function setRadarFilterOnly(enabled, { switchToNotifs = false } = {}) {
-    radarFilterOnly = Boolean(enabled);
+  function setNotifSection(nextSection, { animate = true, switchToNotifs = false, refresh = true } = {}) {
+    const normalized = normalizeNotifSection(nextSection);
+    const changed = normalized !== notifSection;
+    notifSection = normalized;
     notifStackIndex = 0;
-    syncRadarFilterUI();
+
     if (switchToNotifs) {
       exitCompactNotifState();
       if (!notchExpanded) {
@@ -4098,12 +4472,42 @@
         setStageView("notifs");
       }
     }
+
+    syncNotifSectionUI();
+    renderPendingTasks();
     renderNotifInbox();
+    syncVisibleStacks();
+
+    if (animate && changed) {
+      triggerNotifSectionTransition();
+    }
+
+    if (refresh && notifSection === "tasks") {
+      void refreshProactiveTasks();
+    }
+
     requestExpandedHeightUpdate();
+    return notifSection;
+  }
+
+  function setRadarFilterOnly(enabled, { switchToNotifs = false } = {}) {
+    return setNotifSection(enabled ? "radar" : "system", { animate: true, switchToNotifs });
+  }
+
+  function createOrUpdateNotifDivider(existingEl, kind, labelText, isHidden) {
+    const divider = existingEl || document.createElement("div");
+    divider.className = "notif-day-divider";
+    setAttrIfChanged(divider, "role", "separator");
+    setAttrIfChanged(divider, "data-notif-divider", kind);
+    setTextIfChanged(divider, labelText);
+    divider.hidden = Boolean(isHidden);
+    return divider;
   }
 
   function renderNotifInbox({ dir = null } = {}) {
-    syncRadarFilterUI();
+    syncNotifSectionUI();
+    const isTasks = notifSection === "tasks";
+    const isRadar = notifSection === "radar";
     const totalCount = notificationInbox.length;
     const displayedInbox = getDisplayedNotifInbox();
     const count = displayedInbox.length;
@@ -4113,12 +4517,22 @@
       els.notifCountBadge.hidden = totalCount === 0;
     }
     if (els.notifClearAllBtn) {
-      els.notifClearAllBtn.hidden = totalCount === 0;
+      els.notifClearAllBtn.hidden = totalCount === 0 || isTasks;
     }
-    const tasksSec = els.proactiveTasksSection || $("proactiveTasksSection");
-    if (tasksSec && pendingTasks.length > 0) {
-      tasksSec.hidden = radarFilterOnly;
+
+    const notifBriefHeader = els.notifBriefHeader || $("notifBriefHeader");
+    const notifStackCounter = els.notifStackCounter || $("notifStackCounter");
+    const notifStackModeBtn = els.notifStackModeBtn || $("notifStackModeBtn");
+    const listEl = els.stageNotifList || $("stageNotifList");
+
+    if (isTasks) {
+      if (els.stageNotifEmpty) els.stageNotifEmpty.hidden = true;
+      if (notifBriefHeader) notifBriefHeader.hidden = true;
+      if (listEl) listEl.hidden = true;
+      requestExpandedHeightUpdate();
+      return;
     }
+
     if (els.stageNotifEmpty) {
       const emptyTextEl = els.stageNotifEmpty.querySelector?.(".notif-empty__text") ||
         els.stageNotifEmpty.children?.[1] ||
@@ -4126,28 +4540,29 @@
       if (emptyTextEl) {
         setTextIfChanged(
           emptyTextEl,
-          radarFilterOnly
-            ? "Sin novedades recientes en el Radar · Usa Abrir Roadmap para explorar eventos"
+          isRadar
+            ? "Sin novedades recientes en el Radar · Usa el acceso directo para abrir el Roadmap"
             : "Sin notificaciones pendientes"
         );
       }
-      els.stageNotifEmpty.hidden = radarFilterOnly
-        ? count > 0
-        : (totalCount > 0 || pendingTasks.length > 0);
+      els.stageNotifEmpty.hidden = count > 0;
     }
 
-    const notifBriefHeader = els.notifBriefHeader || $("notifBriefHeader");
-    const notifStackCounter = els.notifStackCounter || $("notifStackCounter");
-    const notifStackModeBtn = els.notifStackModeBtn || $("notifStackModeBtn");
-    const listEl = els.stageNotifList || $("stageNotifList");
     if (!listEl) return;
+    listEl.hidden = false;
 
     const inboxIdSet = new Set(displayedInbox.map((n) => String(n.id)));
     const existingMap = new Map();
+    const existingDividerMap = new Map();
     const dismissingIds = new Set();
     const dismissingPreserveSet = new Set();
 
     for (const child of Array.from(listEl.children || [])) {
+      const dividerKind = getAttrOrDataset(child, "data-notif-divider");
+      if (dividerKind) {
+        existingDividerMap.set(dividerKind, child);
+        continue;
+      }
       const nid = getAttrOrDataset(child, "data-notif-id");
       if (!nid) continue;
       if (child.classList?.contains?.("is-dismissing")) {
@@ -4207,17 +4622,47 @@
       setAttrIfChanged(notifStackModeBtn, "aria-pressed", String(notifStackExpandedAll));
     }
 
-    const orderedNodes = visibleNotifs.map((notif, idx) => {
+    const todayDateKey = getLocalDateKey(Date.now());
+    const hasTodayItems = visibleNotifs.some((n) => !isPastDayNotif(n, todayDateKey));
+    const hasPastDayItems = visibleNotifs.some((n) => isPastDayNotif(n, todayDateKey));
+    const orderedNodes = [];
+    let insertedTodayDivider = false;
+    let insertedPastDivider = false;
+
+    visibleNotifs.forEach((notif, idx) => {
+      const past = isPastDayNotif(notif, todayDateKey);
+      if (!past && hasTodayItems && hasPastDayItems && !insertedTodayDivider) {
+        insertedTodayDivider = true;
+        orderedNodes.push(
+          createOrUpdateNotifDivider(
+            existingDividerMap.get("today") || null,
+            "today",
+            "Hoy · Esta sesión",
+            isStacked
+          )
+        );
+      }
+      if (past && hasPastDayItems && !insertedPastDivider) {
+        insertedPastDivider = true;
+        orderedNodes.push(
+          createOrUpdateNotifDivider(
+            existingDividerMap.get("past") || null,
+            "past",
+            "Días anteriores · No vistas",
+            isStacked
+          )
+        );
+      }
       const pos = isStacked ? ((idx - notifStackIndex + visibleCount) % visibleCount) : 0;
       const existing = existingMap.get(String(notif.id)) || null;
-      return createOrUpdateNotifCard(existing, notif, pos, idx, visibleCount, isStacked, dir);
+      orderedNodes.push(createOrUpdateNotifCard(existing, notif, pos, idx, visibleCount, isStacked, dir));
     });
 
     reconcileStackOrder(listEl, orderedNodes, dismissingPreserveSet);
 
     if (isStacked) {
       setAttrIfChanged(listEl, "data-stack-count", String(visibleCount));
-      syncStackContainerHeight(listEl, 84);
+      syncStackContainerHeight(listEl, 64);
     } else {
       setAttrIfChanged(listEl, "data-stack-count", null);
       listEl.style?.removeProperty?.("--stack-card-h");
@@ -4262,11 +4707,11 @@
     const numId = Number(id);
     const item = notificationInbox.find((n) => n.id === numId);
     if (isRadarNotificationItem(item)) {
-      if (item?.url) {
-        void openRadarUrl(item.url);
-      } else {
-        void openRadarDashboard();
+      if (isFreeGamesCategory(item.category) && extractAllowedStoreHost(item.url)) {
+        void openRadarUrl(item.url, { category: item.category });
+        return;
       }
+      setNotifSection("radar", { switchToNotifs: true });
       return;
     }
     sendNotificationAction(id, "open");
@@ -4340,13 +4785,17 @@
     if (idx !== -1) {
       notificationInbox.splice(idx, 1);
     }
+    const cleanTitle = stripNotificationUrls(notif.title || "");
+    const cleanBody = stripNotificationUrls(notif.body || "");
+    const receivedAt = resolveNotifReceivedAtMs(notif, Date.now());
     notificationInbox.unshift({
       id,
       app: notif.app || "Sistema",
       aumid: notif.aumid || notif.app_id || "",
-      title: notif.title || "",
-      body: notif.body || "",
-      time: typeof notif.time === "number" ? notif.time : Date.now() / 1000,
+      title: cleanTitle,
+      body: cleanBody,
+      time: receivedAt / 1000,
+      receivedAt,
     });
     notifStackIndex = 0;
     renderNotifBrief();
@@ -4367,19 +4816,20 @@
       spawnMiniParticles({ key: spec.brand, svg: spec.svg, color: spec.color }, 2);
     }
 
-    if (!agentWorking && !pendingConfirmId) {
-      const notifSummary = [notif.title, notif.body]
-        .map((s) => String(s || "").trim().replace(/^[\s—–-]+|[\s—–-]+$/g, "").trim())
-        .filter(Boolean)
-        .join(" — ") || "Nueva notificación";
-      updateAgentDock(notifSummary, {
-        tone: "reminder",
-        badge: notifApp,
-        brandKey: spec.brand || "",
-        badgeSvg: spec.svg || "",
-        badgeColor: spec.color || "",
-        animate: "update",
-      });
+    // Separación estricta de canales: las notificaciones externas NO se copian a #agentMessageStack.
+    if (!isRadarNotificationItem(notif)) {
+      const burstNow = Date.now();
+      recentNonRadarNotifTimes.push(burstNow);
+      while (recentNonRadarNotifTimes.length > 0 && burstNow - recentNonRadarNotifTimes[0] > 45_000) {
+        recentNonRadarNotifTimes.shift();
+      }
+      if (recentNonRadarNotifTimes.length >= 3) {
+        const nonRadarInboxCount = notificationInbox.filter((n) => !isRadarNotificationItem(n)).length;
+        triggerSituationalProactivity("notif_burst", {
+          count: Math.max(nonRadarInboxCount, recentNonRadarNotifTimes.length),
+          burstCount: recentNonRadarNotifTimes.length,
+        });
+      }
     }
 
     previewBrief("notif", 9000);
@@ -4391,8 +4841,8 @@
         isRadar: false,
         url: "",
         appLabel: notifApp,
-        title: String(notif.title || "").trim(),
-        body: String(notif.body || "").trim(),
+        title: cleanTitle,
+        body: cleanBody,
         time: notifTime,
         brand: String(spec.brand || "system"),
         svg: String(spec.svg || ""),
@@ -5739,54 +6189,100 @@
     return "#38bdf8";
   }
 
-  function sanitizeRadarUrl(raw) {
+  const FREE_GAMES_CATEGORY = "juegos gratis";
+  const ALLOWED_STORE_HOSTS = new Set(["store.epicgames.com", "store.steampowered.com"]);
+
+  function isFreeGamesCategory(category) {
+    return String(category || "").trim().toLowerCase() === FREE_GAMES_CATEGORY;
+  }
+
+  function cleanFreeGameText(value, limit = 200) {
+    return String(value ?? "")
+      .replace(/[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
+      .trim()
+      .slice(0, Math.max(1, Number(limit) || 200));
+  }
+
+  function sanitizeStoreUrl(raw) {
+    if (typeof raw !== "string" || !raw || raw.length > 200 || /[\\@?#]/.test(raw)) return "";
+    for (let i = 0; i < raw.length; i += 1) {
+      const code = raw.charCodeAt(i);
+      if (code < 0x21 || code > 0x7e) return "";
+    }
+    const m = /^https:\/\/([^/?#:@%]+)(?:\/|$)/i.exec(raw);
+    if (!m) return "";
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol.toLowerCase() !== "https:") return "";
+      if (parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return "";
+      const host = parsed.hostname.toLowerCase();
+      if (!host || host.includes("xn--") || !ALLOWED_STORE_HOSTS.has(host) || m[1].toLowerCase() !== host) return "";
+      if (parsed.pathname.split("/").some((seg) => seg === "..")) return "";
+      return `https://${host}${raw.slice(8 + m[1].length)}`;
+    } catch { return ""; }
+  }
+
+  function extractAllowedStoreHost(raw) {
+    const clean = sanitizeStoreUrl(raw);
+    if (!clean) return "";
+    try { return new URL(clean).hostname.toLowerCase(); } catch { return ""; }
+  }
+
+  function sanitizeRadarUrl(raw, categoryOrOpts = "") {
+    const category = typeof categoryOrOpts === "object" && categoryOrOpts !== null ? categoryOrOpts.category : categoryOrOpts;
+    if (isFreeGamesCategory(category)) return sanitizeStoreUrl(typeof raw === "string" ? raw : String(raw || ""));
     const val = String(raw || "").trim();
-    if (!val || /[\x00-\x1f\x7f]/.test(val)) return "";
+    if (!val || /[\x00-\x1f\x7f]/.test(val) || /docs\.google\.com\/spreadsheets/i.test(val)) return "";
     try {
       const parsed = new URL(val);
       const proto = parsed.protocol.toLowerCase();
       if (parsed.username || parsed.password) return "";
       if (proto === "https:") {
-        return parsed.hostname ? val : "";
+        const host = parsed.hostname.toLowerCase();
+        const path = (parsed.pathname || "").toLowerCase();
+        if ((host === "docs.google.com" || host.endsWith(".docs.google.com")) && path.includes("/spreadsheets")) return "";
+        return host ? val : "";
       }
       if (proto === "file:") {
-        if (!/^file:\/\/\//i.test(val) || parsed.host) return "";
-        if (/\\|%5c|%2f|%2e%2e/i.test(val)) return "";
+        if (!/^file:\/\/\//i.test(val) || parsed.host || /\\|%5c|%2f|%2e%2e/i.test(val)) return "";
         const rawPathPart = val.slice("file://".length).split(/[?#]/)[0];
         if (/(?:^|\/)\.\.(?:\/|$)/.test(rawPathPart)) return "";
         let decodedPath = "";
-        try {
-          decodedPath = decodeURIComponent(parsed.pathname || "");
-        } catch {
-          return "";
-        }
-        if (decodedPath.startsWith("//") || decodedPath.includes("\\")) return "";
-        if (!/^\/[A-Za-z]:\//.test(decodedPath)) return "";
-        if (decodedPath.split("/").some((seg) => seg === "..")) return "";
-        if (!/\.html?$/i.test(decodedPath) || /\/\.html?$/i.test(decodedPath)) return "";
+        try { decodedPath = decodeURIComponent(parsed.pathname || ""); } catch { return ""; }
+        if (decodedPath.startsWith("//") || decodedPath.includes("\\") || !/^\/[A-Za-z]:\//.test(decodedPath)) return "";
+        if (decodedPath.split("/").some((seg) => seg === "..") || !/\.html?$/i.test(decodedPath) || /\/\.html?$/i.test(decodedPath)) return "";
         return val;
       }
-    } catch {
-      return "";
-    }
+    } catch { return ""; }
     return "";
   }
 
-  async function openRadarUrl(rawUrl) {
-    const cleaned = sanitizeRadarUrl(rawUrl);
+  function setRadarOpenButtonLabel(btn, text) {
+    if (!btn) return;
+    const labelSpan = btn.querySelector?.("span:last-child");
+    if (labelSpan) setTextIfChanged(labelSpan, text);
+    else setTextIfChanged(btn, text);
+    btn.title = text;
+    if (typeof btn.setAttribute === "function") btn.setAttribute("aria-label", text);
+  }
+
+  async function openRadarUrl(rawUrl, opts = {}) {
+    const category = typeof opts === "string" ? opts : (opts?.category || "");
+    const cleaned = sanitizeRadarUrl(rawUrl, category);
     if (!cleaned) return false;
+    if (isFreeGamesCategory(category) && typeof window.openStoreUrl === "function") {
+      try {
+        const res = await window.openStoreUrl(cleaned);
+        if (res && res.ok === false) { console.warn("[MEKA] openStoreUrl rechazó la URL:", res.message || cleaned); return false; }
+        return true;
+      } catch (err) { console.warn("[MEKA] Error al invocar openStoreUrl:", err); return false; }
+    }
     if (typeof window.openExternalUrl === "function") {
       try {
         const res = await window.openExternalUrl(cleaned);
-        if (res && res.ok === false) {
-          console.warn("[MEKA] openExternalUrl rechazó la URL:", res.message || cleaned);
-          return false;
-        }
+        if (res && res.ok === false) { console.warn("[MEKA] openExternalUrl rechazó la URL:", res.message || cleaned); return false; }
         return true;
-      } catch (err) {
-        console.warn("[MEKA] Error al invocar openExternalUrl:", err);
-        return false;
-      }
+      } catch (err) { console.warn("[MEKA] Error al invocar openExternalUrl:", err); return false; }
     }
     window.open(cleaned, "_blank", "noopener,noreferrer");
     return true;
@@ -5869,12 +6365,31 @@
     return false;
   }
 
+  function getRadarSessionStorage() {
+    try {
+      if (typeof sessionStorage !== "undefined" && sessionStorage) return sessionStorage;
+    } catch (_) {}
+    return null;
+  }
+
+  function isRadarRecordExpiredForToday(entry, todayKey = getLocalDateKey(Date.now())) {
+    if (!entry || typeof entry !== "object" || !todayKey) return false;
+    const endDate = String(entry.endDate || entry.end_date || "").trim();
+    const startDate = String(entry.startDate || entry.start_date || "").trim();
+    if (endDate && endDate < todayKey) return true;
+    if (!endDate && startDate && startDate < todayKey) return true;
+    return false;
+  }
+
   function saveLocalRadarInbox() {
     try {
-      if (localRadarInbox.length > RADAR_INBOX_MAX_ITEMS) {
-        localRadarInbox.length = RADAR_INBOX_MAX_ITEMS;
+      if (localRadarInbox.length > RADAR_SESSION_MAX_ITEMS) {
+        localRadarInbox.length = RADAR_SESSION_MAX_ITEMS;
       }
-      localStorage.setItem(RADAR_INBOX_STORAGE_KEY, JSON.stringify(localRadarInbox));
+      const sess = getRadarSessionStorage();
+      if (sess) {
+        sess.setItem(RADAR_SESSION_STORAGE_KEY, JSON.stringify(localRadarInbox));
+      }
     } catch (_) {}
   }
 
@@ -5887,6 +6402,9 @@
 
   function loadRadarPersistence() {
     dismissedRadarIds = new Set();
+    try {
+      localStorage.removeItem(RADAR_INBOX_STORAGE_KEY);
+    } catch (_) {}
     try {
       const rawDismissed = localStorage.getItem(RADAR_DISMISSED_STORAGE_KEY);
       if (rawDismissed) {
@@ -5901,14 +6419,17 @@
     } catch (_) {}
 
     localRadarInbox = [];
+    const todayKey = getLocalDateKey(Date.now());
     try {
-      const rawInbox = localStorage.getItem(RADAR_INBOX_STORAGE_KEY);
+      const sess = getRadarSessionStorage();
+      const rawInbox = sess ? sess.getItem(RADAR_SESSION_STORAGE_KEY) : null;
       if (rawInbox) {
         const parsed = JSON.parse(rawInbox);
         if (Array.isArray(parsed)) {
           const seenKeys = new Set();
           for (const entry of parsed) {
             if (!entry || typeof entry !== "object") continue;
+            if (isRadarRecordExpiredForToday(entry, todayKey)) continue;
             const { radarId, radarKey, titleKey } = getRadarIdentityKeys(entry);
             if (!radarKey && !titleKey) continue;
             if (isRadarItemDismissed(radarKey, titleKey)) continue;
@@ -5918,21 +6439,30 @@
             const numericId = typeof entry.id === "number" && Number.isFinite(entry.id) && entry.id < 0
               ? entry.id
               : hashRadarNotifId(radarKey || titleKey);
+            const receivedAt = resolveNotifReceivedAtMs(entry, Date.now());
             localRadarInbox.push({
               id: numericId,
               isRadar: true,
               radarId,
               radarKey,
-              url: sanitizeRadarUrl(entry.url),
+              radarKind: String(entry.radarKind || entry.kind || ""),
+              badge: String(entry.badge || ""),
+              startDate: String(entry.startDate || entry.start_date || ""),
+              endDate: String(entry.endDate || entry.end_date || ""),
+              eventTime: String(entry.eventTime || entry.event_time || ""),
+              sessionLive: Boolean(entry.sessionLive),
+              category: String(entry.category || "Radar de Novedades").trim() || "Radar de Novedades",
+              url: sanitizeRadarUrl(entry.url, entry.category),
               app: String(entry.app || "Radar de Novedades").trim() || "Radar de Novedades",
               aumid: "meka.radar.novedades",
               title: String(entry.title || "Novedad en el Radar").trim() || "Novedad en el Radar",
               body: String(entry.body || ""),
               detectTitle: String(entry.detectTitle || entry.title || ""),
               detectBody: String(entry.detectBody || entry.body || ""),
-              time: typeof entry.time === "number" && Number.isFinite(entry.time) ? entry.time : Date.now() / 1000,
+              time: receivedAt / 1000,
+              receivedAt,
             });
-            if (localRadarInbox.length >= RADAR_INBOX_MAX_ITEMS) break;
+            if (localRadarInbox.length >= RADAR_SESSION_MAX_ITEMS) break;
           }
         }
       }
@@ -5957,12 +6487,16 @@
   }
 
   function mergeLocalRadarIntoInbox() {
-    const nonRadarItems = notificationInbox.filter((n) => n && !isRadarNotificationItem(n));
+    const nonRadarItems = notificationInbox
+      .filter((n) => n && !isRadarNotificationItem(n))
+      .map((n) => ensureNotifTimestamps(n));
     const combinedRadar = [];
     const seenRadarDedupe = new Set();
 
+    const todayKey = getLocalDateKey(Date.now());
     const considerRadar = (entry) => {
       if (!entry || typeof entry !== "object") return;
+      if (isRadarRecordExpiredForToday(entry, todayKey)) return;
       const { radarId, radarKey, titleKey } = getRadarIdentityKeys(entry);
       if (!radarKey && !titleKey) return;
       if (isRadarItemDismissed(radarKey, titleKey)) return;
@@ -5972,6 +6506,7 @@
       const numericId = typeof entry.id === "number" && Number.isFinite(entry.id) && entry.id < 0
         ? entry.id
         : hashRadarNotifId(radarKey || titleKey);
+      const receivedAt = resolveNotifReceivedAtMs(entry, Date.now());
       combinedRadar.push({
         ...entry,
         id: numericId,
@@ -5979,21 +6514,21 @@
         radarId: radarId || entry.radarId || "",
         radarKey,
         aumid: entry.aumid || "meka.radar.novedades",
-        time: typeof entry.time === "number" && Number.isFinite(entry.time) ? entry.time : Date.now() / 1000,
+        time: receivedAt / 1000,
+        receivedAt,
       });
     };
 
     for (const item of localRadarInbox) {
       considerRadar(item);
-      if (combinedRadar.length >= RADAR_INBOX_MAX_ITEMS) break;
+      if (combinedRadar.length >= RADAR_SESSION_MAX_ITEMS) break;
     }
     for (const item of notificationInbox) {
-      if (combinedRadar.length >= RADAR_INBOX_MAX_ITEMS) break;
+      if (combinedRadar.length >= RADAR_SESSION_MAX_ITEMS) break;
       if (isRadarNotificationItem(item)) considerRadar(item);
     }
 
-    const merged = [...combinedRadar, ...nonRadarItems];
-    merged.sort((a, b) => (Number(b?.time) || 0) - (Number(a?.time) || 0));
+    const merged = sortNotifItemsByRecency([...combinedRadar, ...nonRadarItems]);
 
     notificationInbox.length = 0;
     for (const item of merged) {
@@ -6017,6 +6552,13 @@
     aumid,
     url,
     time,
+    startDate = "",
+    endDate = "",
+    eventTime = "",
+    radarKind = "",
+    badge = "",
+    category = "",
+    sessionLive = false,
     fromSeed = false,
     skipRender = false,
   }) {
@@ -6026,6 +6568,12 @@
     if (!radarKey && !titleKey) return null;
 
     if (fromSeed && isRadarItemDismissed(radarKey, titleKey)) {
+      return null;
+    }
+    const todayKey = getLocalDateKey(Date.now());
+    const cleanStart = String(startDate || "").trim();
+    const cleanEnd = String(endDate || "").trim();
+    if (isRadarRecordExpiredForToday({ startDate: cleanStart, endDate: cleanEnd }, todayKey)) {
       return null;
     }
     if (!fromSeed) {
@@ -6056,33 +6604,41 @@
       localRadarInbox.splice(localIdx, 1);
     }
 
-    const resolvedTime = typeof time === "number" && Number.isFinite(time)
-      ? time
-      : (fromSeed && typeof existingLocal?.time === "number" ? existingLocal.time : Date.now() / 1000);
+    const resolvedReceivedAt = (time != null && time !== "")
+      ? normalizeNotifTimestampMs(time, Date.now())
+      : (fromSeed && existingLocal ? resolveNotifReceivedAtMs(existingLocal, Date.now()) : Date.now());
 
     const record = {
       id: notifId,
       isRadar: true,
       radarId: cleanRadarId,
       radarKey,
-      url: sanitizeRadarUrl(url),
+      radarKind: String(radarKind || existingLocal?.radarKind || ""),
+      badge: String(badge || existingLocal?.badge || ""),
+      startDate: cleanStart || String(existingLocal?.startDate || ""),
+      endDate: cleanEnd || String(existingLocal?.endDate || ""),
+      eventTime: String(eventTime || existingLocal?.eventTime || "").trim(),
+      sessionLive: Boolean(sessionLive || existingLocal?.sessionLive || !fromSeed),
+      category: cleanFreeGameText(category, 80) || String(existingLocal?.category || "Radar de Novedades"),
+      url: sanitizeRadarUrl(url, category || existingLocal?.category),
       app: app || "Radar de Novedades",
       aumid: aumid || "meka.radar.novedades",
       title: title || "Novedad en el Radar",
-      body: displayBody || "",
+      body: (fromSeed && existingLocal ? (displayBody || existingLocal.body || "") : (displayBody || "")),
       detectTitle: detectTitle || title || "",
       detectBody: detectBody || displayBody || "",
-      time: resolvedTime,
+      time: resolvedReceivedAt / 1000,
+      receivedAt: resolvedReceivedAt,
     };
 
     if (fromSeed && existingLocal) {
       localRadarInbox.push(record);
-      localRadarInbox.sort((a, b) => (Number(b?.time) || 0) - (Number(a?.time) || 0));
+      localRadarInbox.sort((a, b) => resolveNotifReceivedAtMs(b, 0) - resolveNotifReceivedAtMs(a, 0));
     } else {
       localRadarInbox.unshift(record);
     }
-    if (localRadarInbox.length > RADAR_INBOX_MAX_ITEMS) {
-      localRadarInbox.length = RADAR_INBOX_MAX_ITEMS;
+    if (localRadarInbox.length > RADAR_SESSION_MAX_ITEMS) {
+      localRadarInbox.length = RADAR_SESSION_MAX_ITEMS;
     }
     saveLocalRadarInbox();
     mergeLocalRadarIntoInbox();
@@ -6102,30 +6658,48 @@
       const items = Array.isArray(raw)
         ? raw
         : (Array.isArray(raw?.items) ? raw.items : (Array.isArray(raw?.alerts) ? raw.alerts : []));
-      if (items.length === 0) return false;
+      const todayKey = getLocalDateKey(Date.now());
+      localRadarInbox = localRadarInbox.filter((entry) => entry?.sessionLive && !isRadarRecordExpiredForToday(entry, todayKey));
+      if (items.length === 0) {
+        saveLocalRadarInbox();
+        mergeLocalRadarIntoInbox();
+        renderNotifBrief();
+        renderNotifInbox();
+        return false;
+      }
       const baseNowSec = Date.now() / 1000;
       let addedOrUpdated = false;
       for (let i = 0; i < items.length && i < RADAR_INBOX_MAX_ITEMS; i += 1) {
         const p = items[i];
         if (!p || typeof p !== "object") continue;
-        const title = String(p.title || "").trim();
+        const startDate = String(p.start_date || p.startDate || "").trim();
+        const endDate = String(p.end_date || p.endDate || "").trim();
+        if (isRadarRecordExpiredForToday({ startDate, endDate }, todayKey)) continue;
+        const rawTitle = String(p.title || "").trim();
+        const title = stripNotificationUrls(rawTitle);
         const id = String(p.id || "").trim();
         if (!title && !id) continue;
-        const app = String(p.app || "").trim() || "Radar de Novedades";
-        const summary = String(p.summary || "").trim();
-        const category = String(p.category || "").trim() || "Radar de Novedades";
+        const app = stripNotificationUrls(p.app || "") || "Radar de Novedades";
+        const rawSummary = String(p.summary || "").trim();
+        const summary = stripNotificationUrls(rawSummary);
+        const category = stripNotificationUrls(p.category || "") || "Radar de Novedades";
         const categoryKey = String(p.category_key || "").trim();
-        const source = String(p.source || "").trim();
+        const source = stripNotificationUrls(p.source || "");
         const franchise = String(p.franchise || "").trim();
         const tags = Array.isArray(p.tags)
           ? p.tags.map((t) => String(t || "").trim()).filter(Boolean)
           : [];
         const badge = String(p.badge || "").trim();
-        const detectTitle = [title, franchise, source].filter(Boolean).join(" · ");
-        const detectBody = [category, categoryKey, ...tags, summary].filter(Boolean).join(" · ");
-        const displayBody = [badge, source || (category !== app ? category : ""), summary]
-          .filter(Boolean)
-          .join(" · ");
+        const eventTime = String(p.event_time || p.eventTime || "").trim();
+        const radarKind = String(p.kind || "").trim();
+        const detectTitle = [rawTitle || title, franchise, source].filter(Boolean).join(" · ");
+        const detectBody = [category, categoryKey, ...tags, rawSummary || summary].filter(Boolean).join(" · ");
+        const displayBody = stripNotificationUrls(
+          [badge, source || (category !== app ? category : ""), summary]
+            .filter(Boolean)
+            .join(" · ")
+        );
+        const rawSeedTime = p.receivedAt ?? p.created_at ?? p.timestamp ?? p.ts ?? p.time;
         const seeded = pushRadarAlertToInbox({
           radarId: id,
           app,
@@ -6134,16 +6708,26 @@
           detectTitle,
           detectBody,
           aumid: "meka.radar.novedades",
-          url: sanitizeRadarUrl(p.url),
-          time: typeof p.time === "number" && Number.isFinite(p.time) ? p.time : (baseNowSec - i * 0.01),
+          url: "",
+          time: rawSeedTime != null && rawSeedTime !== ""
+            ? normalizeNotifTimestampMs(rawSeedTime, (baseNowSec - i * 0.01) * 1000)
+            : (baseNowSec - i * 0.01) * 1000,
+          startDate,
+          endDate,
+          eventTime,
+          radarKind,
+          badge,
           fromSeed: true,
           skipRender: true,
         });
         if (seeded) addedOrUpdated = true;
       }
-      if (addedOrUpdated) {
-        renderNotifBrief();
-        renderNotifInbox();
+      saveLocalRadarInbox();
+      mergeLocalRadarIntoInbox();
+      renderNotifBrief();
+      renderNotifInbox();
+      if (addedOrUpdated && typeof evaluateHannaProactivePulse === "function") {
+        evaluateHannaProactivePulse({ source: "radar_seed" });
       }
       return addedOrUpdated;
     } catch (_) {
@@ -6158,27 +6742,23 @@
         if (res === true || (res && typeof res === "object" && res.ok !== false)) {
           return { ok: true };
         }
-        const fallbackCandidate = activeRadarAlert?.url ||
-          localRadarInbox.find((it) => it?.url)?.url ||
-          notificationInbox.find((it) => isRadarNotificationItem(it) && it?.url)?.url ||
-          "";
-        if (fallbackCandidate) {
-          const opened = await openRadarUrl(fallbackCandidate);
+        const safeFallback = sanitizeRadarUrl(
+          (res && typeof res === "object" && res.url) || activeRadarAlert?.url || ""
+        );
+        if (safeFallback) {
+          const opened = await openRadarUrl(safeFallback);
           if (opened) return { ok: true };
         }
-        notifyFriendlyError(res?.message || "No encontramos el tablero del Radar de Novedades en este equipo.");
+        notifyFriendlyError(res?.message || "No encontramos el tablero HTML del Radar de Novedades en este equipo.");
         return { ok: false };
       }
 
-      const fallbackUrl = activeRadarAlert?.url ||
-        localRadarInbox.find((it) => it?.url)?.url ||
-        notificationInbox.find((it) => isRadarNotificationItem(it) && it?.url)?.url ||
-        "";
+      const fallbackUrl = sanitizeRadarUrl(activeRadarAlert?.url || "");
       if (fallbackUrl) {
         const opened = await openRadarUrl(fallbackUrl);
         if (opened) return { ok: true };
       }
-      notifyFriendlyError("El tablero completo del Radar de Novedades está disponible desde la app de escritorio.");
+      notifyFriendlyError("El tablero HTML del Radar de Novedades está disponible desde la app de escritorio.");
       return { ok: false };
     });
   }
@@ -6290,16 +6870,8 @@
     wasCollapsedBeforeMomentary = false;
     clearMomentaryExpansionTimer();
 
-    if (!preferPanel && entry?.isRadar && entry?.url) {
-      void openRadarUrl(entry.url);
-      if (canAutoCollapse()) {
-        setNotchExpanded(false, { force: true });
-      }
-      return;
-    }
-
     if (entry?.isRadar) {
-      setRadarFilterOnly(true);
+      setNotifSection("radar", { animate: false });
     }
     clearTimeout(briefPreviewTimer);
     setActiveBrief("notif", { syncView: false });
@@ -6359,8 +6931,9 @@
         brandEl.innerHTML = svgMarkup;
       }
     }
+    const cleanAppLabel = stripNotificationUrls(entry.appLabel || "Notificación") || "Notificación";
     if (appEl) {
-      setTextIfChanged(appEl, String(entry.appLabel || "Notificación").trim() || "Notificación");
+      setTextIfChanged(appEl, cleanAppLabel);
     }
     if (timeEl) {
       setTextIfChanged(timeEl, formatNotifTime(entry.time ?? (Date.now() / 1000)));
@@ -6371,10 +6944,10 @@
       else closeBtn.textContent = "✕";
     }
 
-    const cleanTitle = String(entry.title || "").trim();
-    const cleanBody = String(entry.body || "").trim();
+    const cleanTitle = stripNotificationUrls(entry.title || "");
+    const cleanBody = stripNotificationUrls(entry.body || "");
     if (titleEl) {
-      setTextIfChanged(titleEl, cleanTitle || (!cleanBody ? String(entry.appLabel || "Notificación") : ""));
+      setTextIfChanged(titleEl, cleanTitle || (!cleanBody ? cleanAppLabel : ""));
       titleEl.hidden = !cleanTitle && Boolean(cleanBody);
     }
     if (bodyEl) {
@@ -6411,38 +6984,49 @@
 
   function showRadarAlert(d = {}) {
     const payload = d && typeof d === "object" ? d : {};
-    const app = String(payload.app || "").trim() || "Radar de Novedades";
-    const title = String(payload.title || "").trim() || "Novedad en el Radar";
-    const summary = String(payload.summary || "").trim();
-    const category = String(payload.category || "").trim() || "Radar de Novedades";
+    const app = stripNotificationUrls(payload.app || "") || "Radar de Novedades";
+    const rawCategory = cleanFreeGameText(payload.category || "", 80);
+    const isFreeGames = isFreeGamesCategory(rawCategory);
+    const category = isFreeGames ? "Juegos gratis" : (stripNotificationUrls(rawCategory) || "Radar de Novedades");
+    const safeStoreUrl = isFreeGames ? sanitizeRadarUrl(payload.url, category) : "";
+    const storeHost = isFreeGames ? extractAllowedStoreHost(safeStoreUrl) : "";
+    if (isFreeGames && (!safeStoreUrl || !storeHost)) {
+      console.warn("[MEKA] radar.alert de Juegos gratis rechazado por URL inválida:", payload.url);
+      return;
+    }
+    const rawTitle = String(payload.title || "").trim();
+    const title = isFreeGames
+      ? (cleanFreeGameText(rawTitle, 200) || "Juego gratis")
+      : (stripNotificationUrls(rawTitle) || "Novedad en el Radar");
+    const rawSummary = String(payload.summary || "").trim();
+    const summary = isFreeGames
+      ? cleanFreeGameText(rawSummary, 1000)
+      : stripNotificationUrls(rawSummary);
     const categoryKey = String(payload.category_key || "").trim();
-    const source = String(payload.source || "").trim();
+    const source = isFreeGames ? cleanFreeGameText(payload.source || "", 60) : stripNotificationUrls(payload.source || "");
     const franchise = String(payload.franchise || "").trim();
-    const tags = Array.isArray(payload.tags)
-      ? payload.tags.map((t) => String(t || "").trim()).filter(Boolean)
-      : [];
-    const badge = String(payload.badge || "").trim();
+    const tags = Array.isArray(payload.tags) ? payload.tags.map((t) => String(t || "").trim()).filter(Boolean) : [];
+    const badge = isFreeGames
+      ? (cleanFreeGameText(payload.badge || "GRATIS", 40) || "GRATIS")
+      : String(payload.badge || "").trim();
     const radarAumid = "meka.radar.novedades";
-    const detectTitle = [title, franchise, source].filter(Boolean).join(" · ");
-    const detectBody = [category, categoryKey, ...tags, summary].filter(Boolean).join(" · ");
+    const detectTitle = [isFreeGames ? title : (rawTitle || title), franchise, source].filter(Boolean).join(" · ");
+    const detectBody = [category, categoryKey, ...tags, isFreeGames ? summary : (rawSummary || summary)].filter(Boolean).join(" · ");
 
     let brandSpec = null;
-    try {
-      brandSpec = getNotificationBrandSpec(app, detectTitle, detectBody, radarAumid);
-    } catch (_) {
-      brandSpec = null;
-    }
-
+    try { brandSpec = getNotificationBrandSpec(app, detectTitle, detectBody, radarAumid); } catch (_) { brandSpec = null; }
     const brandColor = typeof brandSpec?.color === "string" ? brandSpec.color.trim() : "";
-    const accentColor = payload.color
-      ? sanitizeRadarColor(payload.color)
-      : sanitizeRadarColor(brandColor);
+    const accentColor = payload.color ? sanitizeRadarColor(payload.color) : sanitizeRadarColor(brandColor);
     const iconColor = brandColor || accentColor;
-    const safeUrl = sanitizeRadarUrl(payload.url);
 
-    const displayBody = [badge, source || (category !== app ? category : ""), summary]
-      .filter(Boolean)
-      .join(" · ");
+    const displayBody = isFreeGames
+      ? [badge, summary].filter(Boolean).join(" · ")
+      : stripNotificationUrls([badge, source || (category !== app ? category : ""), summary].filter(Boolean).join(" · "));
+    const radarBadgeUpper = badge.toUpperCase();
+    const inferredRadarKind = String(payload.kind || "").trim() ||
+      (radarBadgeUpper === "NUEVO" ? "new"
+        : (radarBadgeUpper === "ÚLTIMO DÍA" || radarBadgeUpper === "SE VA PRONTO" ? "ending_soon"
+          : (radarBadgeUpper === "MAÑANA" || radarBadgeUpper === "PRÓXIMO" ? "upcoming" : "today")));
     const savedRecord = pushRadarAlertToInbox({
       radarId: payload.id,
       app,
@@ -6451,7 +7035,15 @@
       detectTitle,
       detectBody,
       aumid: radarAumid,
-      url: safeUrl,
+      category,
+      url: isFreeGames ? safeStoreUrl : "",
+      time: payload.receivedAt ?? payload.created_at ?? payload.timestamp ?? payload.ts ?? payload.time,
+      startDate: String(payload.start_date || payload.startDate || "").trim(),
+      endDate: String(payload.end_date || payload.endDate || "").trim(),
+      eventTime: String(payload.event_time || payload.eventTime || "").trim(),
+      radarKind: inferredRadarKind,
+      badge,
+      sessionLive: true,
     });
 
     // En modo concentración guardamos la alerta en bandeja sin interrumpir con banners ni popups.
@@ -6468,9 +7060,11 @@
       franchise,
       tags,
       badge,
+      kind: inferredRadarKind,
+      eventTime: String(payload.event_time || payload.eventTime || "").trim(),
       brand: String(brandSpec?.brand || "radar_novedades"),
       color: accentColor,
-      url: safeUrl,
+      url: isFreeGames ? safeStoreUrl : "",
     };
 
     const svgMarkup = typeof brandSpec?.svg === "string" ? brandSpec.svg.trim() : "";
@@ -6479,9 +7073,7 @@
         els.radarBannerIcon.innerHTML = svgMarkup;
         setAttrIfChanged(els.radarBannerIcon, "data-brand", String(brandSpec.brand || "radar_novedades"));
         els.radarBannerIcon.style?.setProperty?.("--brand-color", iconColor);
-        if (els.radarBannerIcon.style) {
-          els.radarBannerIcon.style.color = iconColor;
-        }
+        if (els.radarBannerIcon.style) els.radarBannerIcon.style.color = iconColor;
       } else {
         els.radarBannerIcon.textContent = brandSpec?.emoji || "📡";
         setAttrIfChanged(els.radarBannerIcon, "data-brand", null);
@@ -6489,30 +7081,41 @@
         els.radarBannerIcon.style?.removeProperty?.("color");
       }
     }
-    if (els.radarBannerCategory) {
-      els.radarBannerCategory.textContent = category;
-    }
+    if (els.radarBannerCategory) els.radarBannerCategory.textContent = category;
     if (els.radarBannerBadge) {
       els.radarBannerBadge.textContent = badge;
       els.radarBannerBadge.hidden = !badge;
     }
-    if (els.radarBannerTitle) {
-      els.radarBannerTitle.textContent = title;
-    }
+    if (els.radarBannerTitle) els.radarBannerTitle.textContent = title;
     if (els.radarBannerSummary) {
       els.radarBannerSummary.textContent = summary;
       els.radarBannerSummary.hidden = !summary;
     }
     if (els.radarOpenBtn) {
-      els.radarOpenBtn.hidden = !safeUrl;
+      if (isFreeGames && storeHost && safeStoreUrl) {
+        setRadarOpenButtonLabel(els.radarOpenBtn, `Abrir en ${storeHost}`);
+        els.radarOpenBtn.hidden = false;
+      } else {
+        els.radarOpenBtn.hidden = true;
+      }
     }
 
     const badgeUpper = badge.toUpperCase();
-    const targetMood = badgeUpper === "HOY" ? "surprise" : "curious";
+    const targetMood = badgeUpper === "HOY" || badgeUpper === "NUEVO" || isFreeGames ? "surprise" : "curious";
     setState(targetMood);
     spawnParticles("sparkle", 3);
 
-    if (canActivateCompactNotif()) {
+    if (!isFreeGames) {
+      if (badgeUpper === "NUEVO" || inferredRadarKind === "new") {
+        triggerSituationalProactivity("radar_new", { title, category, source, badge });
+      } else if (badgeUpper === "ÚLTIMO DÍA" || badgeUpper === "SE VA PRONTO" || inferredRadarKind === "ending_soon") {
+        triggerSituationalProactivity("radar_ending_soon", { title, category, source, badge });
+      } else if (badgeUpper === "HOY" || inferredRadarKind === "today") {
+        triggerSituationalProactivity("radar_today", { title, category, source, badge, eventTime: activeRadarAlert.eventTime || "" });
+      }
+    }
+
+    if (!isFreeGames && canActivateCompactNotif()) {
       if (els.radarBanner) {
         els.radarBanner.style?.setProperty?.("--radar-accent", accentColor);
         els.radarBanner.hidden = true;
@@ -6521,7 +7124,7 @@
       showCompactNotification({
         id: savedRecord?.id ?? hashRadarNotifId(payload.id || title),
         isRadar: true,
-        url: safeUrl,
+        url: "",
         appLabel: badge ? `${category} · ${badge}` : category,
         title,
         body: summary || source || "",
@@ -6533,6 +7136,7 @@
       });
       return;
     }
+    if (isFreeGames && compactNotifActive) exitCompactNotifState();
 
     if (els.radarBanner) {
       els.radarBanner.style?.setProperty?.("--radar-accent", accentColor);
@@ -6580,17 +7184,402 @@
     }
   }
 
-  function formatTaskDue(dueAt, remindAt) {
-    const ts = dueAt ?? remindAt;
+  const SPANISH_NUM_WORDS = {
+    un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6,
+    siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13,
+    catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18,
+    diecinueve: 19, veinte: 20, veintiuno: 21, veintiuna: 21, veintidos: 22,
+    veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26,
+    veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30,
+  };
+
+  function foldTaskSpanText(s) {
+    return String(s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  }
+
+  function replaceSpanishTimeNumberWords(raw) {
+    return String(raw || "").replace(
+      /\b(treinta|veintinueve|veintiocho|veintisiete|veintiseis|veinticinco|veinticuatro|veintitres|veintidos|veintiuna|veintiuno|veinte|diecinueve|dieciocho|diecisiete|dieciseis|quince|catorce|trece|doce|once|diez|nueve|ocho|siete|seis|cinco|cuatro|tres|dos|una|uno|un)\b(?=\s+(?:minutos?|mins?|m|horas?|hrs?|h|segundos?|segs?|s)\b)/gi,
+      (m) => String(SPANISH_NUM_WORDS[foldTaskSpanText(m)] ?? m)
+    );
+  }
+
+  function formatQuickDurationHuman(deltaMs) {
+    const totalSec = Math.max(1, Math.round(deltaMs / 1000));
+    if (totalSec < 60) return `en ${totalSec}s`;
+    const mins = Math.round(totalSec / 60);
+    if (mins < 60) return `en ${mins} min`;
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return rem > 0 ? `en ${hrs}h ${rem}m` : `en ${hrs}h`;
+  }
+
+  function parseQuickTaskSchedule(rawInput, { explicitTime = "", chipOffsetMin = 0, nowMs = Date.now() } = {}) {
+    const cleanNowMs = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+    const orig = String(rawInput || "").trim().replace(/\s+/g, " ");
+    const withoutPrefix = orig
+      .replace(/^(?:recuerdame|recu[eé]rdame|recuerda\s*me|recordarme|recuerdeme|no\s+me\s+dejes\s+olvidar|(?:pon|ponme|crea|cr[eé]ame)\s+(?:un\s+)?recordatorio(?:\s+(?:para|de))?|(?:a[nñ]ade|agrega|apunta|anota|recuerda)(?:me)?)(?:\s+(?:que|de))?\s*:?\s*/i, "")
+      .trim();
+
+    let working = replaceSpanishTimeNumberWords(withoutPrefix || orig);
+    let folded = foldTaskSpanText(working);
+
+    let dueMs = null;
+    let relativeMatched = false;
+
+    const quarterMatch = folded.match(/\b(?:en|dentro\s+de)\s+un\s+cuarto\s+de\s+hora\b/);
+    const halfMatch = folded.match(/\b(?:en|dentro\s+de)\s+media\s+hora\b/);
+    const relMatch = folded.match(/\b(?:en|dentro\s+de)\s+(\d+(?:[.,]\d+)?)\s*(segundos?|segs?|s|minutos?|mins?|m|horas?|hrs?|h|dias?)\b/);
+
+    const stripMatchSpan = (m) => {
+      if (!m || m.index == null) return;
+      working = `${working.slice(0, m.index)} ${working.slice(m.index + m[0].length)}`.replace(/\s+/g, " ").trim();
+      folded = foldTaskSpanText(working);
+    };
+
+    if (quarterMatch) {
+      dueMs = cleanNowMs + 15 * 60_000;
+      relativeMatched = true;
+      stripMatchSpan(quarterMatch);
+    } else if (halfMatch) {
+      dueMs = cleanNowMs + 30 * 60_000;
+      relativeMatched = true;
+      stripMatchSpan(halfMatch);
+    } else if (relMatch) {
+      const amount = parseFloat(String(relMatch[1]).replace(",", "."));
+      const unit = relMatch[2];
+      let unitMs = 60_000;
+      if (unit.startsWith("s")) unitMs = 1000;
+      else if (unit.startsWith("h")) unitMs = 3_600_000;
+      else if (unit.startsWith("d")) unitMs = 86_400_000;
+      if (Number.isFinite(amount) && amount > 0) {
+        dueMs = cleanNowMs + Math.round(amount * unitMs);
+        relativeMatched = true;
+        stripMatchSpan(relMatch);
+      }
+    }
+
+    let dayOffset = null;
+    if (!relativeMatched) {
+      const dayMatch = folded.match(/\b(pasado\s+manana|manana|hoy|esta\s+noche|esta\s+tarde)\b/);
+      if (dayMatch) {
+        const token = dayMatch[1].replace(/\s+/g, " ");
+        if (token.includes("pasado")) dayOffset = 2;
+        else if (token === "manana") dayOffset = 1;
+        else dayOffset = 0;
+        stripMatchSpan(dayMatch);
+      }
+
+      let targetHour = null;
+      let targetMin = 0;
+      const noonMatch = folded.match(/\b(?:a|al)\s+(mediodia|medianoche)\b/);
+      const timeMatch = folded.match(
+        /\b(?:(?:a|sobre|para)\s+las?\s+)(\d{1,2})(?:[:.](\d{2}))?(?:\s*(?:hrs?|h)\b)?(?:\s*(am|pm|a\.\s?m\.|p\.\s?m\.))?(?:\s+(?:de|en|por)\s+la\s+(manana|tarde|noche|madrugada))?/
+      );
+      const bareColonMatch = !timeMatch && !noonMatch
+        ? folded.match(/\b(\d{1,2}):(\d{2})(?:\s*(am|pm))?\b/)
+        : null;
+
+      if (noonMatch) {
+        targetHour = noonMatch[1] === "medianoche" ? 0 : 12;
+        targetMin = 0;
+        stripMatchSpan(noonMatch);
+      } else if (timeMatch || bareColonMatch) {
+        const m = timeMatch || bareColonMatch;
+        let hh = parseInt(m[1], 10);
+        const mm = m[2] ? parseInt(m[2], 10) : 0;
+        const ampm = foldTaskSpanText(m[3] || "").replace(/[.\s]/g, "");
+        const period = foldTaskSpanText(m[4] || "");
+        if (Number.isFinite(hh) && hh >= 0 && hh <= 23 && Number.isFinite(mm) && mm >= 0 && mm <= 59) {
+          if (ampm === "pm" || period === "tarde" || period === "noche") {
+            if (hh >= 1 && hh < 12) hh += 12;
+          } else if (ampm === "am" || period === "manana" || period === "madrugada") {
+            if (hh === 12) hh = 0;
+          }
+          targetHour = hh;
+          targetMin = mm;
+          stripMatchSpan(m);
+        }
+      }
+
+      const cleanExplicit = String(explicitTime || "").trim();
+      const chipMins = Number(chipOffsetMin) > 0 ? Number(chipOffsetMin) : 0;
+      if (targetHour == null && chipMins > 0 && dayOffset == null) {
+        dueMs = cleanNowMs + chipMins * 60_000;
+        relativeMatched = true;
+      } else {
+        if (targetHour == null && /^\d{1,2}:\d{2}$/.test(cleanExplicit)) {
+          const [eh, em] = cleanExplicit.split(":").map((n) => parseInt(n, 10));
+          if (Number.isFinite(eh) && eh >= 0 && eh <= 23 && Number.isFinite(em) && em >= 0 && em <= 59) {
+            targetHour = eh;
+            targetMin = em;
+          }
+        }
+        if (targetHour != null) {
+          const d = new Date(cleanNowMs);
+          if (dayOffset != null) d.setDate(d.getDate() + dayOffset);
+          d.setHours(targetHour, targetMin, 0, 0);
+          if (dayOffset == null && d.getTime() <= cleanNowMs) {
+            d.setDate(d.getDate() + 1);
+          }
+          dueMs = d.getTime();
+        } else if (dayOffset != null) {
+          const d = new Date(cleanNowMs);
+          d.setDate(d.getDate() + dayOffset);
+          d.setHours(9, 0, 0, 0);
+          if (dayOffset === 0 && d.getTime() <= cleanNowMs) {
+            d.setTime(cleanNowMs + 60 * 60_000);
+          }
+          dueMs = d.getTime();
+        }
+      }
+    }
+
+    const cleanTitle = (working || withoutPrefix || orig)
+      .replace(/(?:\s+(?:para|antes|el|la|de|del|a|en|por))+\s*$/i, "")
+      .replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, "")
+      .trim() || orig;
+
+    if (dueMs == null || !Number.isFinite(dueMs)) {
+      return {
+        title: cleanTitle,
+        dueAtSec: null,
+        remindAtSec: null,
+        hasSchedule: false,
+        humanWhen: "",
+      };
+    }
+
+    const dueAtSec = Math.round(dueMs) / 1000;
+    const dueDate = new Date(dueMs);
+    const hhmm = dueDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const deltaMs = dueMs - cleanNowMs;
+    const humanWhen = relativeMatched && deltaMs > 0 && deltaMs <= 6 * 3_600_000
+      ? `${formatQuickDurationHuman(deltaMs)} · ${hhmm}`
+      : formatTaskDue(dueAtSec, dueAtSec, cleanNowMs);
+
+    return {
+      title: cleanTitle,
+      dueAtSec,
+      remindAtSec: dueAtSec,
+      hasSchedule: true,
+      humanWhen,
+    };
+  }
+
+  function loadLocalTasksMirror() {
+    try {
+      const raw = localStorage.getItem(LOCAL_TASKS_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveLocalTasksMirror(list) {
+    try {
+      const clean = Array.isArray(list) ? list.slice(-200) : [];
+      localStorage.setItem(LOCAL_TASKS_STORAGE_KEY, JSON.stringify(clean));
+    } catch (_) {}
+  }
+
+  async function loadPendingTasksFromLocalStore() {
+    let fromNative = [];
+    if (typeof window.mekaListLocalTasks === "function") {
+      try {
+        const res = await Promise.resolve(window.mekaListLocalTasks());
+        if (Array.isArray(res)) {
+          fromNative = res.filter((t) => t && (!t.status || t.status === "pending"));
+        }
+      } catch (_) {}
+    }
+    const mirror = loadLocalTasksMirror().filter((t) => t && (!t.status || t.status === "pending"));
+    const byId = new Map();
+    for (const r of mirror) {
+      if (r?.id != null) byId.set(Number(r.id), r);
+    }
+    for (const r of fromNative) {
+      if (r?.id != null) byId.set(Number(r.id), r);
+    }
+    return Array.from(byId.values()).sort((a, b) => {
+      const ta = a.due_at ?? a.remind_at ?? Infinity;
+      const tb = b.due_at ?? b.remind_at ?? Infinity;
+      return ta - tb;
+    });
+  }
+
+  async function saveTaskToLocalStore(rec) {
+    if (!rec || !rec.title) return rec;
+    let saved = {
+      id: rec.id != null ? Number(rec.id) : (offlineLocalTaskSeq--),
+      core_id: rec.core_id != null ? Number(rec.core_id) : (Number(rec.id) > 0 ? Number(rec.id) : 0),
+      title: String(rec.title).trim(),
+      due_at: rec.due_at != null && Number.isFinite(Number(rec.due_at)) ? Number(rec.due_at) : null,
+      remind_at: rec.remind_at != null && Number.isFinite(Number(rec.remind_at)) ? Number(rec.remind_at) : null,
+      reminded_at: rec.reminded_at != null && Number.isFinite(Number(rec.reminded_at)) ? Number(rec.reminded_at) : null,
+      status: rec.status || "pending",
+      private: Boolean(rec.private),
+      synced_core: Boolean(rec.synced_core || Number(rec.core_id || rec.id) > 0),
+      created_at: rec.created_at || (Date.now() / 1000),
+    };
+    if (typeof window.mekaSaveLocalTask === "function") {
+      try {
+        const nativeSaved = await Promise.resolve(window.mekaSaveLocalTask(saved));
+        if (nativeSaved && typeof nativeSaved === "object" && nativeSaved.id != null) {
+          saved = { ...saved, ...nativeSaved };
+        }
+      } catch (_) {}
+    }
+    const mirror = loadLocalTasksMirror();
+    const idx = mirror.findIndex((it) => Number(it.id) === Number(saved.id) || (saved.core_id > 0 && Number(it.core_id || it.id) === Number(saved.core_id)));
+    if (idx !== -1) mirror[idx] = saved;
+    else mirror.push(saved);
+    saveLocalTasksMirror(mirror);
+    return saved;
+  }
+
+  async function actOnLocalTaskStore(id, action, minutes = 0) {
+    const numId = Number(id);
+    if (!Number.isFinite(numId) || numId === 0) return false;
+    if (typeof window.mekaActLocalTask === "function") {
+      try {
+        await Promise.resolve(window.mekaActLocalTask(numId, String(action), Number(minutes) || 0));
+      } catch (_) {}
+    }
+    const mirror = loadLocalTasksMirror();
+    const idx = mirror.findIndex((it) => Number(it.id) === numId || Number(it.core_id) === numId);
+    if (idx !== -1) {
+      if (action === "done") mirror[idx].status = "done";
+      else if (action === "reopen") mirror[idx].status = "pending";
+      else if (action === "delete") mirror.splice(idx, 1);
+      else if (action === "reminded") mirror[idx].reminded_at = Date.now() / 1000;
+      else if (action === "snooze") {
+        const mins = Math.max(1, Number(minutes) || 10);
+        mirror[idx].status = "pending";
+        mirror[idx].remind_at = Date.now() / 1000 + mins * 60;
+        mirror[idx].reminded_at = null;
+      }
+      saveLocalTasksMirror(mirror);
+    }
+    return true;
+  }
+
+  function buildTaskReminderKey(id, remindSec) {
+    return `${Number(id)}:${Math.round(Number(remindSec) || 0)}`;
+  }
+
+  function wasTaskReminderRecentlyFiredLocally(taskId, dueSec, nowMs = Date.now()) {
+    if (taskId == null) return false;
+    const key = dueSec != null ? buildTaskReminderKey(taskId, dueSec) : null;
+    if (key && firedTaskReminderKeys.has(key)) return true;
+    const lastIdAt = firedTaskReminderKeys.get(`id:${Number(taskId)}`);
+    return Boolean(lastIdAt && nowMs - lastIdAt < 120_000);
+  }
+
+  function fireDueTaskReminder(task, remindSec) {
+    if (!task) return;
+    const nowMs = Date.now();
+    const exactKey = buildTaskReminderKey(task.id, remindSec);
+    if (firedTaskReminderKeys.has(exactKey)) return;
+    firedTaskReminderKeys.set(exactKey, nowMs);
+    firedTaskReminderKeys.set(`id:${Number(task.id)}`, nowMs);
+    task.reminded_at = nowMs / 1000;
+    void actOnLocalTaskStore(task.id, "reminded");
+
+    const avatarName = getCleanAvatarName(skin());
+    const whenText = formatTaskDue(task.due_at, task.remind_at, nowMs);
+    const title = String(task.title || "Recordatorio pendiente").trim();
+    const reminderText = `⏰ Te recuerdo: ${title}`;
+
+    showProactiveAlert({
+      kind: "reminder",
+      taskId: task.id,
+      title: `${title}${whenText !== "Sin fecha" ? ` · ${whenText}` : ""}`,
+      kicker: `⏰ Recordatorio de ${avatarName}`,
+      icon: "⏰",
+      showTaskActions: Boolean(task.id),
+      mood: "surprise",
+      skipPulse: true,
+    });
+    say(reminderText, {
+      duration: 7500,
+      forceExpand: Boolean(pet.autoExpandEvents),
+      directToDock: true,
+      dockTone: "reminder",
+      dockBadge: task.private ? "🔒 Recordatorio" : "⏰ Recordatorio",
+      pulseState: "surprise",
+      pulseText: title,
+    });
+    renderPendingTasks();
+    schedulePendingTaskAlarm();
+  }
+
+  function schedulePendingTaskAlarm() {
+    clearTimeout(taskAlarmTimer);
+    taskAlarmTimer = null;
+    const nowMs = Date.now();
+    let earliestTask = null;
+    let earliestMs = Infinity;
+
+    for (const task of pendingTasks) {
+      if (!task || (task.status && task.status !== "pending")) continue;
+      if (task.reminded_at != null && Number.isFinite(Number(task.reminded_at))) continue;
+      const rawSec = task.remind_at ?? task.due_at;
+      if (rawSec == null || !Number.isFinite(Number(rawSec))) continue;
+      const fireMs = Number(rawSec) * 1000;
+      const key = buildTaskReminderKey(task.id, rawSec);
+      if (firedTaskReminderKeys.has(key)) continue;
+      if (fireMs < earliestMs) {
+        earliestMs = fireMs;
+        earliestTask = { task, rawSec: Number(rawSec) };
+      }
+    }
+
+    if (!earliestTask) return;
+    const delayMs = Math.max(0, earliestMs - nowMs);
+    if (delayMs === 0 && (nowMs - earliestMs) <= 300_000) {
+      fireDueTaskReminder(earliestTask.task, earliestTask.rawSec);
+      return;
+    }
+    if (delayMs > 0) {
+      const clampedDelay = Math.min(delayMs, 2_147_000_000);
+      taskAlarmTimer = setTimeout(() => {
+        taskAlarmTimer = null;
+        if (clampedDelay < delayMs) {
+          schedulePendingTaskAlarm();
+          return;
+        }
+        fireDueTaskReminder(earliestTask.task, earliestTask.rawSec);
+      }, clampedDelay);
+    }
+  }
+
+  function formatTaskDue(dueAt, remindAt, nowMs = Date.now()) {
+    const ts = remindAt ?? dueAt;
     if (!ts || !Number.isFinite(Number(ts))) return "Sin fecha";
     const ms = Number(ts) * 1000;
     const date = new Date(ms);
     if (isNaN(date.getTime())) return "Sin fecha";
-    const now = new Date();
+    const now = new Date(nowMs);
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const taskDayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
     const dayDiff = Math.round((taskDayStart - todayStart) / 86_400_000);
     const timeStr = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const diffMs = ms - nowMs;
+
+    if (diffMs > 0 && diffMs < 60_000) {
+      const secs = Math.max(1, Math.ceil(diffMs / 1000));
+      return `⏰ en ${secs}s · ${timeStr}`;
+    }
+    if (diffMs >= 60_000 && diffMs < 3_600_000) {
+      const mins = Math.max(1, Math.round(diffMs / 60_000));
+      return `⏰ en ${mins}m · ${timeStr}`;
+    }
 
     let label;
     if (dayDiff === 0) label = `Hoy ${timeStr}`;
@@ -6600,34 +7589,51 @@
       const dateStr = date.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
       label = `${dateStr} ${timeStr}`;
     }
-    return ms < Date.now() ? `Vencida · ${label}` : label;
+    return ms < nowMs ? `Vencida · ${label}` : label;
   }
 
   function renderPendingTasks() {
     const count = pendingTasks.length;
+    const isTasksSection = notifSection === "tasks";
     if (els.taskCountBadge) {
       els.taskCountBadge.textContent = String(count);
     }
-    if (els.proactiveTasksSection) {
-      els.proactiveTasksSection.hidden = count === 0;
+    const tasksSec = els.proactiveTasksSection || $("proactiveTasksSection");
+    if (tasksSec) {
+      tasksSec.hidden = !isTasksSection;
     }
-    if (els.stageNotifEmpty) {
-      els.stageNotifEmpty.hidden = notificationInbox.length > 0 || count > 0;
+    const quickForm = els.taskQuickForm || $("taskQuickForm");
+    if (quickForm) {
+      quickForm.hidden = !isTasksSection;
+    }
+    if (els.stageNotifEmpty && isTasksSection) {
+      els.stageNotifEmpty.hidden = true;
     }
     if (!els.stageTaskList) return;
 
     if (count === 0) {
-      els.stageTaskList.replaceChildren();
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "task-empty-msg";
+      emptyEl.textContent = "Sin pendientes ni recordatorios";
+      if (typeof els.stageTaskList.replaceChildren === "function") {
+        els.stageTaskList.replaceChildren(emptyEl);
+      } else {
+        els.stageTaskList.innerHTML = "";
+        els.stageTaskList.appendChild?.(emptyEl);
+      }
       requestExpandedHeightUpdate();
       return;
     }
 
     const fragment = document.createDocumentFragment();
+    const nowMs = Date.now();
     for (const task of pendingTasks) {
       const item = document.createElement("div");
-      const dueTs = task.due_at ?? task.remind_at;
-      const isOverdue = Boolean(dueTs && Number(dueTs) * 1000 < Date.now());
-      item.className = `task-item${isOverdue ? " is-overdue" : ""}`;
+      const dueTs = task.remind_at ?? task.due_at;
+      const dueMs = dueTs ? Number(dueTs) * 1000 : null;
+      const isOverdue = Boolean(dueMs && dueMs < nowMs);
+      const isDueSoon = Boolean(dueMs && !isOverdue && (dueMs - nowMs) <= 20 * 60_000);
+      item.className = `task-item${isOverdue ? " is-overdue" : ""}${isDueSoon ? " is-due-soon" : ""}`;
       item.setAttribute("role", "listitem");
       item.dataset.taskId = String(task.id);
 
@@ -6640,7 +7646,7 @@
 
       const metaEl = document.createElement("span");
       metaEl.className = "task-item__meta";
-      const whenText = formatTaskDue(task.due_at, task.remind_at);
+      const whenText = formatTaskDue(task.due_at, task.remind_at, nowMs);
       metaEl.textContent = task.private ? `🔒 ${whenText}` : whenText;
 
       info.append(titleEl, metaEl);
@@ -6685,24 +7691,79 @@
     requestExpandedHeightUpdate();
   }
 
+  async function syncOfflineLocalTasksToCore(cfg) {
+    if (!cfg) return;
+    const localItems = await loadPendingTasksFromLocalStore();
+    for (const item of localItems) {
+      if (!item || item.synced_core || Number(item.id) > 0) continue;
+      try {
+        const res = await fetch(`${cfg.baseUrl}/v1/users/${encodeURIComponent(proactiveUser)}/tasks`, {
+          method: "POST",
+          headers: { ...cfg.headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: item.title,
+            ...(item.due_at != null ? { due_at: item.due_at } : {}),
+            ...(item.remind_at != null ? { remind_at: item.remind_at } : {}),
+            private: Boolean(item.private),
+            source: "pet",
+          }),
+        });
+        if (!res.ok) continue;
+        const created = await res.json();
+        const coreId = Number(created?.id);
+        await actOnLocalTaskStore(item.id, "delete");
+        if (Number.isFinite(coreId) && coreId > 0) {
+          await saveTaskToLocalStore({ ...created, core_id: coreId, synced_core: true });
+        }
+      } catch (_) {}
+    }
+  }
+
   async function fetchPendingTasks(wsUrlOverride, tokenOverride) {
     const cfg = coreHttpConfig(wsUrlOverride, tokenOverride);
-    if (!cfg) return pendingTasks;
+    const localItems = await loadPendingTasksFromLocalStore();
+    if (!cfg) {
+      pendingTasks = localItems;
+      renderPendingTasks();
+      schedulePendingTaskAlarm();
+      return pendingTasks;
+    }
     try {
+      await syncOfflineLocalTasksToCore(cfg);
       const res = await fetch(
         `${cfg.baseUrl}/v1/users/${encodeURIComponent(proactiveUser)}/tasks?status=pending`,
         { headers: cfg.headers }
       );
       if (!res.ok) {
         console.warn(`[MEKA] GET /v1/users/${proactiveUser}/tasks respondió HTTP ${res.status}`);
+        if (localItems.length > 0 && pendingTasks.length === 0) {
+          pendingTasks = localItems;
+          renderPendingTasks();
+          schedulePendingTaskAlarm();
+        }
         return pendingTasks;
       }
       const data = await res.json();
-      pendingTasks = Array.isArray(data?.tasks) ? data.tasks : [];
+      const coreTasks = Array.isArray(data?.tasks) ? data.tasks : [];
+      const offlinePending = (await loadPendingTasksFromLocalStore()).filter((t) => !t.synced_core && Number(t.id) < 0);
+      for (const ct of coreTasks) {
+        if (ct && ct.id != null) {
+          await saveTaskToLocalStore({ ...ct, core_id: Number(ct.id), synced_core: true });
+        }
+      }
+      pendingTasks = [...coreTasks, ...offlinePending].sort((a, b) => {
+        const ta = a.remind_at ?? a.due_at ?? Infinity;
+        const tb = b.remind_at ?? b.due_at ?? Infinity;
+        return ta - tb;
+      });
       renderPendingTasks();
+      schedulePendingTaskAlarm();
       return pendingTasks;
     } catch (err) {
       reportCoreFetchError(`/v1/users/${proactiveUser}/tasks`, err);
+      pendingTasks = localItems;
+      renderPendingTasks();
+      schedulePendingTaskAlarm();
       return pendingTasks;
     }
   }
@@ -6716,6 +7777,23 @@
       ...(minutes ? { minutes: Number(minutes) } : {}),
     };
     logActivity("user.task", `${action}:${numId}`);
+    await actOnLocalTaskStore(numId, action, minutes);
+
+    if (numId < 0) {
+      if (action === "done" || action === "delete") {
+        pendingTasks = pendingTasks.filter((t) => Number(t.id) !== numId);
+      } else if (action === "snooze") {
+        const idx = pendingTasks.findIndex((t) => Number(t.id) === numId);
+        if (idx !== -1) {
+          const mins = Math.max(1, Number(minutes) || 10);
+          pendingTasks[idx].remind_at = Date.now() / 1000 + mins * 60;
+          pendingTasks[idx].reminded_at = null;
+        }
+      }
+      renderPendingTasks();
+      schedulePendingTaskAlarm();
+      return;
+    }
 
     let sentViaWs = false;
     if (core.connected) {
@@ -6757,16 +7835,429 @@
     }
   }
 
-  async function triggerProactiveCheck() {
+  const HANNA_PROACTIVE_COOLDOWNS_MS = {
+    radar_new: 8 * 60 * 1000,
+    radar_today: 10 * 60 * 1000,
+    radar_ending_soon: 45 * 60 * 1000,
+    radar_upcoming_time: 30 * 60 * 1000,
+    pending_due_soon: 25 * 60 * 1000,
+    notif_burst: 12 * 60 * 1000,
+    context_focus: 20 * 60 * 1000,
+    context_break: 20 * 60 * 1000,
+    power_care: 15 * 60 * 1000,
+    session_return: 20 * 60 * 1000,
+  };
+  const CONTEXT_BREAK_THRESHOLD_MS = 50 * 60 * 1000;
+
+  function getProactiveTimeOfDay(nowMs = Date.now()) {
+    const h = new Date(nowMs).getHours();
+    if (h >= 6 && h < 12) return "morning";
+    if (h >= 12 && h < 19) return "afternoon";
+    if (h >= 19 && h < 23) return "evening";
+    return "late_night";
+  }
+
+  function resolveProactiveSpeakerName() {
+    if (pet.skin === "hana") return "Hanna";
+    return getCleanAvatarName(skin()) || "Hanna";
+  }
+
+  const HANNA_PROACTIVE_PRESETS = {
+    radar_new: {
+      cooldownMs: HANNA_PROACTIVE_COOLDOWNS_MS.radar_new,
+      dockTone: "nudge",
+      badge: ({ speakerName }) => `📡 ${speakerName} · Nuevo en Radar`,
+      brandKey: "radar_novedades",
+      text: ({ payload }) => {
+        const cleanTitle = stripNotificationUrls(payload?.title || "");
+        const cat = stripNotificationUrls(payload?.category || "");
+        const catHint = cat && cat !== "Radar de Novedades" ? ` en ${cat}` : "";
+        return cleanTitle
+          ? `Acaba de entrar algo nuevo al Radar${catHint}: «${cleanTitle}». Lo dejé guardado en esta sesión.`
+          : `Llegó una novedad nueva a tu Radar${catHint}. La guardé en esta sesión para que la revises.`;
+      },
+    },
+    radar_ending_soon: {
+      cooldownMs: HANNA_PROACTIVE_COOLDOWNS_MS.radar_ending_soon,
+      dockTone: "nudge",
+      badge: ({ speakerName }) => `⏳ ${speakerName} · Por terminar`,
+      brandKey: "radar_novedades",
+      text: ({ payload }) => {
+        const cleanTitle = stripNotificationUrls(payload?.title || "");
+        const isLastDay = String(payload?.badge || "").toUpperCase().includes("ÚLTIMO");
+        if (cleanTitle) {
+          return isLastDay
+            ? `Hoy es el último día de «${cleanTitle}» en tu Radar. Si te interesa, conviene checarlo antes de que se vaya.`
+            : `Ojo: «${cleanTitle}» termina muy pronto en tu Radar. Te aviso para que no se te pase.`;
+        }
+        return "Tienes un evento en Radar que termina muy pronto; dale un vistazo cuando tengas un respiro.";
+      },
+    },
+    radar_upcoming_time: {
+      cooldownMs: HANNA_PROACTIVE_COOLDOWNS_MS.radar_upcoming_time,
+      dockTone: "nudge",
+      badge: ({ speakerName }) => `🕒 ${speakerName} · Próximo evento`,
+      brandKey: "radar_novedades",
+      text: ({ payload }) => {
+        const cleanTitle = stripNotificationUrls(payload?.title || "");
+        const mins = Math.max(1, Math.round(Number(payload?.minutesUntil) || 15));
+        const timeStr = String(payload?.eventTime || "").trim();
+        const atPart = timeStr ? ` (${timeStr})` : "";
+        return cleanTitle
+          ? `Faltan ~${mins} min para «${cleanTitle}»${atPart} en tu Radar.`
+          : `Un evento de tu Radar arranca en ~${mins} min${atPart}.`;
+      },
+    },
+    pending_due_soon: {
+      cooldownMs: HANNA_PROACTIVE_COOLDOWNS_MS.pending_due_soon,
+      dockTone: "nudge",
+      badge: ({ speakerName }) => `⏰ ${speakerName} · Pendiente`,
+      text: ({ payload }) => {
+        const cleanTitle = String(payload?.title || "un pendiente").trim();
+        if (payload?.overdue) {
+          return `Oye, tienes pendiente vencido «${cleanTitle}» en tu lista. ¿Lo hacemos ahora o lo pospones?`;
+        }
+        const mins = Math.max(1, Math.round(Number(payload?.minutesUntil) || 5));
+        return `En ${mins} min toca tu recordatorio «${cleanTitle}». Te aviso puntual cuando llegue la hora.`;
+      },
+    },
+    radar_today: {
+      cooldownMs: HANNA_PROACTIVE_COOLDOWNS_MS.radar_today,
+      dockTone: "nudge",
+      badge: ({ speakerName }) => `📡 ${speakerName} · Radar`,
+      brandKey: "radar_novedades",
+      text: ({ timeOfDay, payload }) => {
+        const rawCat = stripNotificationUrls(payload?.category || "");
+        const hint = rawCat && rawCat !== "Radar de Novedades" ? ` de ${rawCat}` : "";
+        if (timeOfDay === "morning") {
+          return `Arrancando el día hay una novedad marcada para hoy en tu Radar${hint}. Cuando hagas una pausa puedes verla en el Roadmap.`;
+        }
+        if (timeOfDay === "late_night") {
+          return `Salió una novedad de hoy en el Radar${hint}. La dejé guardada en tu sección Radar para cuando descanses.`;
+        }
+        return `Oye, acaba de llegar una novedad de hoy en tu Radar${hint}. Cuando tengas un respiro le echamos un vistazo en el Roadmap.`;
+      },
+    },
+    notif_burst: {
+      cooldownMs: HANNA_PROACTIVE_COOLDOWNS_MS.notif_burst,
+      dockTone: "nudge",
+      badge: ({ speakerName }) => `💬 ${speakerName} · Bandeja`,
+      text: ({ timeOfDay, payload }) => {
+        const count = Math.max(3, Number(payload?.count) || 3);
+        if (timeOfDay === "morning") {
+          return `Tu mañana arrancó movida: ya van ${count} avisos en tu bandeja. Sigue en lo tuyo y luego los repasamos.`;
+        }
+        if (timeOfDay === "late_night") {
+          return `Entraron ${count} avisos seguidos a esta hora; los guardé en Notificaciones para no distraerte.`;
+        }
+        return `Tu bandeja se puso concurrida: llegaron ${count} avisos seguidos. Los tengo ordenados cuando quieras revisarlos.`;
+      },
+    },
+    context_focus: {
+      cooldownMs: HANNA_PROACTIVE_COOLDOWNS_MS.context_focus,
+      dockTone: "idle",
+      badge: ({ speakerName, payload, isBreak }) => {
+        if (isBreak) return `☕ ${speakerName} · Descanso`;
+        return payload?.mode === "gaming" ? `🎮 ${speakerName} · Gaming` : `💻 ${speakerName} · Enfoque`;
+      },
+      text: ({ timeOfDay, skinName, payload, isBreak }) => {
+        const mode = String(payload?.mode || "coding").toLowerCase();
+        const appHint = payload?.app ? ` en ${payload.app}` : "";
+        if (isBreak) {
+          if (timeOfDay === "late_night") {
+            return mode === "gaming"
+              ? `Llevas más de 50 min jugando${appHint} y ya es noche. Toma agua y descansa la vista un par de minutos.`
+              : `Llevas más de 50 min seguidos programando${appHint} y ya es tarde. Estira los hombros y toma agua.`;
+          }
+          return mode === "gaming"
+            ? `Llevas más de 50 min en partida${appHint}. Una pausa breve de 2 min te mantiene con buen ritmo.`
+            : `Llevas más de 50 min de enfoque continuo${appHint}. Haz una micro-pausa, hidrátate y descansa los ojos.`;
+        }
+        if (mode === "gaming") {
+          return timeOfDay === "late_night"
+            ? `Modo gaming nocturno${appHint} activado. ${skinName} queda en guardia silenciosa para no tapar tu partida.`
+            : `Modo gaming${appHint} listo. Dejo tus avisos ordenados en segundo plano mientras juegas.`;
+        }
+        if (timeOfDay === "morning") {
+          return `Buen arranque de código${appHint}. Te acompaño en silencio mientras avanzas.`;
+        }
+        if (timeOfDay === "late_night") {
+          return `Sesión nocturna${appHint}. ${skinName} mantiene el radar tranquilo para que te concentres.`;
+        }
+        return `Modo enfoque${appHint} activo. ${skinName} vigila tus pendientes sin interrumpirte.`;
+      },
+    },
+    power_care: {
+      cooldownMs: HANNA_PROACTIVE_COOLDOWNS_MS.power_care,
+      dockTone: "nudge",
+      badge: ({ speakerName, payload }) =>
+        payload?.event === "plugged" ? `🔋 ${speakerName} · Energía` : `🪫 ${speakerName} · Batería`,
+      text: ({ timeOfDay, payload }) => {
+        const pct = typeof payload?.percent === "number" && Number.isFinite(payload.percent)
+          ? `${Math.round(payload.percent)}%`
+          : "";
+        if (payload?.event === "plugged") {
+          const pctPart = pct ? ` (${pct})` : "";
+          return timeOfDay === "late_night"
+            ? `Cargador conectado${pctPart}. Ya puedes cerrar el día tranquilo o seguir sin quedarte sin batería.`
+            : `Energía conectada${pctPart}. Recargando el equipo para seguir a buen ritmo.`;
+        }
+        const pctPart = pct ? ` al ${pct}` : "";
+        return timeOfDay === "late_night"
+          ? `Tu batería va${pctPart} sin cargador y ya es tarde; guarda tu progreso antes de que se apague.`
+          : `Batería${pctPart} sin cargador. Conviene enchufar el equipo pronto para no perder lo que estés haciendo.`;
+      },
+    },
+    session_return: {
+      cooldownMs: HANNA_PROACTIVE_COOLDOWNS_MS.session_return,
+      dockTone: "idle",
+      badge: ({ speakerName }) => `✨ ${speakerName} · Regreso`,
+      text: ({ timeOfDay, skinName, payload }) => {
+        const unseen = Math.max(0, Number(payload?.unseenCount ?? notificationInbox.length) || 0);
+        const greeting =
+          timeOfDay === "morning"
+            ? "¡Buenos días! Qué gusto verte por aquí."
+            : (timeOfDay === "afternoon"
+              ? "¡Buenas tardes! Lista para retomar contigo."
+              : (timeOfDay === "evening"
+                ? "¡Buenas noches! Bienvenido de vuelta."
+                : "¡Hola de nuevo en turno nocturno!"));
+        const summary = unseen > 0
+          ? ` Tienes ${unseen} notificación${unseen === 1 ? "" : "es"} por revisar.`
+          : ` ${skinName} tiene tu bandeja al día.`;
+        return `${greeting}${summary}`;
+      },
+    },
+  };
+
+  function triggerSituationalProactivity(trigger, payload = {}) {
+    const key = String(trigger || "").trim();
+    const preset = Object.hasOwn(HANNA_PROACTIVE_PRESETS, key) ? HANNA_PROACTIVE_PRESETS[key] : null;
+    if (!preset) return { triggered: false, reason: "unknown_trigger" };
+
+    const data = payload && typeof payload === "object" ? payload : {};
+    if (key === "context_focus" && String(data.mode || "").toLowerCase() === "meeting") {
+      if (!focusActive && !pet.sleeping && !isAutoSleeping && !pendingConfirmId && !agentWorking) {
+        triggerTempBodyMotion("shush", 2400);
+      }
+      return { triggered: false, reason: "meeting_shush" };
+    }
+
+    if (
+      focusActive ||
+      pet.sleeping ||
+      isAutoSleeping ||
+      pendingConfirmId ||
+      agentWorking ||
+      activeWindowsContext === "meeting"
+    ) {
+      return { triggered: false, reason: "guard" };
+    }
+
+    const now = Date.now();
+    const timeOfDay = getProactiveTimeOfDay(now);
+    const speakerName = resolveProactiveSpeakerName();
+    const skinName = getCleanAvatarName(skin()) || speakerName;
+
+    let cooldownKey = key;
+    let cooldownMs = preset.cooldownMs;
+    let isBreak = false;
+
+    if (key === "context_focus") {
+      const mode = String(data.mode || "normal").toLowerCase();
+      if (mode !== "coding" && mode !== "gaming") {
+        return { triggered: false, reason: "non_focus_mode" };
+      }
+      const elapsedMs = Number.isFinite(Number(data.durationMs))
+        ? Number(data.durationMs)
+        : (contextFocusStartedAt ? Math.max(0, now - contextFocusStartedAt) : 0);
+      isBreak = elapsedMs >= CONTEXT_BREAK_THRESHOLD_MS;
+      if (isBreak) {
+        cooldownKey = "context_break";
+        cooldownMs = HANNA_PROACTIVE_COOLDOWNS_MS.context_break;
+      } else if (data.prevMode && String(data.prevMode).toLowerCase() === mode) {
+        return { triggered: false, reason: "same_mode" };
+      }
+    }
+
+    const lastAt = proactiveCooldowns.get(cooldownKey) || 0;
+    if (lastAt > 0 && now - lastAt < cooldownMs) {
+      return { triggered: false, reason: "cooldown", cooldownKey };
+    }
+
+    const messageText = preset.text({ timeOfDay, skinName, speakerName, payload: data, isBreak });
+    const badgeLabel = preset.badge({ timeOfDay, skinName, speakerName, payload: data, isBreak });
+    const isRadarTrigger = key.startsWith("radar_");
+    const badgeSvg = isRadarTrigger ? (window.MEKA_ICONS?.UI_ICONS?.radar || "") : "";
+    const badgeColor = isRadarTrigger ? "#38bdf8" : "";
+
+    proactiveCooldowns.set(cooldownKey, now);
+    if (isBreak && contextFocusStartedAt) {
+      contextFocusStartedAt = now;
+    }
+
+    updateAgentDock(messageText, {
+      tone: preset.dockTone || "nudge",
+      badge: badgeLabel,
+      brandKey: preset.brandKey || "",
+      badgeSvg,
+      badgeColor,
+      animate: "update",
+      speakLabel: speakerName,
+    });
+
+    if (key === "session_return" && core.connected) {
+      const lastAiAt = proactiveCooldowns.get("session_return_ai") || 0;
+      if (lastAiAt === 0 || now - lastAiAt >= HANNA_PROACTIVE_COOLDOWNS_MS.session_return) {
+        proactiveCooldowns.set("session_return_ai", now);
+        void triggerProactiveCheck({ silentIfEmpty: true });
+      }
+    }
+
+    return {
+      triggered: true,
+      trigger: key,
+      category: cooldownKey,
+      text: messageText,
+      badge: badgeLabel,
+      tone: preset.dockTone || "nudge",
+      timeOfDay,
+      skinName,
+    };
+  }
+
+  function parseRadarHourMinuteMs(eventTimeStr, baseMs = Date.now()) {
+    const m = String(eventTimeStr || "").trim().match(/^(\d{1,2})[:.](\d{2})/);
+    if (!m) return null;
+    const hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    if (!Number.isFinite(hh) || hh < 0 || hh > 23 || !Number.isFinite(mm) || mm < 0 || mm > 59) {
+      return null;
+    }
+    const d = new Date(baseMs);
+    d.setHours(hh, mm, 0, 0);
+    return d.getTime();
+  }
+
+  function evaluateHannaProactivePulse({ source = "heartbeat", nowMs = Date.now() } = {}) {
+    if (
+      focusActive ||
+      pet.sleeping ||
+      isAutoSleeping ||
+      pendingConfirmId ||
+      agentWorking ||
+      activeWindowsContext === "meeting"
+    ) {
+      return { triggered: false, reason: "guard" };
+    }
+
+    // 1. Check pending tasks/reminders saved in DB Local / SQLite
+    let nearestSoon = null;
+    let firstOverdue = null;
+    for (const task of pendingTasks) {
+      if (!task || (task.status && task.status !== "pending")) continue;
+      const tsSec = task.remind_at ?? task.due_at;
+      if (tsSec == null || !Number.isFinite(Number(tsSec))) continue;
+      const dueMs = Number(tsSec) * 1000;
+      const diffMs = dueMs - nowMs;
+      if (diffMs < -60_000 && !firstOverdue) {
+        firstOverdue = { task, diffMs };
+      } else if (diffMs >= 60_000 && diffMs <= 20 * 60_000) {
+        if (!nearestSoon || diffMs < nearestSoon.diffMs) {
+          nearestSoon = { task, diffMs };
+        }
+      }
+    }
+    if (nearestSoon) {
+      const res = triggerSituationalProactivity("pending_due_soon", {
+        taskId: nearestSoon.task.id,
+        title: nearestSoon.task.title,
+        minutesUntil: Math.max(1, Math.round(nearestSoon.diffMs / 60_000)),
+        overdue: false,
+      });
+      if (res?.triggered) return res;
+    } else if (firstOverdue) {
+      const res = triggerSituationalProactivity("pending_due_soon", {
+        taskId: firstOverdue.task.id,
+        title: firstOverdue.task.title,
+        overdue: true,
+      });
+      if (res?.triggered) return res;
+    }
+
+    // 2. Check Radar events for today/imminent start times, ending-soon, and session new alerts
+    const todayKey = getLocalDateKey(nowMs);
+    let endingSoonItem = null;
+    let todayItem = null;
+
+    for (const item of localRadarInbox) {
+      if (!item || isRadarRecordExpiredForToday(item, todayKey)) continue;
+      const kind = String(item.radarKind || "").toLowerCase();
+      const badgeUpper = String(item.badge || "").toUpperCase();
+      const isToday = kind === "today" || badgeUpper === "HOY" || item.startDate === todayKey;
+
+      if (isToday && item.eventTime) {
+        const startMs = parseRadarHourMinuteMs(item.eventTime, nowMs);
+        if (startMs != null) {
+          const deltaMs = startMs - nowMs;
+          if (deltaMs > 0 && deltaMs <= 30 * 60_000) {
+            const res = triggerSituationalProactivity("radar_upcoming_time", {
+              title: item.title,
+              category: item.app,
+              eventTime: item.eventTime,
+              minutesUntil: Math.max(1, Math.round(deltaMs / 60_000)),
+            });
+            if (res?.triggered) return res;
+          }
+        }
+      }
+
+      if (!endingSoonItem && (kind === "ending_soon" || badgeUpper.includes("ÚLTIMO") || badgeUpper.includes("SE VA PRONTO"))) {
+        endingSoonItem = item;
+      }
+      if (!todayItem && isToday) {
+        todayItem = item;
+      }
+    }
+
+    if (endingSoonItem) {
+      const res = triggerSituationalProactivity("radar_ending_soon", {
+        title: endingSoonItem.title,
+        category: endingSoonItem.app,
+        badge: endingSoonItem.badge,
+      });
+      if (res?.triggered) return res;
+    }
+
+    if ((source === "radar_seed" || source === "session_return" || source === "startup") && todayItem) {
+      const res = triggerSituationalProactivity("radar_today", {
+        title: todayItem.title,
+        category: todayItem.app,
+        badge: todayItem.badge || "HOY",
+      });
+      if (res?.triggered) return res;
+    }
+
+    return { triggered: false, reason: "nothing_imminent" };
+  }
+
+  async function refreshProactiveTasks() {
+    return fetchPendingTasks();
+  }
+
+  async function triggerProactiveCheck(opts = {}) {
+    const silentIfEmpty = Boolean(opts && typeof opts === "object" && opts.silentIfEmpty);
     const cfg = coreHttpConfig();
     if (!cfg) {
-      say("Conéctate a MEKA Core para revisar tus pendientes ✨", {
-        directToDock: true,
-        dockTone: "idle",
-        dockBadge: "✨ Pendientes",
-        forceExpand: Boolean(pet.autoExpandEvents),
-        pulseState: "thinking",
-      });
+      if (!silentIfEmpty) {
+        say("Conéctate a MEKA Core para revisar tus pendientes ✨", {
+          directToDock: true,
+          dockTone: "idle",
+          dockBadge: "✨ Pendientes",
+          forceExpand: Boolean(pet.autoExpandEvents),
+          pulseState: "thinking",
+        });
+      }
       return null;
     }
     try {
@@ -6777,7 +8268,7 @@
       await fetchPendingTasks();
       const data = res.ok ? await res.json() : null;
       if (data?.nudge?.text) {
-        if (!core.connected) {
+        if (!core.connected || silentIfEmpty) {
           showProactiveAlert({
             kind: data.nudge.kind || "nudge",
             taskId: null,
@@ -6792,12 +8283,15 @@
             directToDock: true,
             dockTone: "nudge",
             dockBadge: "💡 Hanna",
-            forceExpand: Boolean(pet.autoExpandEvents),
+            forceExpand: silentIfEmpty ? false : Boolean(pet.autoExpandEvents),
           });
         }
         return data;
       }
-      if (notchExpanded && stageView !== "hero" && !isTaskQuickInputActive()) {
+      if (silentIfEmpty && pendingTasks.length === 0) {
+        return data;
+      }
+      if (!silentIfEmpty && notchExpanded && stageView !== "hero" && !isTaskQuickInputActive()) {
         setStageView("hero");
       }
       if (pendingTasks.length > 0) {
@@ -6805,7 +8299,7 @@
         const extra = pendingTasks.length > 3 ? ` y ${pendingTasks.length - 3} más` : "";
         say(`Tienes ${pendingTasks.length} pendiente(s): ${preview}${extra}.`, {
           duration: 7000,
-          forceExpand: Boolean(pet.autoExpandEvents),
+          forceExpand: silentIfEmpty ? false : Boolean(pet.autoExpandEvents),
           directToDock: true,
           dockTone: "reminder",
           dockBadge: "📌 Pendientes",
@@ -6822,13 +8316,15 @@
       return data;
     } catch (err) {
       reportCoreFetchError("POST /v1/proactive/check", err);
-      say("No pude consultar tus pendientes ahora mismo.", {
-        forceExpand: Boolean(pet.autoExpandEvents),
-        directToDock: true,
-        dockTone: "error",
-        dockBadge: "⚠️ Sin conexión",
-        pulseState: "error",
-      });
+      if (!silentIfEmpty) {
+        say("No pude consultar tus pendientes ahora mismo.", {
+          forceExpand: Boolean(pet.autoExpandEvents),
+          directToDock: true,
+          dockTone: "error",
+          dockBadge: "⚠️ Sin conexión",
+          pulseState: "error",
+        });
+      }
       return null;
     }
   }
@@ -6883,14 +8379,19 @@
       } else if (d.timeout) {
         durationMs = Math.max(2000, d.timeout * 1000);
       }
+      const details = d?.details && typeof d.details === "object" ? d.details : {};
+      const confirmDanger = Boolean(details.danger);
+      const confirmPreview = typeof details.preview === "string" ? details.preview : "";
       play(
         "thinking",
         `¿Autorizas ${d.action || "ejecutar esta acción"}?`,
         {
           confirmId,
+          confirmPreview,
+          confirmDanger,
           duration: durationMs,
           pulseState: "surprise",
-          pulseText: `🔐 Autorizar: ${d.action || "acción"}`,
+          pulseText: `${confirmDanger ? "⚠️" : "🔐"} Autorizar: ${d.action || "acción"}`,
         }
       );
     },
@@ -6902,7 +8403,10 @@
         pendingConfirmId = null;
         if (els.confirmBar) els.confirmBar.hidden = true;
         if (els.bubbleTag) els.bubbleTag.hidden = true;
-        if (els.agentReplyDock) delete els.agentReplyDock.dataset.confirmPending;
+        setConfirmDetailsUI("", false);
+        if (els.agentReplyDock) {
+          delete els.agentReplyDock.dataset.confirmPending;
+        }
         ensureBubbleAlwaysHidden();
         if (d.approved) {
           play("celebrate", `Autorizado por ${d.by || "usuario"} ✨`, {
@@ -6964,6 +8468,18 @@
     "focus.started": (d) => handleFocusStarted(d),
     "focus.ended": (d) => handleFocusEnded(d),
     "reminder.due": (d) => {
+      if (wasTaskReminderRecentlyFiredLocally(d.id, d.due)) {
+        fetchPendingTasks();
+        return;
+      }
+      const nowMs = Date.now();
+      if (d.id != null) {
+        firedTaskReminderKeys.set(`id:${Number(d.id)}`, nowMs);
+        if (d.due != null) {
+          firedTaskReminderKeys.set(buildTaskReminderKey(d.id, d.due), nowMs);
+        }
+        void actOnLocalTaskStore(d.id, "reminded");
+      }
       const avatarName = getCleanAvatarName(skin());
       const reminderText = d.text || d.title || "Recordatorio pendiente";
       showProactiveAlert({
@@ -7109,15 +8625,19 @@
       const plugged = hasPlugged ? Boolean(d.plugged ?? d.charging) : lastPowerPlugged;
       // Si lastPowerPlugged === null (primer estado recibido), guardar sin disparar animación engañosa
       const becamePlugged = hasPlugged && lastPowerPlugged === false && plugged === true;
+      const hasPercent = typeof d.percent === "number" && Number.isFinite(d.percent);
+      const isLow20 = !plugged && hasPercent && d.percent <= 20;
       const isLowOrSaver = Boolean(d.low || d.saver);
       const becameLowOrSaver = lastPowerPlugged !== null && !plugged && isLowOrSaver && !lastPowerLowOrSaver;
+      const becameLow20 = lastPowerPlugged !== null && isLow20 && !lastPowerLow20;
 
-      if (typeof d.percent === "number" && Number.isFinite(d.percent)) {
+      if (hasPercent) {
         updateBattery({ percent: d.percent, charging: Boolean(plugged) });
       }
 
       lastPowerPlugged = plugged;
       lastPowerLowOrSaver = isLowOrSaver;
+      lastPowerLow20 = isLow20;
 
       if (becamePlugged) {
         spawnParticles("battery", 5);
@@ -7128,10 +8648,15 @@
           pulseText: "Cargador conectado",
           duration: 4200,
         });
+        triggerSituationalProactivity("power_care", {
+          event: "plugged",
+          percent: hasPercent ? d.percent : null,
+          plugged: true,
+        });
         return;
       }
 
-      if (becameLowOrSaver) {
+      if (becameLowOrSaver || becameLow20) {
         const msg = d.saver ? "Ahorro de batería activo" : "Batería baja";
         spawnParticles("batteryLow", 4);
         spawnMiniParticles("batteryLow", 2);
@@ -7148,6 +8673,14 @@
           triggerIslandSubtlePulse("dizzy", msg, {
             brandColor: "#f59e0b",
             brandColor2: "#fbbf24",
+          });
+        }
+        if (becameLow20 || (becameLowOrSaver && (!hasPercent || d.percent <= 20))) {
+          triggerSituationalProactivity("power_care", {
+            event: "low",
+            percent: hasPercent ? d.percent : null,
+            saver: Boolean(d.saver),
+            plugged: false,
           });
         }
       }
@@ -7170,23 +8703,40 @@
         isAutoSleeping = false;
         pet.sleeping = false;
         setBase(agentWorking ? "working" : "idle", { interrupt: true });
-        play("greet", "¡Hola de nuevo! ✨", {
-          suppressAutoExpand: true,
-          pulseState: "greet",
-          pulseText: "¡Hola de nuevo! ✨",
-          duration: 4200,
-        });
         triggerTempBodyMotion("peek", 1800);
         save();
+        const proRes = triggerSituationalProactivity("session_return", {
+          unseenCount: notificationInbox.length,
+        });
+        if (!proRes?.triggered) {
+          evaluateHannaProactivePulse({ source: "session_return" });
+          play("greet", "¡Hola de nuevo! ✨", {
+            suppressAutoExpand: true,
+            pulseState: "greet",
+            pulseText: "¡Hola de nuevo! ✨",
+            duration: 4200,
+          });
+        } else {
+          play("greet", null, { suppressAutoExpand: true });
+        }
       }
     },
 
     "win.context": (d = {}) => {
+      const prevMode = activeWindowsContext;
       const mode = String(d.mode || "normal").toLowerCase();
       activeWindowsContext = mode;
       activeWindowsApp = String(d.app || "").trim();
       activeWindowsContextSpec =
         window.MEKA_ICONS?.resolveContextAppIcon?.(mode, activeWindowsApp, d.title || "") || null;
+
+      if (mode === "coding" || mode === "gaming") {
+        if (prevMode !== mode || !contextFocusStartedAt) {
+          contextFocusStartedAt = Date.now();
+        }
+      } else {
+        contextFocusStartedAt = 0;
+      }
 
       if (pet.sleeping || isAutoSleeping || agentWorking || pendingConfirmId || activeMedia?.playing) {
         return;
@@ -7205,6 +8755,12 @@
             particleKind: activeWindowsContextSpec?.particle || "gamepad",
           });
         }
+        triggerSituationalProactivity("context_focus", {
+          mode,
+          prevMode,
+          app: activeWindowsContextSpec?.label || activeWindowsApp || "",
+          durationMs: contextFocusStartedAt ? Math.max(0, Date.now() - contextFocusStartedAt) : 0,
+        });
         return;
       }
 
@@ -7221,6 +8777,12 @@
             particleKind: activeWindowsContextSpec?.particle || "focus",
           });
         }
+        triggerSituationalProactivity("context_focus", {
+          mode,
+          prevMode,
+          app: activeWindowsContextSpec?.label || activeWindowsApp || "",
+          durationMs: contextFocusStartedAt ? Math.max(0, Date.now() - contextFocusStartedAt) : 0,
+        });
         return;
       }
 
@@ -7640,43 +9202,87 @@
     }
   }
 
-  async function createQuickTask(rawTitle) {
-    const title = String(rawTitle || "").trim();
+  async function createQuickTask(rawTitle, scheduleOpts = {}) {
+    const rawStr = String(rawTitle || "").trim();
+    if (!rawStr) return false;
+    const savedAtMs = Date.now();
+    const quickTimeEl = els.taskQuickTime || $("taskQuickTime");
+    const explicitTime = scheduleOpts?.explicitTime ?? quickTimeEl?.value ?? "";
+    const chipOffsetMin = scheduleOpts?.chipOffsetMin ?? activeTaskChipMinutes;
+    const parsed = parseQuickTaskSchedule(rawStr, {
+      explicitTime,
+      chipOffsetMin,
+      nowMs: savedAtMs,
+    });
+    const title = parsed.title;
     if (!title) return false;
+
+    const whenSuffix = parsed.hasSchedule && parsed.humanWhen ? ` (${parsed.humanWhen})` : "";
+    let coreCreated = null;
     try {
-      const ep = coreHttpEndpoint(`/v1/users/${encodeURIComponent(proactiveUser)}/tasks`);
-      const res = await fetch(ep.url, {
-        method: "POST",
-        headers: {
-          ...ep.headers,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title,
-          private: Boolean(pet.privateMode),
-          source: "pet",
-        }),
+      const cfg = coreHttpConfig();
+      if (cfg) {
+        const res = await fetch(`${cfg.baseUrl}/v1/users/${encodeURIComponent(proactiveUser)}/tasks`, {
+          method: "POST",
+          headers: {
+            ...cfg.headers,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            title,
+            ...(parsed.dueAtSec != null ? { due_at: parsed.dueAtSec, remind_at: parsed.remindAtSec } : {}),
+            private: Boolean(pet.privateMode),
+            source: "pet",
+          }),
+        });
+        if (res.ok) {
+          coreCreated = await res.json();
+        }
+      }
+    } catch (err) {
+      reportCoreFetchError(`POST /v1/users/${proactiveUser}/tasks`, err);
+    }
+
+    if (coreCreated && coreCreated.id != null) {
+      await saveTaskToLocalStore({
+        ...coreCreated,
+        core_id: Number(coreCreated.id),
+        synced_core: true,
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      logActivity("task.create", title);
+      logActivity("task.create", `${title}${whenSuffix}`);
       await fetchPendingTasks();
-      updateAgentDock(`Recordatorio guardado: ${title}`, {
+      updateAgentDock(`Recordatorio guardado: ${title}${whenSuffix}`, {
         tone: "reminder",
-        badge: pet.privateMode ? "🔒 Tarea" : "📌 Tarea",
+        badge: pet.privateMode ? "🔒 Tarea" : (parsed.hasSchedule ? "⏰ Programado" : "📌 Tarea"),
         animate: "update",
       });
       return true;
-    } catch (err) {
-      reportCoreFetchError(`POST /v1/users/${proactiveUser}/tasks`, err);
-      say("No pude guardar la tarea en MEKA Core.", {
-        forceExpand: Boolean(pet.autoExpandEvents),
-        directToDock: true,
-        dockTone: "error",
-        dockBadge: "⚠️ Tarea",
-        pulseState: "error",
-      });
-      return false;
     }
+
+    // Fallback offline/respaldo en BD local de escritorio (%LOCALAPPDATA%\MEKA\local_tasks_db.json)
+    const localSaved = await saveTaskToLocalStore({
+      title,
+      due_at: parsed.dueAtSec,
+      remind_at: parsed.remindAtSec,
+      status: "pending",
+      private: Boolean(pet.privateMode),
+      synced_core: false,
+      created_at: savedAtMs / 1000,
+    });
+    pendingTasks = [...pendingTasks.filter((t) => Number(t.id) !== Number(localSaved.id)), localSaved].sort((a, b) => {
+      const ta = a.remind_at ?? a.due_at ?? Infinity;
+      const tb = b.remind_at ?? b.due_at ?? Infinity;
+      return ta - tb;
+    });
+    renderPendingTasks();
+    schedulePendingTaskAlarm();
+    logActivity("task.create.local", `${title}${whenSuffix}`);
+    updateAgentDock(`Guardado en BD local: ${title}${whenSuffix}`, {
+      tone: "reminder",
+      badge: parsed.hasSchedule ? "⏰ BD Local" : "📌 BD Local",
+      animate: "update",
+    });
+    return true;
   }
 
   async function fetchSystemSnapshot(wsUrl, token = "", { silent = false } = {}) {
@@ -7737,8 +9343,13 @@
           initialNotificationsLoaded = true;
           notificationInbox.length = 0;
           for (const item of list) {
+            if (!item || typeof item !== "object") continue;
             if (item?.id != null) seenNotificationIds.add(Number(item.id));
-            notificationInbox.push(item);
+            notificationInbox.push(ensureNotifTimestamps({
+              ...item,
+              title: stripNotificationUrls(item.title || ""),
+              body: stripNotificationUrls(item.body || ""),
+            }));
           }
           mergeLocalRadarIntoInbox();
           renderNotifBrief();
@@ -7906,12 +9517,11 @@
     });
     els.settingsProactiveBtn?.addEventListener("click", (event) => {
       event.stopPropagation?.();
-      setStageView("hero");
-      triggerProactiveCheck();
+      setNotifSection("tasks", { switchToNotifs: true });
     });
     (els.settingsRadarBtn || $("settingsRadarBtn"))?.addEventListener("click", (event) => {
       event.stopPropagation?.();
-      setRadarFilterOnly(true, { switchToNotifs: true });
+      setNotifSection("radar", { switchToNotifs: true });
     });
     els.settingsCenterBtn?.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -8009,18 +9619,51 @@
       resetCoreSession();
     });
     const quickForm = els.taskQuickForm || $("taskQuickForm");
+    const syncTaskTimeChipsUI = () => {
+      quickForm?.querySelectorAll?.(".task-time-chip")?.forEach((btn) => {
+        const mins = Number(btn.dataset?.offsetMin || btn.getAttribute?.("data-offset-min")) || 0;
+        const active = mins > 0 && mins === activeTaskChipMinutes;
+        btn.classList?.toggle?.("is-active", active);
+        btn.setAttribute?.("aria-pressed", String(active));
+      });
+    };
+    quickForm?.addEventListener("click", (event) => {
+      const chipBtn = event?.target?.closest?.(".task-time-chip");
+      if (!chipBtn) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const mins = Number(chipBtn.dataset?.offsetMin || chipBtn.getAttribute?.("data-offset-min")) || 0;
+      activeTaskChipMinutes = activeTaskChipMinutes === mins ? 0 : mins;
+      if (activeTaskChipMinutes > 0 && (els.taskQuickTime || $("taskQuickTime"))) {
+        (els.taskQuickTime || $("taskQuickTime")).value = "";
+      }
+      syncTaskTimeChipsUI();
+    });
+    (els.taskQuickTime || $("taskQuickTime"))?.addEventListener("change", () => {
+      if ((els.taskQuickTime || $("taskQuickTime"))?.value) {
+        activeTaskChipMinutes = 0;
+        syncTaskTimeChipsUI();
+      }
+    });
     quickForm?.addEventListener("submit", async (event) => {
       event.preventDefault();
       event.stopPropagation();
       const quickInput = els.taskQuickInput || $("taskQuickInput");
+      const quickTime = els.taskQuickTime || $("taskQuickTime");
       if (!quickInput) return;
       clearTimeout(notchCollapseTimer);
       clearMomentaryExpansionTimer();
       wasCollapsedBeforeMomentary = false;
       const wasInNotifs = stageView === "notifs" || document.activeElement === quickInput;
-      const ok = await createQuickTask(quickInput.value);
+      const ok = await createQuickTask(quickInput.value, {
+        explicitTime: quickTime?.value || "",
+        chipOffsetMin: activeTaskChipMinutes,
+      });
       if (ok) {
         quickInput.value = "";
+        if (quickTime) quickTime.value = "";
+        activeTaskChipMinutes = 0;
+        syncTaskTimeChipsUI();
       }
       if (wasInNotifs && notchExpanded && stageView !== "notifs") {
         setStageView("notifs");
@@ -8309,8 +9952,9 @@
     els.radarOpenBtn?.addEventListener("click", (event) => {
       event.stopPropagation();
       const targetUrl = activeRadarAlert?.url;
+      const targetCat = activeRadarAlert?.category;
       if (targetUrl) {
-        void openRadarUrl(targetUrl);
+        void openRadarUrl(targetUrl, { category: targetCat });
       }
       hideRadarAlert({ collapseIfMomentary: true });
     });
@@ -8324,13 +9968,21 @@
     els.radarBanner?.addEventListener("mouseleave", () => {
       resumeRadarAutoHide();
     });
-    els.proactiveAskBtn?.addEventListener("click", (event) => {
+    (els.notifSystemBtn || $("notifSystemBtn"))?.addEventListener("click", (event) => {
       event.stopPropagation?.();
-      triggerProactiveCheck();
+      setNotifSection("system");
+    });
+    (els.proactiveAskBtn || $("proactiveAskBtn"))?.addEventListener("click", (event) => {
+      event.stopPropagation?.();
+      setNotifSection(notifSection === "tasks" ? "system" : "tasks");
     });
     (els.notifRadarBtn || $("notifRadarBtn"))?.addEventListener("click", (event) => {
       event.stopPropagation?.();
-      setRadarFilterOnly(!radarFilterOnly);
+      setNotifSection(notifSection === "radar" ? "system" : "radar");
+    });
+    (els.radarExternalShortcutBtn || $("radarExternalShortcutBtn"))?.addEventListener("click", (event) => {
+      event.stopPropagation?.();
+      void openRadarDashboard();
     });
     (els.radarOpenDashboardBtn || $("radarOpenDashboardBtn"))?.addEventListener("click", (event) => {
       event.stopPropagation?.();
@@ -8338,7 +9990,7 @@
     });
     (els.radarShowAllNotifsBtn || $("radarShowAllNotifsBtn"))?.addEventListener("click", (event) => {
       event.stopPropagation?.();
-      setRadarFilterOnly(false);
+      setNotifSection("all");
     });
     (els.compactNotifCloseBtn || $("compactNotifCloseBtn"))?.addEventListener("click", (event) => {
       event.stopPropagation?.();
@@ -8510,8 +10162,8 @@
       return Math.ceil(cardH + peekPad);
     }
     const frontCard = findStackFrontCard(stackEl);
-    const frontH = measureNodeBoxHeight(frontCard);
-    if (frontH > 0) {
+    const frontH = measureFrontStackCardHeight(frontCard, isNotifStack ? 64 : 56);
+    if (frontCard && frontH > 0) {
       return Math.ceil(frontH + peekPad);
     }
     return measureNodeBoxHeight(stackEl);
@@ -8548,7 +10200,6 @@
         let visibleSections = 0;
         for (const sec of Array.from(part.children || [])) {
           if (sec.hidden || sec.hasAttribute?.("hidden")) continue;
-          if (sec === notifEmptyEl && (notificationInbox.length > 0 || pendingTasks.length > 0)) continue;
           const scs = typeof getComputedStyle === "function" ? getComputedStyle(sec) : null;
           if (scs && (scs.display === "none" || scs.position === "absolute" || scs.position === "fixed")) continue;
 
@@ -8854,6 +10505,7 @@
     const currentH = heightSpring.update(targetH, dt);
     const currentR = radiusSpring.update(targetR, dt);
 
+    const prevAppliedW = lastAppliedW;
     if (els.stage) {
       const nextW = Math.round(currentW * 10) / 10;
       const nextH = Math.round(currentH * 10) / 10;
@@ -8870,6 +10522,10 @@
         els.stage.style.borderRadius = `${nextR}px`;
         lastAppliedR = nextR;
       }
+    }
+
+    if (notchExpanded && Math.abs(currentW - targetW) < 2 && (prevAppliedW == null || Math.abs(prevAppliedW - targetW) >= 2)) {
+      syncVisibleStacks();
     }
 
     if (now - lastSpringIpcMs >= 90) {
@@ -8910,6 +10566,9 @@
       }
       springAnimId = null;
       lastSpringTime = 0;
+      if (notchExpanded) {
+        syncVisibleStacks();
+      }
       reportIslandRect();
       if (pendingMarqueeRefresh) {
         pendingMarqueeRefresh = false;
@@ -9805,7 +11464,8 @@
     ensureBubbleAlwaysHidden();
     if (els.menu) els.menu.hidden = true;
     if (els.stageCompactNotif && !compactNotifActive) els.stageCompactNotif.hidden = true;
-    if (els.radarInboxBar) els.radarInboxBar.hidden = !radarFilterOnly;
+    syncNotifSectionUI();
+    renderPendingTasks();
     if (els.radarBanner && !activeRadarAlert) els.radarBanner.hidden = true;
     if (els.proactiveBanner && !activeProactiveAlert) els.proactiveBanner.hidden = true;
     if (els.confirmBar && !pendingConfirmId) els.confirmBar.hidden = true;
@@ -9823,7 +11483,7 @@
     updateAllMarquees();
 
     const coreUrl = params.get("core") || DEFAULT_CORE_URL;
-    const token = params.get("token") || "";
+    const token = BOOT_TOKEN;
     if ($("coreUrl") && params.get("core")) $("coreUrl").value = coreUrl;
     if (els.coreToken && token) els.coreToken.value = token;
     updateFocusUI();
@@ -9853,82 +11513,52 @@
         window.mekaNotifyReady();
       } catch (_) {}
     }
+    void fetchPendingTasks();
     void seedRadarRecentFromNative();
+    clearInterval(taskTickTimer);
+    taskTickTimer = setInterval(() => {
+      schedulePendingTaskAlarm();
+      if (notifSection === "tasks" && notchExpanded) {
+        renderPendingTasks();
+      }
+    }, 15_000);
+    clearInterval(hannaPulseTimer);
+    hannaPulseTimer = setInterval(() => {
+      evaluateHannaProactivePulse({ source: "heartbeat" });
+    }, 5 * 60_000);
+    setTimeout(() => {
+      evaluateHannaProactivePulse({ source: "startup" });
+    }, 10_000);
   }
 
   window.MEKA = {
-    emit: handleEvent,
-    emitNativeEvent,
-    setHostVisible,
-    isHostVisible: () => hostVisible,
-    restoreFromNativeTempHide,
-    hideToSystemTray,
+    emit: handleEvent, emitNativeEvent, setHostVisible, isHostVisible: () => hostVisible,
+    restoreFromNativeTempHide, hideToSystemTray,
     state: () => ({
-      ...pet,
-      current,
-      base,
-      activeBrief,
-      stageView,
-      notchExpanded,
-      hannaActiveIndex,
-      notifStackIndex,
-      notifStackExpandedAll,
-      radarFilterOnly,
-      compactNotifActive,
-      focusActive,
-      focusUntil,
-      notifications: [...notificationInbox],
-      localRadarInbox: [...localRadarInbox],
-      pendingTasks: [...pendingTasks],
-      activeProactiveAlert,
+      ...pet, current, base, activeBrief, stageView, notchExpanded, hannaActiveIndex,
+      notifStackIndex, notifStackExpandedAll, notifSection, radarFilterOnly: notifSection === "radar",
+      compactNotifActive, focusActive, focusUntil, notifications: [...notificationInbox],
+      localRadarInbox: [...localRadarInbox], pendingTasks: [...pendingTasks], activeProactiveAlert,
     }),
-    canAutoCollapse,
-    isAnyStageInputActive,
+    canAutoCollapse, isAnyStageInputActive,
     getHannaMessages: () => [...hannaMessageHistory],
-    setHannaMessageIndex,
-    dismissHannaMessage,
-    setNotifStackIndex,
-    setRadarFilterOnly,
-    openRadarDashboard,
-    seedRadarRecentFromNative,
-    dismissCompactNotifPopup,
-    setBrief: setActiveBrief,
-    cycleBrief: stepBrief,
-    toggleNotch: () => setNotchExpanded(!notchExpanded),
-    syncAutoStartUI,
-    openNotification,
-    dismissNotification,
-    clearAllNotifications,
-    getNotificationEmoji,
-    getNotificationBrandSpec,
-    checkAndApplyMarquee,
-    updateAllMarquees,
-    setStageView,
-    setSkinsCardOpen,
-    setHeroMoodDrawerOpen,
-    setGlassMode,
-    setAutoExpandMode,
-    setWinEventsEnabled,
-    setState,
-    normalizeEmotion,
-    triggerTempBodyMotion,
-    spawnParticles,
-    spawnMiniParticles,
-    startMiniParticles,
-    triggerIslandSubtlePulse,
-    triggerIslandMediaGlow,
-    syncIslandIllumination,
-    applySystemMedia,
-    showProactiveAlert,
-    hideProactiveAlert,
-    triggerMomentaryExpansion,
-    fetchPendingTasks,
-    sendTaskAction,
-    triggerProactiveCheck,
-    toggleSpeechListening,
-    startFocus,
-    stopFocus,
-    computeExpandedHeight,
+    setHannaMessageIndex, dismissHannaMessage, setNotifStackIndex,
+    get notifSection() { return notifSection; },
+    get radarFilterOnly() { return notifSection === "radar"; },
+    setNotifSection, setRadarFilterOnly, refreshProactiveTasks, getLocalDateKey, formatPastDayLabel,
+    openRadarDashboard, seedRadarRecentFromNative, sanitizeRadarUrl, sanitizeStoreUrl,
+    isAllowedStoreUrl: (u) => Boolean(sanitizeStoreUrl(u)), extractAllowedStoreHost,
+    stripNotificationUrls, dismissCompactNotifPopup, setBrief: setActiveBrief, cycleBrief: stepBrief,
+    toggleNotch: () => setNotchExpanded(!notchExpanded), syncAutoStartUI, openNotification,
+    dismissNotification, clearAllNotifications, getNotificationEmoji, getNotificationBrandSpec,
+    checkAndApplyMarquee, updateAllMarquees, setStageView, setSkinsCardOpen, setHeroMoodDrawerOpen,
+    setGlassMode, setAutoExpandMode, setWinEventsEnabled, setState, normalizeEmotion,
+    triggerTempBodyMotion, spawnParticles, spawnMiniParticles, startMiniParticles,
+    triggerIslandSubtlePulse, triggerIslandMediaGlow, syncIslandIllumination, applySystemMedia,
+    showProactiveAlert, hideProactiveAlert, triggerMomentaryExpansion, fetchPendingTasks, sendTaskAction,
+    triggerProactiveCheck, triggerSituationalProactivity, evaluateHannaProactivePulse,
+    parseQuickTaskSchedule, createQuickTask, schedulePendingTaskAlarm, HANNA_PROACTIVE_PRESETS,
+    toggleSpeechListening, startFocus, stopFocus, computeExpandedHeight,
   };
 
   start();

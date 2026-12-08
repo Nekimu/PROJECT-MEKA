@@ -277,3 +277,151 @@ func TestRedactUserPathAndFormatWebDirForDisplay(t *testing.T) {
 		t.Fatalf("formatWebDirForDisplay(%q) = %q, want %q", webDir, got, "pet/web")
 	}
 }
+
+func TestEnsureProjectAPIToken(t *testing.T) {
+	tmpRoot := t.TempDir()
+	tok1, err := ensureProjectAPIToken(tmpRoot)
+	if err != nil {
+		t.Fatalf("ensureProjectAPIToken creacion fallo: %v", err)
+	}
+	if len(tok1) < 32 {
+		t.Fatalf("token demasiado corto: len=%d", len(tok1))
+	}
+
+	// Segunda llamada debe devolver exactamente el mismo token persistido en data/api_token
+	tok2, err := ensureProjectAPIToken(tmpRoot)
+	if err != nil {
+		t.Fatalf("ensureProjectAPIToken lectura fallo: %v", err)
+	}
+	if tok2 != tok1 {
+		t.Fatalf("esperaba token estable %q, obtenido %q", tok1, tok2)
+	}
+
+	// Token preexistente en disco debe respetarse
+	customPath := filepath.Join(tmpRoot, "data", "api_token")
+	if err := os.WriteFile(customPath, []byte("custom-token-abc\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	tok3, err := ensureProjectAPIToken(tmpRoot)
+	if err != nil || tok3 != "custom-token-abc" {
+		t.Fatalf("esperaba custom-token-abc, obtenido (%q, %v)", tok3, err)
+	}
+}
+
+func TestRedactUserPathGDrive(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{`G:\Mi unidad\Novedades\index.html`, `<GDRIVE>\Novedades\index.html`},
+		{`d:\My Drive\Trabajo\radar.html`, `<GDRIVE>\Trabajo\radar.html`},
+		{`G:\Mi unidad`, `<GDRIVE>`},
+		{`G:\Mi unidad2\Otro\index.html`, `G:\Mi unidad2\Otro\index.html`},
+	}
+	for _, tc := range cases {
+		if got := redactUserPath(tc.in); got != tc.want {
+			t.Errorf("redactUserPath(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+	msg := `open G:\Mi unidad\Novedades\js\data.js: access denied`
+	wantMsg := `open <GDRIVE>\Novedades\js\data.js: access denied`
+	if got := sanitizeTextPaths(msg); got != wantMsg {
+		t.Fatalf("sanitizeTextPaths(%q) = %q, want %q", msg, got, wantMsg)
+	}
+}
+
+func TestLoadProjectDotEnvAndBackfillConfig(t *testing.T) {
+	tmpRoot := t.TempDir()
+	t.Setenv("MEKA_TEST_EXISTING", "keep-env")
+	t.Setenv("MEKA_TEST_QUOTED", "")
+	t.Setenv("MEKA_TEST_SINGLE", "")
+	t.Setenv("MEKA_TEST_EXPORT", "")
+	t.Setenv("MEKA_TEST_NUL", "")
+	t.Setenv("MEKA_TEST_CR", "")
+	t.Setenv("MEKA_TEST_OVERLIMIT", "")
+	t.Setenv("MEKA_RADAR_HTML", "")
+	t.Setenv("MEKA_RADAR_DIR", "")
+	t.Setenv("MEKA_RADAR_SHEET_URL", "")
+	t.Setenv("MEKA_API_TOKEN", "")
+	t.Setenv("OTHER_SECRET", "")
+	t.Setenv("PYTHONPATH", "")
+	t.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
+	t.Setenv("meka_lower", "")
+
+	envBody := "\xEF\xBB\xBF" +
+		"# comentario\r\n" +
+		"\r\n" +
+		"OTHER_SECRET=should-not-load\r\n" +
+		"PYTHONPATH=/tmp/evil\r\n" +
+		"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--evil\r\n" +
+		"meka_lower=should-not-load\r\n" +
+		"MEKA_TEST_EXISTING=override-attempt\r\n" +
+		"MEKA_TEST_QUOTED=\"valor con espacios\"\r\n" +
+		"MEKA_TEST_SINGLE='valor simple'\r\n" +
+		"export MEKA_TEST_EXPORT=exportado\r\n" +
+		"123INVALID=skip\r\n" +
+		"BAD-KEY=skip\r\n" +
+		"MEKA_TEST_NUL=abc\x00def\r\n" +
+		"MEKA_TEST_CR=abc\rdef\r\n" +
+		"MEKA_RADAR_HTML=C:/Radar/Novedades/index.html\r\n" +
+		"MEKA_RADAR_DIR=C:/Radar/Novedades\r\n" +
+		"MEKA_RADAR_SHEET_URL=https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit\r\n" +
+		"MEKA_API_TOKEN=tok-from-dotenv\r\n"
+
+	// Append >64 KiB padding so trailing key lies beyond the bounded read limit.
+	padLine := "# " + strings.Repeat("x", 1020) + "\n"
+	var full strings.Builder
+	full.WriteString(envBody)
+	for full.Len() < (64<<10)+512 {
+		full.WriteString(padLine)
+	}
+	full.WriteString("MEKA_TEST_OVERLIMIT=should-not-load\n")
+
+	if err := os.WriteFile(filepath.Join(tmpRoot, ".env"), []byte(full.String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	loadProjectDotEnv(tmpRoot)
+
+	if got := os.Getenv("MEKA_TEST_EXISTING"); got != "keep-env" {
+		t.Fatalf("no debe sobrescribir env existente: got %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_QUOTED"); got != "valor con espacios" {
+		t.Fatalf("MEKA_TEST_QUOTED = %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_SINGLE"); got != "valor simple" {
+		t.Fatalf("MEKA_TEST_SINGLE = %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_EXPORT"); got != "exportado" {
+		t.Fatalf("MEKA_TEST_EXPORT = %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_NUL"); got != "" {
+		t.Fatalf("valor con NUL debe rechazarse: got %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_CR"); got != "" {
+		t.Fatalf("valor con CR embebido debe rechazarse: got %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_OVERLIMIT"); got != "" {
+		t.Fatalf("clave más allá de 64 KiB no debe cargarse: got %q", got)
+	}
+	for _, nonMeka := range []string{"OTHER_SECRET", "PYTHONPATH", "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "meka_lower"} {
+		if got := os.Getenv(nonMeka); got != "" {
+			t.Fatalf("clave sin prefijo MEKA_ (%s) no debe cargarse: got %q", nonMeka, got)
+		}
+	}
+
+	cfg := Config{RadarDir: "C:/Explicit/Radar"}
+	backfillConfigFromEnv(&cfg)
+	if cfg.RadarDir != "C:/Explicit/Radar" {
+		t.Fatalf("flag explícito RadarDir no debe sobrescribirse: got %q", cfg.RadarDir)
+	}
+	if cfg.RadarHTML != "C:/Radar/Novedades/index.html" {
+		t.Fatalf("RadarHTML backfill = %q", cfg.RadarHTML)
+	}
+	if cfg.Token != "tok-from-dotenv" {
+		t.Fatalf("Token backfill = %q", cfg.Token)
+	}
+	if cfg.RadarSheetURL == "" {
+		t.Fatalf("RadarSheetURL backfill vacío")
+	}
+}

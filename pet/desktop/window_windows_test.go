@@ -125,3 +125,28 @@ func TestBuildBrowserExecArgs(t *testing.T) {
 		t.Fatalf("no debe permitir binarios que no sean .exe")
 	}
 }
+
+func TestIsDisallowedRadarSpreadsheetURL(t *testing.T) {
+	disallowed := []string{
+		"https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit",
+		"https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/export?format=csv",
+		"https://sheets.google.com/u/0/",
+		"https://example.com/radar/data.csv",
+		"https://example.com/radar/sheet.gsheet",
+	}
+	for _, raw := range disallowed {
+		if !isDisallowedRadarSpreadsheetURL(raw) {
+			t.Errorf("isDisallowedRadarSpreadsheetURL(%q) = false; esperado true", raw)
+		}
+	}
+
+	allowed := []string{
+		"file:///C:/Radar/Novedades/index.html",
+		"https://example.com/radar/roadmap.html",
+	}
+	for _, raw := range allowed {
+		if isDisallowedRadarSpreadsheetURL(raw) {
+			t.Errorf("isDisallowedRadarSpreadsheetURL(%q) = true; esperado false", raw)
+		}
+	}
+}

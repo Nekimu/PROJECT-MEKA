@@ -6,11 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
 	"os/exec"
-	"path"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -70,7 +70,11 @@ var (
 	procMessageBoxW                   = user32.NewProc("MessageBoxW")
 	procDwmExtendFrameIntoClient      = dwmapi.NewProc("DwmExtendFrameIntoClientArea")
 	procDwmSetWindowAttribute         = dwmapi.NewProc("DwmSetWindowAttribute")
+	procDwmGetWindowAttribute         = dwmapi.NewProc("DwmGetWindowAttribute")
 	procCreateSolidBrush              = gdi32.NewProc("CreateSolidBrush")
+	procCreateRoundRectRgn            = gdi32.NewProc("CreateRoundRectRgn")
+	procDeleteObject                  = gdi32.NewProc("DeleteObject")
+	procSetWindowRgn                  = user32.NewProc("SetWindowRgn")
 )
 
 const (
@@ -89,6 +93,7 @@ const (
 	hwndTopmost             = ^uintptr(0) // -1 (HWND_TOPMOST)
 	swpNoSize               = 0x0001
 	swpNoMove               = 0x0002
+	swpNoZOrder             = 0x0004
 	swpNoActivate           = 0x0010
 	swpFrameChanged         = 0x0020
 	swpShowWindow           = 0x0040
@@ -367,7 +372,81 @@ func setWindowClickThrough(hwnd uintptr, clickThrough bool) {
 	}
 	if newStyle != exStyle {
 		_, _, _ = procSetWindowLongPtrW.Call(hwnd, gwlExStyle, newStyle)
-		_, _, _ = procSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0, swpNoMove|swpNoSize|swpFrameChanged)
+		_, _, _ = procSetWindowPos.Call(hwnd, hwndTopmost, 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoZOrder|swpNoActivate|swpFrameChanged)
+	}
+}
+
+var (
+	islandRgnMu   sync.Mutex
+	lastIslandRgn [5]int
+)
+
+// applyIslandWindowRegion recorta físicamente la región Win32 del HWND al área exacta
+// de la Dynamic Island para que ningún píxel transparente bloquee clics ni teclado.
+func applyIslandWindowRegion(hwnd uintptr, r rectF) {
+	if hwnd == 0 || !procAvailable(procCreateRoundRectRgn) || !procAvailable(procSetWindowRgn) {
+		return
+	}
+	scale := getDpiScaleForWindow(hwnd)
+	maxW := int(float64(FixedWindowWidth)*scale + 0.5)
+	maxH := int(float64(FixedWindowHeight)*scale + 0.5)
+	if maxW <= 0 {
+		maxW = FixedWindowWidth
+	}
+	if maxH <= 0 {
+		maxH = FixedWindowHeight
+	}
+
+	left := int(math.Floor((r.Left - 2) * scale))
+	top := int(math.Floor((r.Top - 2) * scale))
+	right := int(math.Ceil((r.Right + 2) * scale))
+	bottom := int(math.Ceil((r.Bottom + 2) * scale))
+
+	if left < 0 {
+		left = 0
+	}
+	if top < 0 {
+		top = 0
+	}
+	if right > maxW {
+		right = maxW
+	}
+	if bottom > maxH {
+		bottom = maxH
+	}
+	if right-left < 40 || bottom-top < 20 {
+		return
+	}
+
+	cornerCSS := 23.0
+	if r.Bottom-r.Top > 70 {
+		cornerCSS = 28.0
+	}
+	ell := int(math.Round(cornerCSS * 2 * scale))
+
+	key := [5]int{left, top, right, bottom, ell}
+	islandRgnMu.Lock()
+	if key == lastIslandRgn {
+		islandRgnMu.Unlock()
+		return
+	}
+	lastIslandRgn = key
+	islandRgnMu.Unlock()
+
+	rgn, _, _ := procCreateRoundRectRgn.Call(
+		uintptr(left),
+		uintptr(top),
+		uintptr(right),
+		uintptr(bottom),
+		uintptr(ell),
+		uintptr(ell),
+	)
+	if rgn == 0 {
+		return
+	}
+	ret, _, _ := procSetWindowRgn.Call(hwnd, rgn, 1)
+	if ret == 0 && procAvailable(procDeleteObject) {
+		_, _, _ = procDeleteObject.Call(rgn)
 	}
 }
 
@@ -1081,6 +1160,7 @@ func setIslandWindowVisible(w webview2.WebView, hwnd uintptr, visible bool, rece
 
 	ensureNoTaskbarWindowStyle(hwnd)
 	islandVisible.Store(true)
+	setWebViewControllerVisible(w, true)
 	select {
 	case clickThroughWakeCh <- struct{}{}:
 	default:
@@ -1338,6 +1418,20 @@ func runNativeWindow(cfg Config, targetURL string) error {
 	return runNativeWindowWithShutdown(cfg, targetURL, nil)
 }
 
+func acquireAppInstanceLock(cfg Config) (func(), bool) {
+	mtx, ok := acquireSingleInstanceMutex(!cfg.Startup)
+	if !ok {
+		return func() {}, false
+	}
+	return func() {
+		if mtx != 0 {
+			h := mtx
+			mtx = 0
+			_, _, _ = procCloseHandle.Call(h)
+		}
+	}, true
+}
+
 func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) error {
 	applyProcessAppUserModelID()
 	_ = registerBackgroundNotificationApp("", resolveAppIconPath(cfg.WebDir))
@@ -1348,16 +1442,13 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 		time.Sleep(800 * time.Millisecond)
 	}
 
-	mtx, ok := acquireSingleInstanceMutex(!cfg.Startup)
-	if !ok {
-		logDesktopEvent("INFO", "startup", "Ya existía una instancia activa de MEKA; enfocando ventana previa")
-		return nil
-	}
-	closeMutex := func() {
-		if mtx != 0 {
-			h := mtx
-			mtx = 0
-			_, _, _ = procCloseHandle.Call(h)
+	closeMutex := cfg.ReleaseInstanceLock
+	if closeMutex == nil {
+		var ok bool
+		closeMutex, ok = acquireAppInstanceLock(cfg)
+		if !ok {
+			logDesktopEvent("INFO", "startup", "Ya existía una instancia activa de MEKA; enfocando ventana previa")
+			return nil
 		}
 	}
 	defer closeMutex()
@@ -1390,10 +1481,12 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 	_ = os.MkdirAll(dataPath, 0755)
 	syncWebViewCache(dataPath, cfg.WebDir)
 
-	initialVisible := resolveInitialWindowVisibility(cfg)
+	wantVisibleOnStart := resolveInitialWindowVisibility(cfg)
 	initScale := getDpiScaleForWindow(0)
 	initX, initY, initW, initH := computeFixedWindowPosition(getDesktopWorkArea(), false, initScale)
-	hook := installPreCreationHook(initX, initY, initW, initH, initialVisible)
+	// Arrancar siempre oculta en segundo plano/bandeja mientras WebView2 termina de cargar y validar,
+	// revelando la Dynamic Island centrada solo cuando la UI esté lista (salvo --hidden).
+	hook := installPreCreationHook(initX, initY, initW, initH, false)
 
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		DataPath:  dataPath,
@@ -1459,11 +1552,13 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 	}
 
 	hwnd := uintptr(w.Window())
-	islandVisible.Store(initialVisible)
-	manualHidden.Store(!initialVisible)
+	islandVisible.Store(false)
+	manualHidden.Store(!wantVisibleOnStart)
 	fullscreenAutoHidden.Store(false)
 	fullscreenOverrideHwnd.Store(0)
-	applyFramelessTransparentWindow(hwnd, initialVisible)
+	applyFramelessTransparentWindow(hwnd, false)
+	setWebViewControllerVisible(w, false)
+	_, _, _ = procShowWindow.Call(hwnd, swHide)
 	cleanupWindowIcon := applyWindowIcon(hwnd, cfg.WebDir)
 	defer cleanupWindowIcon()
 
@@ -1475,12 +1570,19 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 		}
 	}
 
-	if !initialVisible {
-		setWebViewControllerVisible(w, false)
-		_, _, _ = procShowWindow.Call(hwnd, swHide)
+	defaultPillRect := rectF{
+		Left:   float64(FixedWindowWidth-NotchWidth) / 2,
+		Top:    8,
+		Right:  float64(FixedWindowWidth+NotchWidth) / 2,
+		Bottom: 8 + float64(NotchHeight),
+	}
+	currentIslandRect.Store(defaultPillRect)
+	applyIslandWindowRegion(hwnd, defaultPillRect)
+
+	if !wantVisibleOnStart {
 		logDesktopEvent("INFO", "startup", "Iniciado oculto en segundo plano en la bandeja de notificaciones (--hidden)")
 	} else {
-		logDesktopEvent("INFO", "startup", "Iniciado visible en pantalla sin icono en la barra de tareas")
+		logDesktopEvent("INFO", "startup", "Iniciado silenciosamente en bandeja verificando arranque y notificaciones")
 	}
 
 	// Iniciar monitor adaptativo de click-through para alternar WS_EX_TRANSPARENT según el cursor
@@ -1506,8 +1608,8 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 		})
 	})
 
-	// Iniciar monitor integrado de Radar de Novedades (si la carpeta existe en el equipo)
-	startRadarMonitor(ctx, w, cfg.RadarDir, cfg.RadarSheetURL)
+	// Iniciar monitor integrado de Radar de Novedades (si la carpeta existe o esperando montaje)
+	startRadarMonitor(ctx, w, cfg.RadarDir, cfg.RadarHTML, cfg.RadarSheetURL)
 
 	var uiReady atomic.Bool
 	bootAt := time.Now()
@@ -1616,12 +1718,48 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 
 	startUIReadinessWatchdog(ctx, w, targetURL, &uiReady, nil)
 
+	var startupRevealOnce sync.Once
+	revealStartupIsland := func(trigger string) {
+		startupRevealOnce.Do(func() {
+			if ctx.Err() != nil {
+				return
+			}
+			// Sincronizar batería real inmediatamente al estar lista la interfaz
+			startupEmitter := newNativeEventEmitter(ctx, w)
+			emitCurrentPowerStatus(startupEmitter.emit)
+
+			if !wantVisibleOnStart || manualHidden.Load() || fullscreenAutoHidden.Load() {
+				return
+			}
+			w.Dispatch(func() {
+				defer recoverAndLog("dispatch-startup-reveal")
+				if ctx.Err() != nil || manualHidden.Load() || fullscreenAutoHidden.Load() {
+					return
+				}
+				if val := currentIslandRect.Load(); val != nil {
+					if r, ok := val.(rectF); ok {
+						applyIslandWindowRegion(hwnd, r)
+					}
+				}
+				setIslandWindowVisible(w, hwnd, true, true)
+				logDesktopEvent("INFO", "startup", fmt.Sprintf("Dynamic Island centrada tras arranque silencioso (%s)", trigger))
+			})
+		})
+	}
+	if wantVisibleOnStart {
+		time.AfterFunc(2500*time.Millisecond, func() {
+			defer recoverAndLog("startup-reveal-fallback")
+			revealStartupIsland("fallback-timer")
+		})
+	}
+
 	// Confirmación de carga de UI para verificador de arranque
 	_ = w.Bind("mekaNotifyReady", func() {
 		defer recoverAndLog("bind-notify-ready")
 		if uiReady.CompareAndSwap(false, true) {
 			logDesktopEvent("INFO", "startup", fmt.Sprintf("Interfaz lista en %s", time.Since(bootAt).Round(time.Millisecond)))
 		}
+		revealStartupIsland("ui-ready")
 	})
 
 	_ = w.Bind("mekaGetAutoStart", func() bool {
@@ -1641,7 +1779,9 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 	_ = w.Bind("mekaIslandRect", func(left, top, right, bottom float64) {
 		defer recoverAndLog("bind-island-rect")
 		uiReady.Store(true)
-		currentIslandRect.Store(rectF{Left: left, Top: top, Right: right, Bottom: bottom})
+		rect := rectF{Left: left, Top: top, Right: right, Bottom: bottom}
+		currentIslandRect.Store(rect)
+		applyIslandWindowRegion(hwnd, rect)
 	})
 
 	// Informar si el Drawer lateral o un menú contextual está desplegado (para deshabilitar click-through)
@@ -1672,9 +1812,9 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 			} else {
 				_, _, _ = procSetWindowPos.Call(
 					hwnd,
-					0,
+					hwndTopmost,
 					0, 0, 0, 0,
-					swpNoMove|swpNoSize|swpFrameChanged|swpNoActivate,
+					swpNoMove|swpNoSize|swpNoZOrder|swpFrameChanged|swpNoActivate,
 				)
 			}
 		})
@@ -2006,40 +2146,27 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 		}
 	})
 
-	// Abrir URL externa segura (http/https o file:///.../*.html) en el navegador predeterminado de Windows
+	// Abrir URL externa segura (https o file:///.../*.html) en el navegador predeterminado de Windows
 	_ = w.Bind("openExternalUrl", func(rawURL string) mediaBridgeResult {
 		defer recoverAndLog("bind-open-external-url")
 		cleaned, ok := isAllowedExternalURL(rawURL)
 		if !ok {
-			return mediaBridgeResult{
-				Ok:      false,
-				Message: "URL no permitida.",
-			}
+			return mediaBridgeResult{Ok: false, Message: "URL no permitida."}
 		}
-		ch := make(chan mediaBridgeResult, 1)
-		go func() {
-			defer recoverAndLog("open-external-url")
-			if openExternalURL(cleaned) {
-				ch <- mediaBridgeResult{Ok: true}
-			} else {
-				ch <- mediaBridgeResult{
-					Ok:      false,
-					Message: "No pudimos abrir el enlace en tu navegador.",
-				}
-			}
-		}()
-		select {
-		case res := <-ch:
-			return res
-		case <-time.After(1200 * time.Millisecond):
-			return mediaBridgeResult{
-				Ok:      false,
-				Message: "No pudimos abrir el enlace en tu navegador.",
-			}
-		}
+		return openExternalURLWithTimeout(cleaned)
 	})
 
-	// Abrir el panel completo (index.html) de Radar de Novedades fuera del hilo WebView2
+	// Abrir enlace de tienda permitido (host exacto para juegos gratis, solo por clic humano)
+	_ = w.Bind("openStoreUrl", func(rawURL string) mediaBridgeResult {
+		defer recoverAndLog("bind-open-store-url")
+		cleaned, ok := isAllowedStoreURL(rawURL)
+		if !ok {
+			return mediaBridgeResult{Ok: false, Message: "URL de tienda no permitida."}
+		}
+		return openExternalURLWithTimeout(cleaned)
+	})
+
+	// Abrir el panel completo (archivo HTML del Roadmap) de Radar de Novedades fuera del hilo WebView2
 	_ = w.Bind("mekaOpenRadarDashboard", func() mediaBridgeResult {
 		defer recoverAndLog("bind-open-radar")
 		ch := make(chan mediaBridgeResult, 1)
@@ -2050,22 +2177,22 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 			} else {
 				ch <- mediaBridgeResult{
 					Ok:      false,
-					Message: "No encontramos el panel de Radar de Novedades disponible en este momento.",
+					Message: "No encontramos el archivo HTML del Roadmap de Radar (verifica que la unidad esté montada o configura MEKA_RADAR_HTML en .env).",
 				}
 			}
 		}()
 		select {
 		case res := <-ch:
 			return res
-		case <-time.After(1200 * time.Millisecond):
+		case <-time.After(3500 * time.Millisecond):
 			return mediaBridgeResult{
 				Ok:      false,
-				Message: "No pudimos abrir el panel de Radar de Novedades en este momento.",
+				Message: "No encontramos el archivo HTML del Roadmap de Radar (verifica que la unidad esté montada o configura MEKA_RADAR_HTML en .env).",
 			}
 		}
 	})
 
-	// Obtener las novedades recientes/activas (HOY, MAÑANA, ACTIVO, Roadmap; hasta 25 ítems)
+	// Obtener las novedades recientes/activas de la sesión (NUEVO, HOY, ÚLTIMO DÍA / SE VA PRONTO, Próximos <= 3d)
 	_ = w.Bind("mekaGetRadarRecent", func() []RadarAlertPayload {
 		defer recoverAndLog("bind-get-radar")
 		ch := make(chan []RadarAlertPayload, 1)
@@ -2085,6 +2212,59 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 			return items
 		case <-time.After(1500 * time.Millisecond):
 			return []RadarAlertPayload{}
+		}
+	})
+
+	_ = w.Bind("mekaListLocalTasks", func() []LocalTaskRecord {
+		defer recoverAndLog("bind-list-local-tasks")
+		ch := make(chan []LocalTaskRecord, 1)
+		go func() {
+			defer recoverAndLog("list-local-tasks")
+			items := activeLocalTaskStore.ListPending()
+			if items == nil {
+				items = []LocalTaskRecord{}
+			}
+			ch <- items
+		}()
+		select {
+		case items := <-ch:
+			if items == nil {
+				return []LocalTaskRecord{}
+			}
+			return items
+		case <-time.After(1500 * time.Millisecond):
+			return []LocalTaskRecord{}
+		}
+	})
+
+	_ = w.Bind("mekaSaveLocalTask", func(rec LocalTaskRecord) LocalTaskRecord {
+		defer recoverAndLog("bind-save-local-task")
+		ch := make(chan LocalTaskRecord, 1)
+		go func() {
+			defer recoverAndLog("save-local-task")
+			ch <- activeLocalTaskStore.Upsert(rec)
+		}()
+		select {
+		case saved := <-ch:
+			return saved
+		case <-time.After(1500 * time.Millisecond):
+			return rec
+		}
+	})
+
+	_ = w.Bind("mekaActLocalTask", func(id int64, action string, minutes int) mediaBridgeResult {
+		defer recoverAndLog("bind-act-local-task")
+		ch := make(chan mediaBridgeResult, 1)
+		go func() {
+			defer recoverAndLog("act-local-task")
+			ok := activeLocalTaskStore.Act(id, action, minutes, float64(time.Now().UnixNano())/1e9)
+			ch <- mediaBridgeResult{Ok: ok}
+		}()
+		select {
+		case res := <-ch:
+			return res
+		case <-time.After(1500 * time.Millisecond):
+			return mediaBridgeResult{Ok: false}
 		}
 	})
 
@@ -2142,72 +2322,21 @@ func openYouTubeTrackSearch(query string) bool {
 	return openAllowlistedShellTarget(target)
 }
 
-func isAllowedExternalURL(raw string) (string, bool) {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
-		return "", false
-	}
-	for i := 0; i < len(trimmed); i++ {
-		b := trimmed[i]
-		if b < 0x20 || b == 0x7f {
-			return "", false
-		}
-	}
-	u, err := url.Parse(trimmed)
-	if err != nil {
-		return "", false
-	}
-	if u.User != nil {
-		return "", false
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "https":
-		if strings.TrimSpace(u.Hostname()) == "" {
-			return "", false
-		}
-		return trimmed, true
-	case "file":
-		lowerRaw := strings.ToLower(trimmed)
-		if !strings.HasPrefix(lowerRaw, "file:///") || u.Host != "" {
-			return "", false
-		}
-		if strings.Contains(trimmed, "\\") ||
-			strings.Contains(lowerRaw, "%5c") ||
-			strings.Contains(lowerRaw, "%2f") ||
-			strings.Contains(lowerRaw, "%2e%2e") {
-			return "", false
-		}
-		decodedPath := u.Path
-		if unesc, err := url.PathUnescape(decodedPath); err == nil {
-			decodedPath = unesc
+func openExternalURLWithTimeout(cleaned string) mediaBridgeResult {
+	ch := make(chan mediaBridgeResult, 1)
+	go func() {
+		defer recoverAndLog("open-external-url")
+		if openExternalURL(cleaned) {
+			ch <- mediaBridgeResult{Ok: true}
 		} else {
-			return "", false
+			ch <- mediaBridgeResult{Ok: false, Message: "No pudimos abrir el enlace en tu navegador."}
 		}
-		if strings.HasPrefix(decodedPath, "//") || strings.Contains(decodedPath, "\\") {
-			return "", false
-		}
-		// Require explicit Windows local drive letter ^/[A-Za-z]:/
-		if len(decodedPath) < 4 || decodedPath[0] != '/' ||
-			!((decodedPath[1] >= 'A' && decodedPath[1] <= 'Z') || (decodedPath[1] >= 'a' && decodedPath[1] <= 'z')) ||
-			decodedPath[2] != ':' || decodedPath[3] != '/' {
-			return "", false
-		}
-		for _, seg := range strings.Split(decodedPath, "/") {
-			if seg == ".." {
-				return "", false
-			}
-		}
-		lowerPath := strings.ToLower(decodedPath)
-		if !strings.HasSuffix(lowerPath, ".html") && !strings.HasSuffix(lowerPath, ".htm") {
-			return "", false
-		}
-		base := path.Base(decodedPath)
-		if base == "" || strings.EqualFold(base, ".html") || strings.EqualFold(base, ".htm") {
-			return "", false
-		}
-		return trimmed, true
-	default:
-		return "", false
+	}()
+	select {
+	case res := <-ch:
+		return res
+	case <-time.After(1200 * time.Millisecond):
+		return mediaBridgeResult{Ok: false, Message: "No pudimos abrir el enlace en tu navegador."}
 	}
 }
 

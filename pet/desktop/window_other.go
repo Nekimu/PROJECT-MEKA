@@ -33,6 +33,8 @@ func runUninstaller(_ Config, _ string) error {
 	return errors.New("el desinstalador solo está soportado en Windows")
 }
 
+func acquireAppInstanceLock(_ Config) (func(), bool) { return func() {}, true }
+
 func runNativeWindowWithShutdown(cfg Config, targetURL string, _ func()) error {
 	return runNativeWindow(cfg, targetURL)
 }

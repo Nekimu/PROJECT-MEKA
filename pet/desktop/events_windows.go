@@ -520,6 +520,18 @@ func readSystemPowerStatus() (winPowerData, bool) {
 	return parseSystemPowerStatus(s), true
 }
 
+func emitCurrentPowerStatus(emit func(string, any)) bool {
+	if emit == nil {
+		return false
+	}
+	curr, ok := readSystemPowerStatus()
+	if !ok {
+		return false
+	}
+	emit("win.power", curr)
+	return true
+}
+
 func runPowerMonitor(ctx context.Context, emit func(string, any), wakeCh <-chan struct{}) {
 	ticker := time.NewTicker(powerPollInterval)
 	defer ticker.Stop()
@@ -535,6 +547,7 @@ func runPowerMonitor(ctx context.Context, emit func(string, any), wakeCh <-chan 
 		if !initialized {
 			prev = curr
 			initialized = true
+			emit("win.power", curr)
 			return
 		}
 		if shouldEmitPowerChange(prev, curr) {
@@ -1236,10 +1249,13 @@ func isWindowCoveringFullMonitor(win, mon, work winRect, style uintptr, classNam
 	if !coversMonitor {
 		return false
 	}
-	// Si la barra de tareas está auto-oculta, distinguir ventana maximizada normal (WS_MAXIMIZE|WS_CAPTION) de fullscreen real (F11 / vídeo).
+	// Con barra de tareas visible, una ventana maximizada con barra de título nunca es fullscreen
+	// aunque sus bordes invisibles DWM (-8px) alcancen el borde izquierdo/superior.
 	taskbarAutoHidden := (mon.Right-mon.Left)-(work.Right-work.Left) < 16 && (mon.Bottom-mon.Top)-(work.Bottom-work.Top) < 16
-	if taskbarAutoHidden && (style&wsMaximize) != 0 && (style&wsCaption) == wsCaption {
-		return false
+	if (style&wsMaximize) != 0 && (style&wsCaption) == wsCaption {
+		if taskbarAutoHidden || win.Bottom <= work.Bottom+8 {
+			return false
+		}
 	}
 	return true
 }
@@ -1335,7 +1351,17 @@ func inspectForegroundContext(ownPID uint32, ownHwnd uintptr) foregroundSnapshot
 	var autoHide bool
 	if !iconic && procAvailable(procGetWindowRect) && procAvailable(procMonitorFromWindow) && procAvailable(procGetMonitorInfoW) {
 		var win winRect
-		rRect, _, _ := procGetWindowRect.Call(fgHwnd, uintptr(unsafe.Pointer(&win)))
+		rRect := uintptr(0)
+		if procAvailable(procDwmGetWindowAttribute) {
+			const dwmwaExtendedFrameBounds = 9
+			hr, _, _ := procDwmGetWindowAttribute.Call(fgHwnd, dwmwaExtendedFrameBounds, uintptr(unsafe.Pointer(&win)), unsafe.Sizeof(win))
+			if int32(hr) >= 0 && (win.Right-win.Left) > 0 && (win.Bottom-win.Top) > 0 {
+				rRect = 1
+			}
+		}
+		if rRect == 0 {
+			rRect, _, _ = procGetWindowRect.Call(fgHwnd, uintptr(unsafe.Pointer(&win)))
+		}
 		fgMon, _, _ := procMonitorFromWindow.Call(fgHwnd, monitorDefaultToNearest)
 		if rRect != 0 && fgMon != 0 {
 			var mi monitorInfo
@@ -1413,6 +1439,9 @@ func runContextMonitor(ctx context.Context, emit func(string, any), ownerHwnd ui
 			}
 
 			if islandVisible.Load() {
+				if ownerHwnd != 0 && procAvailable(procSetWindowPos) {
+					_, _, _ = procSetWindowPos.Call(ownerHwnd, hwndTopmost, 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate)
+				}
 				if evt, emitNow := tracker.update(snap.mode, snap.app); emitNow {
 					emit("win.context", evt)
 				}
