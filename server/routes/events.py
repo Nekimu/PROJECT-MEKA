@@ -14,6 +14,8 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisco
 from core import contract
 from core.engine import MekaEngine
 from core.events import CORE_ONLY_EVENTS, OUTBOUND_EVENTS, event
+from core.free_games import CATEGORY as FREE_GAMES_CATEGORY
+from core.free_games import safe_store_url
 from core.logger import setup_logger
 from server.deps import AUTH, get_engine
 from server.schemas import EventRequest
@@ -64,6 +66,10 @@ def _radar_errors(data: dict) -> list[str]:
     url = data.get("url")
     if isinstance(url, str) and url and not safe_radar_url(url):
         errors.append("radar.alert.url: solo https:// o file:///X:/....html en un disco local")
+    if data.get("category") == FREE_GAMES_CATEGORY and not (
+        isinstance(url, str) and safe_store_url(url)
+    ):
+        errors.append("radar.alert.url: «Juegos gratis» exige un enlace de tienda permitido")
     color = data.get("color")
     if isinstance(color, str) and color and not _COLOR.fullmatch(color):
         errors.append("radar.alert.color: se esperaba #RGB, #RRGGBB o #RRGGBBAA")

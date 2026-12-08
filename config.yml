@@ -126,6 +126,15 @@ tasks:                       # Agenda: «recuérdame…», «¿qué tareas me qu
   enabled: true
   morning_hour: 9            # Las tareas de un día sin hora se avisan a esta hora
 
+radar_free_games:            # Aviso de juegos gratis de Epic en la isla (T-096)
+  enabled: false             # Opt-in: solo avisa; reclamas tú en tu navegador (MEKA no usa tu cuenta)
+  sources: [epic]
+  country: MX
+  interval_hours: 8          # Mínimo 6
+  max_items: 20
+  timeout_seconds: 10
+  max_bytes: 524288
+
 proactive:                   # Hanna proactiva: revisa pendientes y notificaciones y te los recuerda
   enabled: true
   check_seconds: 60          # Cada cuánto mira si toca algún aviso (una consulta a SQLite, sin IA)

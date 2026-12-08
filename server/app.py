@@ -20,6 +20,7 @@ from fastapi import FastAPI
 
 from core.config import default_user
 from core.engine import MekaEngine
+from core.free_games import FreeGamesRadar
 from core.logger import setup_logger
 from server.origins import add_browser_access
 from server.routes import ROUTERS
@@ -55,6 +56,8 @@ def create_app(
         )
         await engine.system.start()
         await engine.proactive.start()
+        free_games = FreeGamesRadar(config, engine.bus)  # Opt-in: no hace nada si está apagado
+        await free_games.start()
         logger.info(f"MEKA Core listo con {engine.persona.name} ({engine.persona.id})")
         if not server.get("strict_origins", False):
             logger.warning(
@@ -67,6 +70,7 @@ def create_app(
             if checks is not None and not checks.done():
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await asyncio.wait_for(checks, 5)
+            await free_games.stop()
             await engine.proactive.stop()
             await engine.system.stop()
             engine.close()
