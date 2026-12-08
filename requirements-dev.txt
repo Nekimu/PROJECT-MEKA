@@ -4,4 +4,4 @@
 -r requirements-cloud.txt
 pytest>=9.2.0
 soundfile>=0.14.0   # Para el test del motor Qwen-TTS (con un modelo simulado)
-ruff==0.17.4   # Versión fija para que el lint sea reproducible (Dependabot la actualiza)
+ruff==0.17.6   # Versión fija para que el lint sea reproducible (Dependabot la actualiza)
