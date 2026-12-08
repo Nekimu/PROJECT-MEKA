@@ -398,6 +398,13 @@ opción más holgada; con GPU, prueba E4B.
 
 </details>
 
+## 🎁 Aviso de juegos gratis (opcional)
+
+MEKA puede avisarte en la isla cuando Epic Games regala un juego. Está **desactivado por defecto**; para activarlo pon `radar_free_games.enabled: true` en `config.yml` (país con `country`, revisión cada `interval_hours`, mínimo 6).
+
+- **Qué hace**: consulta la lista pública de Epic y muestra un aviso «GRATIS» con el título y la fecha límite. Si haces clic, la isla abre la tienda en tu navegador, donde ya tienes tu sesión.
+- **Qué no hace**: no reclama nada, no maneja cuentas, cookies ni contraseñas, y el Core nunca abre enlaces por su cuenta. El texto del aviso lo genera MEKA; no pasa por el modelo de IA.
+
 ## 🧠 Cómo funciona
 
 ```mermaid
