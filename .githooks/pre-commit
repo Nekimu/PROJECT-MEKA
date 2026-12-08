@@ -1,0 +1,4 @@
+#!/bin/sh
+# Límite de 500 líneas por archivo de código (con trinquete): ver scripts/limite_lineas.py.
+. "$(dirname "$0")/_python.sh"
+exec "$PY" scripts/limite_lineas.py comprobar --staged
