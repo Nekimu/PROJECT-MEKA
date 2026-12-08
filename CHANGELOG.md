@@ -4,6 +4,9 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Calidad del código
+- **Límite de 500 líneas por archivo de código** con trinquete: `scripts/limite_lineas.py`, hook `.githooks/pre-commit` y test en CI. Los archivos que ya lo superaban constan en `scripts/limite_lineas.json` con su máximo actual: solo pueden bajar (`ajustar`).
+
 ### Seguridad de la API (paquete A)
 - **Token siempre obligatorio**: sin `MEKA_API_TOKEN`, el Core genera uno al arrancar y lo guarda en `data/api_token` (S1). Desaparece el modo «sin token» en que cualquier proceso local aprobaba permisos de las manos.
 - **Dos alcances**: token completo (isla) y token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`; lo usan MCP y Telegram). El remoto fuerza `include_private=false` en manos, memoria y tareas, no puede listar ni responder permisos (403) y su WebSocket es de solo lectura (S2). `include_private` solo puede bajar el acceso.

@@ -64,6 +64,8 @@ cd pet/desktop && go vet ./... && go test ./...            # App de escritorio
 node --check pet/web/pet.js                                # Sintaxis JS
 ```
 
+- **Límite de 500 líneas por archivo de código** (`scripts/limite_lineas.py`, hook `pre-commit` y CI). Si lo superas, divide en módulos por funcionalidad. Los archivos enormes ya existentes (`scripts/limite_lineas.json`) solo pueden bajar: nunca subas su máximo a mano.
+- Si un commit reduce uno de esos archivos, el hook lo avisa: ejecuta `python scripts/limite_lineas.py ajustar` y añade el JSON al commit.
 - Mensaje: `tipo(área): qué (cierra T-XXX)`. Autor Nekimu; trailer del agente si corresponde.
 - **Nunca**: `--no-verify`, push o PR sin que el usuario lo pida, cambiar de rama con cambios ajenos sin commitear.
 - **Nunca en git**: `.env`, `config_local.yml`, `data/`, bases de datos, `*.exe`, `assets/`, rutas personales (`C:\Users\<nombre>`, `G:/Mi unidad`), IDs o tokens de Telegram, correos, IDs de Google Sheets. En ejemplos y tests usa `C:/Radar/Novedades` o `example.invalid`.

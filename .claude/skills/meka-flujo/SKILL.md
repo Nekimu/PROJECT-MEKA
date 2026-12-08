@@ -24,7 +24,7 @@ léela entera la primera vez en cada sesión. Aquí solo lo propio de Claude Cod
 - **Críticas primero** (`--prioridad critica`): compilación, arranque, seguridad, privacidad.
   Al revisar el trabajo de Gemini, comprueba ejecutando el código real (no solo leyéndolo) y
   deja en la tarea qué se probó y cómo.
-- Ningún `.py` del backend pasa de 300 líneas (`tests/test_modularidad.py`).
+- Ningún `.py` del backend pasa de 300 líneas (`tests/test_modularidad.py`). Todo archivo de código: máx. 500 (`scripts/limite_lineas.py`; el hook `pre-commit` lo comprueba; tras reducir un archivo enorme, `ajustar`).
 - Commits por área, autor Nekimu, trailer `Co-Authored-By` del modelo. Sin `--no-verify`, sin push
   ni PR salvo petición. No cambiar de rama si Gemini tiene cambios sin commitear en `pet/`.
 - Pedir permiso antes de descargar modelos o herramientas (nombre, origen y tamaño).
