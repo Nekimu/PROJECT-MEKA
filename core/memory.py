@@ -131,7 +131,8 @@ class MemoryStore(SessionsMixin):
             self.db.load_extension(path)
             self.db.enable_load_extension(False)
             return True
-        except Exception:  # No instalado, o Python sin soporte para extensiones
+        except Exception as e:  # No instalado, o Python sin soporte para extensiones
+            logger.debug(f"sqlite-vec no disponible ({type(e).__name__}); similitud en Python")
             return False
 
     def close(self):

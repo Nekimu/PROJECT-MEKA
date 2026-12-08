@@ -34,12 +34,18 @@ memory:
   semantic:                  # Recordar por significado (embeddings locales con Ollama)
     enabled: true            # Sin el modelo descargado, MEKA busca solo por palabras
     model: "embeddinggemma"  # ollama pull embeddinggemma (multilingüe, ~600 MB)
-    keep_alive: 0            # Libera el modelo de embeddings tras usarlo
+    # Tiempo que embeddinggemma sigue en RAM tras usarse (~600 MB). "2m": mensajes seguidos no lo
+    # recargan en cada uno; 0 = lo descarga al instante (menos RAM, pero lo carga en cada búsqueda)
+    keep_alive: "2m"
     min_similarity: 0.35     # Si preguntas "¿te acuerdas...?", recuerdos con al menos esta similitud
     auto_recall_similarity: 0.6  # Sin preguntar, solo recuerdos muy relacionados (0 = desactivado)
     # Prefijos recomendados por embeddinggemma; para nomic-embed-text: "search_query: " / "search_document: "
     query_prefix: "task: search result | query: "
     document_prefix: "title: none | text: "
+
+sessions:
+  max_age_days: 90           # Se borran las conversaciones sin actividad en tantos días (al arrancar y
+                             # luego como mucho una vez al día). 0 = nunca purgar
 
 ai:
   # Cerebro de cada tarea: ollama (local) | claude | gemini. La personalidad no cambia.
@@ -160,6 +166,8 @@ hands:                       # Las "manos" de MEKA (fase 3): leer carpetas que t
   #  (docs/MANOS_AISLAMIENTO.md). Fuera de Windows, writable se rechaza.
   #  ordenar: {path: "~/Ordenar", writable: true}       # Admite cambios: cada uno pide permiso
   #                                                     # y deja un punto de restauración
+  restore_keep: 200          # Operaciones deshacibles que se conservan por carpeta; las más antiguas se podan
+                             # (y el git sombra se recompacta como mucho una vez al día)
   sandbox: low_integrity     # Aislamiento de la escritura: low_integrity | off (solo pruebas)
   block_executables: true    # Rechaza (403) crear/mover a .bat .ps1 .exe .py .js .lnk... (false: solo avisa)
   deny: []                   # Patrones extra que nunca se tocan (ya protegidos: .env, llaves, .git...)

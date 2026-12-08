@@ -17,6 +17,9 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from core.hands import names
+from core.logger import setup_logger
+
+logger = setup_logger("Hands")
 
 # Nunca se listan ni se leen, en ninguna carpeta (se comparan sin distinguir mayúsculas)
 ALWAYS_DENIED = (
@@ -74,7 +77,8 @@ def inside(folder: Folder, path: Path) -> bool:
     """¿La ruta, siguiendo enlaces simbólicos, sigue dentro de la carpeta autorizada?"""
     try:
         target = path.resolve()
-    except OSError:
+    except OSError as e:
+        logger.debug(f"Ruta no resoluble ({type(e).__name__}): se trata como fuera de la carpeta")
         return False
     return target == folder.root or folder.root in target.parents
 

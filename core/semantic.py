@@ -31,7 +31,7 @@ class OllamaEmbedder:
     def __init__(self, settings: dict, client=None):
         self.model = settings.get("model", "embeddinggemma")
         self.host = settings.get("base_url", "http://127.0.0.1:11434")
-        self.keep_alive = settings.get("keep_alive", 0)
+        self.keep_alive = settings.get("keep_alive", "2m")
         if client is None:
             from ai.providers.ollama import shared_client
 

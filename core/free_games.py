@@ -88,6 +88,7 @@ def _parse_date(value) -> datetime | None:
     try:
         date = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except ValueError:
+        logger.debug("Fecha de oferta con formato no válido; se ignora")
         return None
     return date if date.tzinfo else date.replace(tzinfo=UTC)
 
@@ -137,6 +138,7 @@ def parse_epic(payload: dict, now: datetime, max_items: int = 20) -> list[FreeGa
     try:
         elements = payload["data"]["Catalog"]["searchStore"]["elements"]
     except (KeyError, TypeError):
+        logger.warning("La respuesta de Epic no tiene la estructura esperada; sin juegos")
         return []
     games = []
     for element in (elements if isinstance(elements, list) else [])[:max_items]:
@@ -221,7 +223,12 @@ class FreeGamesRadar:
         try:
             data = json.loads(self.store_path.read_text(encoding="utf-8"))
             return {k: float(v) for k, v in data.items()} if isinstance(data, dict) else {}
-        except (OSError, ValueError, TypeError, AttributeError):
+        except FileNotFoundError:
+            return {}  # Primera vez: aún no hay nada guardado
+        except (OSError, ValueError, TypeError, AttributeError) as e:
+            logger.warning(
+                f"No se pudo leer lo ya avisado ({type(e).__name__}); se empieza de cero"
+            )
             return {}
 
     def _save(self, seen: dict):

@@ -42,8 +42,10 @@ class Run:
 
 
 class RunLog:
-    def __init__(self, db_path: str | Path, *, keep: int = 5000):
+    def __init__(self, db_path: str | Path, *, keep: int = 5000, prune_every: int = 50):
         self.keep = keep
+        self.prune_every = max(1, prune_every)  # La poda corre cada N inserciones, no en todas
+        self._inserted = 0
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(str(db_path), check_same_thread=False)
         self._lock = threading.Lock()
@@ -61,10 +63,12 @@ class RunLog:
                 (run.created_at or time.time(), run.task, run.provider, run.model, int(run.ok),
                  run.latency_ms, run.input_tokens, run.output_tokens, run.error),
             )  # fmt: skip
-            # Se conservan solo las últimas `keep` ejecuciones
-            self._db.execute(
-                "DELETE FROM runs WHERE id <= (SELECT MAX(id) FROM runs) - ?", (self.keep,)
-            )
+            # Se conservan las últimas `keep` ejecuciones (hasta `prune_every` de margen entre podas)
+            self._inserted += 1
+            if (self._inserted - 1) % self.prune_every == 0:  # La primera tras arrancar, y cada N
+                self._db.execute(
+                    "DELETE FROM runs WHERE id <= (SELECT MAX(id) FROM runs) - ?", (self.keep,)
+                )
 
     def recent(self, limit: int = 50) -> list[dict]:
         with self._lock:

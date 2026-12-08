@@ -230,7 +230,7 @@ class ClientSession:
                 else:
                     await self._safe(type_, data)
         except WebSocketDisconnect:
-            pass
+            logger.debug("Cliente WebSocket desconectado")
         finally:
             self.engine.bus.unsubscribe(queue)
             if self.counted:

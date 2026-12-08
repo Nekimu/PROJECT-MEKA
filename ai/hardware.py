@@ -160,6 +160,7 @@ def _nvidia(timeout: float = 3.0) -> tuple[str | None, float, bool]:
         try:
             gb = float(mib) / 1024
         except ValueError:
+            logger.debug("nvidia-smi: línea de memoria no numérica, se ignora")
             continue
         if gb > best[1]:
             best = (name.strip(), round(gb, 1))

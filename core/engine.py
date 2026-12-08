@@ -96,6 +96,7 @@ class MekaEngine(MediaMixin, AgendaMixin):
             restore_points=RestorePoints(
                 resolve_path(config.get("paths", {}).get("hands_dir", "data/hands")),
                 self.memory.db_path,
+                keep=config.get("hands", {}).get("restore_keep", 200),
             ),
         )
 

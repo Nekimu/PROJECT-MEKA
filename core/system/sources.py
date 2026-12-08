@@ -21,6 +21,7 @@ async def battery_snapshot() -> dict | None:
     try:
         import psutil
     except ImportError:
+        logger.debug("psutil no instalado: sin datos de batería")
         return None
     battery = psutil.sensors_battery()
     if battery is None:
