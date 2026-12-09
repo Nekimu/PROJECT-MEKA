@@ -1,11 +1,15 @@
 """Datos del sistema para la Dynamic Island: música en reproducción y batería."""
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from server.deps import AUTH, get_engine
 from server.schemas import MediaAction, NotificationAction
+from server.security import require_full
 
-router = APIRouter(prefix="/v1/system", tags=["sistema"], dependencies=AUTH)
+# Solo el token completo (la isla): notificaciones y música son de este equipo
+router = APIRouter(
+    prefix="/v1/system", tags=["sistema"], dependencies=[*AUTH, Depends(require_full)]
+)
 
 
 @router.get("")

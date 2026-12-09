@@ -248,5 +248,5 @@ class MekaEngine(MediaMixin, AgendaMixin):
     def remember(self, user: str, fact: str, *, private: bool = False) -> bool:
         return self.memory.add_fact(user, fact, private=private)
 
-    def forget(self, user: str) -> int:
-        return self.memory.clear(user)
+    def forget(self, user: str, *, include_private: bool = True) -> int:
+        return self.memory.clear(user, include_private=include_private)

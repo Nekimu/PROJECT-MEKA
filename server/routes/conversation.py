@@ -7,6 +7,13 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, s
 from core.engine import UnsupportedFileError
 from server.deps import AUTH, get_engine, save_upload
 from server.schemas import ChatRequest
+from server.security import FULL
+
+
+def is_remote(request: Request, asked: bool) -> bool:
+    """El token remoto siempre es remoto: el cuerpo solo puede endurecerlo, nunca relajarlo."""
+    return asked or request.state.scope != FULL
+
 
 router = APIRouter(prefix="/v1", tags=["conversación"], dependencies=AUTH)
 
@@ -20,7 +27,7 @@ async def chat(body: ChatRequest, request: Request):
         audio=body.audio,
         use_memory=body.use_memory,
         private=body.private,
-        remote=body.remote,
+        remote=is_remote(request, body.remote),
     )
     return {"replies": [r.to_dict() for r in replies]}
 
@@ -39,7 +46,7 @@ async def voice(
     path = await save_upload(file, request)
     try:
         transcription, replies = await get_engine(request).voice(
-            session, user, path, audio=audio, private=private, remote=remote
+            session, user, path, audio=audio, private=private, remote=is_remote(request, remote)
         )
     finally:
         path.unlink(missing_ok=True)

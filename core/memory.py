@@ -180,10 +180,13 @@ class MemoryStore(SessionsMixin):
                 is not None
             )
 
-    def clear(self, user_id: int | str) -> int:
-        """Borra los recuerdos del usuario y devuelve cuántos había."""
+    def clear(self, user_id: int | str, *, include_private: bool = True) -> int:
+        """Borra los recuerdos del usuario (sin `include_private`, solo los no privados)."""
         with self._lock, self.db:
-            return self.db.execute("DELETE FROM facts WHERE user_id = ?", (str(user_id),)).rowcount
+            return self.db.execute(
+                "DELETE FROM facts WHERE user_id = ? AND (private = 0 OR ?)",
+                (str(user_id), int(include_private)),
+            ).rowcount
 
     def search(
         self, user_id: int | str, query: str, limit: int = 5, *, include_private: bool = True
