@@ -85,7 +85,7 @@ class MultimodalMixin:
     async def answer_image(self, chat_id, user_text: str, image_path, *, private=False) -> Answer:
         """Analiza una imagen con el cerebro de visión."""
         self._log("User (Multimodal)", f"{user_text} [Imagen]")
-        private = self._privacy(chat_id, user_text, private)
+        private = self._privacy(chat_id, user_text, private or self.private_images)
         messages = [{"role": "user", "content": user_text, "images": [str(image_path)]}]
         try:
             logger.info("Enviando imagen al modelo para análisis...")

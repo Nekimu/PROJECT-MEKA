@@ -128,3 +128,77 @@ def test_el_token_no_queda_en_el_registro(caplog):
         logger.info("texto sin argumentos con token=OTRO")
     assert "SECRETO" not in caplog.text and "OTRO" not in caplog.text
     assert "token=***&x=1" in caplog.text
+
+
+# ---------------------------------------------------------------- valores seguros (bloque 2)
+
+
+def test_tts_privado_no_usa_motores_en_la_nube(tmp_path):
+    import asyncio
+
+    from ai.tts import TTSService
+
+    config = {"paths": {"temp_dir": str(tmp_path)}, "tts": {"enabled": True, "engine": "edge-tts"}}
+    tts = TTSService(config)
+    usados = []
+
+    async def nube(text, output_dir):
+        usados.append(text)
+        return None
+
+    tts.engines["edge-tts"].synthesize = nube
+    assert asyncio.run(tts.generate_audio("dato privado", private=True)) is None
+    assert usados == []
+    asyncio.run(tts.generate_audio("hola"))
+    assert usados == ["hola"]
+    # Con ai.local_only, tampoco aunque la respuesta no sea privada
+    local = TTSService({**config, "ai": {"local_only": True}})
+    local.engines["edge-tts"].synthesize = nube
+    assert asyncio.run(local.generate_audio("hola otra vez")) is None
+    assert usados == ["hola"]
+
+
+def test_telegram_sin_lista_no_arranca_salvo_publico_explicito():
+    import pytest
+    from telegram.ext import filters
+
+    from channels.telegram.app import AccessError, build_access_filter
+
+    with pytest.raises(AccessError):
+        build_access_filter([])
+    assert build_access_filter([], public=True) is filters.ALL
+    assert build_access_filter([123]) is not filters.ALL
+
+
+def test_health_sin_token_no_describe_el_equipo(tmp_path):
+    with make_client(make_engine(tmp_path), token="secreto") as client:
+        public = client.get("/v1/health").json()
+        assert set(public) == {"status", "version", "contract"}
+        assert client.get("/v1/health", headers=REMOTE).json()["persona"] == "dva"
+        assert client.get("/v1/health", headers=AUTH).json()["persona"] == "dva"
+
+
+def test_config_por_defecto_es_segura():
+    import yaml
+
+    with open("config.yml", encoding="utf-8") as f:
+        config = yaml.safe_load(f)
+    assert config["server"]["strict_origins"] is True
+    assert "http://127.0.0.1:8766" in config["server"]["allowed_origins"]
+    assert config["app"]["log_conversations"] is False
+    assert config["ai"]["privacy"]["images"] is True
+    assert config["telegram"]["public"] is False
+
+
+def test_imagenes_privadas_por_defecto_no_van_a_la_nube(tmp_path):
+    from tests.test_ai_service import FakeProvider, routed_service, run
+
+    claude = FakeProvider("claude", "Una foto")
+    ollama = FakeProvider("ollama", "Una foto local", local=True)
+    service = routed_service(
+        tmp_path, {"claude": claude, "ollama": ollama}, provider="claude", vision_provider="claude"
+    )
+    image = tmp_path / "ine.png"
+    image.write_bytes(b"\x89PNG")
+    run(service.generate_multimodal_response(1, "mira", image))
+    assert claude.calls == [] and len(ollama.calls) == 1

@@ -4,6 +4,15 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Seguridad: auditoría del 9 dic 2026
+- **Token remoto acotado**: `/v1/system/*` (notificaciones y música) exige el token completo; `/v1/chat` y `/v1/voice` tratan siempre como remota una petición con token remoto (el campo `remote` del cuerpo ya no puede relajarlo y dar memoria privada); `DELETE` de memoria con token remoto no borra recuerdos privados.
+- **WebSocket filtrado por alcance**: un cliente remoto solo recibe los eventos de `core/events.py · REMOTE_EVENTS`, los `reminder.due` para el móvil no privados y la versión `shareable` de `nudge`. Nunca `system.*`, `message` ni permisos.
+- **`user.confirm`** solo acepta `approved` booleano: `"false"` ya no aprueba un permiso.
+- **Token fuera del registro**: `RedactToken` tacha `token=` en los loggers de uvicorn (el WebSocket lo lleva en la URL).
+- **Voz privada en local**: con una respuesta privada o `ai.local_only`, el TTS solo usa motores locales (`piper`, `qwen-tts`); sin ellos, la respuesta va sin audio en lugar de pasar por edge-tts.
+- **Imágenes privadas por defecto** (`ai.privacy.images: true`): se analizan con el cerebro local.
+- **Valores seguros por defecto**: Telegram no arranca sin `ALLOWED_USER_IDS` salvo `telegram.public: true`; `server.strict_origins: true` con la isla en `http://127.0.0.1:8766`; `app.log_conversations: false`; `/v1/health` sin token solo da estado y versiones; `icacls.exe` y `explorer.exe` con ruta absoluta.
+
 ### Calidad del código
 - **Límite de 500 líneas por archivo de código** con trinquete: `scripts/limite_lineas.py`, hook `.githooks/pre-commit` y test en CI. Los archivos que ya lo superaban constan en `scripts/limite_lineas.json` con su máximo actual: solo pueden bajar (`ajustar`).
 

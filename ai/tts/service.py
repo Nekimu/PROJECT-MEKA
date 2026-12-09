@@ -21,6 +21,10 @@ ENGINES: dict[str, type[TTSEngine]] = {
 }
 
 
+# Motores que sintetizan fuera del equipo: nunca con texto privado ni con `ai.local_only`
+CLOUD_ENGINES = frozenset({EdgeEngine.name})
+
+
 class TTSService:
     def __init__(self, config: dict | None = None, voice: dict | None = None):
         config = settings if config is None else config
@@ -31,6 +35,7 @@ class TTSService:
         self.fallback_engine = tts_config.get("fallback_engine")
         # Telegram solo muestra como nota de voz OGG/Opus (y MP3/M4A); el WAV llega como archivo
         self.convert_to_ogg = tts_config.get("convert_to_ogg", True)
+        self.local_only = bool(config.get("ai", {}).get("local_only", False))
         temp_dir = resolve_path(config.get("paths", {}).get("temp_dir", "temp"))
         self.output_dir = temp_dir / "audio"
 
@@ -66,17 +71,26 @@ class TTSService:
             logger.warning("FFmpeg no está en el PATH: los audios no se convertirán a OGG/Opus")
         return healthy
 
-    async def generate_audio(self, text: str):
-        """Genera un archivo de audio (OGG/Opus si hay FFmpeg) a partir de un texto."""
+    async def generate_audio(self, text: str, *, private: bool = False):
+        """Genera un archivo de audio (OGG/Opus si hay FFmpeg) a partir de un texto.
+
+        Con `private` (o `ai.local_only`) solo motores locales: sin ninguno, no hay audio
+        (la respuesta llega en texto) en lugar de mandar el texto a la nube."""
         if not self.enabled:
             return None
+        order = self._order()
+        if private or self.local_only:
+            order = [name for name in order if name not in CLOUD_ENGINES]
+            if not order:
+                logger.info("Respuesta privada sin motor de voz local: se envía solo el texto")
+                return None
         clean_text = clean_for_speech(text)
         if not clean_text:
             return None
 
         self.output_dir.mkdir(parents=True, exist_ok=True)
         output_path = None
-        for name in self._order():
+        for name in order:
             engine = self.engines.get(name)
             if engine is None:
                 logger.error(f"Motor TTS desconocido: {name!r}")

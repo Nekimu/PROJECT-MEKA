@@ -95,7 +95,9 @@ class MediaMixin:
             for message in parsed:
                 audio_id = None
                 if with_audio and message.wants_audio and message.text:
-                    audio_id = self.audio.store(await self.tts.generate_audio(message.text))
+                    audio_id = self.audio.store(
+                        await self.tts.generate_audio(message.text, private=private)
+                    )
                 replies.append(Reply.from_message(message, audio_id, private=private))
         finally:
             if with_audio:
