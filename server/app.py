@@ -13,6 +13,7 @@ Documentación interactiva de la API: http://127.0.0.1:8765/docs
 import asyncio
 import contextlib
 import logging
+import re
 import threading
 from contextlib import asynccontextmanager
 
@@ -109,6 +110,22 @@ class QuietPolling(logging.Filter):
         return True
 
 
+class RedactToken(logging.Filter):
+    """Tacha `token=…` en el registro: el WebSocket de la isla lo lleva en la URL y uvicorn
+    escribe la ruta completa («WebSocket /v1/events?token=…» [accepted])."""
+
+    PATTERN = re.compile(r"(token=)[^&\s\"']+")
+
+    def redact(self, value):
+        return self.PATTERN.sub(r"\1***", value) if isinstance(value, str) else value
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(self.redact(a) for a in record.args)
+        record.msg = self.redact(record.msg)
+        return True
+
+
 def build_server(config: dict, engine: MekaEngine | None = None):
     """Servidor uvicorn listo para `await server.serve()`."""
     import uvicorn
@@ -118,6 +135,10 @@ def build_server(config: dict, engine: MekaEngine | None = None):
     access = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, QuietPolling) for f in access.filters):
         access.addFilter(QuietPolling())
+    for name in ("uvicorn.error", "uvicorn.access"):
+        target = logging.getLogger(name)
+        if not any(isinstance(f, RedactToken) for f in target.filters):
+            target.addFilter(RedactToken())
     return uvicorn.Server(
         uvicorn.Config(
             app,

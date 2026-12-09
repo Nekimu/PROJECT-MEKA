@@ -30,5 +30,6 @@ def remember(user: str, body: FactRequest, request: Request):
 
 
 @router.delete("")
-def forget(user: str, request: Request):
-    return {"removed": get_engine(request).forget(user)}
+def forget(user: str, request: Request, include_private: bool = Depends(private_access)):
+    """Borra los recuerdos. El token remoto (/olvidar en Telegram) no toca los privados."""
+    return {"removed": get_engine(request).forget(user, include_private=include_private)}

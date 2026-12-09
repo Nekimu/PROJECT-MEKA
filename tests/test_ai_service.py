@@ -170,7 +170,11 @@ def test_history_survives_restart(tmp_path):
 def test_each_task_uses_its_provider(tmp_path):
     claude, gemini = FakeProvider("claude", "Hola"), FakeProvider("gemini", "Una foto")
     service = routed_service(
-        tmp_path, {"claude": claude, "gemini": gemini}, provider="claude", vision_provider="gemini"
+        tmp_path,
+        {"claude": claude, "gemini": gemini},
+        provider="claude",
+        vision_provider="gemini",
+        privacy={"images": False},  # Por defecto las imágenes son privadas (solo locales)
     )
     image = tmp_path / "foto.png"
     image.write_bytes(b"\x89PNG")

@@ -11,7 +11,10 @@ from collections.abc import Callable
 from core.contract import CORE_ONLY_EVENTS, EMOTIONS, OUTBOUND
 from core.logger import setup_logger
 
-__all__ = ["CORE_ONLY_EVENTS", "EMOTIONS", "OUTBOUND_EVENTS", "EventBus", "event"]
+__all__ = [
+    "CORE_ONLY_EVENTS", "EMOTIONS", "OUTBOUND_EVENTS", "REMOTE_EVENTS", "EventBus", "event",
+    "for_remote",
+]  # fmt: skip
 
 logger = setup_logger("Events")
 
@@ -21,6 +24,30 @@ OUTBOUND_EVENTS = frozenset(OUTBOUND)
 
 def event(type_: str, **data) -> dict:
     return {"type": type_, "data": data}
+
+
+# Lo único que recibe un cliente con token remoto (Telegram, MCP). Lista de permitidos: un
+# evento nuevo nace local hasta que se decida que puede salir del equipo.
+REMOTE_EVENTS = frozenset({
+    "agent.working", "agent.done", "agent.error", "emotion", "budget.low",
+    "focus.started", "focus.ended", "task.changed", "radar.alert",
+})  # fmt: skip
+
+
+def for_remote(message: dict) -> dict | None:
+    """El evento tal como puede verlo un cliente remoto, o None si no debe llegarle.
+
+    Fuera: notificaciones y música de Windows, respuestas (`message`), permisos y todo lo
+    privado. Los avisos solo si van al móvil y no son privados; el resumen, solo su versión
+    `shareable` (sin tareas privadas ni notificaciones)."""
+    type_, data = message.get("type"), message.get("data") or {}
+    if type_ in REMOTE_EVENTS:
+        return message
+    if type_ == "reminder.due" and data.get("remote") and not data.get("private"):
+        return message
+    if type_ == "nudge" and data.get("remote") and data.get("shareable"):
+        return event("nudge", **{**data, "text": data["shareable"]})
+    return None
 
 
 def in_loop(loop: asyncio.AbstractEventLoop | None) -> bool:

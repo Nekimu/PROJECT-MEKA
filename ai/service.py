@@ -48,6 +48,7 @@ class AIService(MultimodalMixin):
             self.router.enforce_local()
         privacy_config = ai_config.get("privacy") or {}
         self.private_documents = privacy_config.get("documents", True)
+        self.private_images = privacy_config.get("images", True)
         self.detect_sensitive = privacy_config.get("detect_sensitive", True)
         # El audio no pasa por el detector de datos sensibles: a la nube solo si se permite
         self.audio_to_cloud = bool(privacy_config.get("audio_to_cloud", False))
@@ -70,7 +71,7 @@ class AIService(MultimodalMixin):
         )
         self.semantic = semantic
         self.recaller = Recall(self.memory, semantic, memory_config)  # ai/recall.py
-        self.log_conversations = config.get("app", {}).get("log_conversations", True)
+        self.log_conversations = config.get("app", {}).get("log_conversations", False)
         self.runs = runs  # Registro de ejecución sin contenido (core/runs.py)
         logger.info(f"Cerebro: {self.describe()}")
 

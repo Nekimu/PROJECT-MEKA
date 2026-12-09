@@ -75,7 +75,8 @@ def test_el_token_siempre_existe_y_env_tiene_prioridad():
 
 def test_health_is_public_but_the_rest_needs_token(tmp_path):
     with make_client(make_engine(tmp_path), token="secreto") as client:
-        assert client.get("/v1/health").json()["persona"] == "dva"
+        assert client.get("/v1/health").json()["status"] == "ok"
+        assert client.get("/v1/health", headers=AUTH).json()["persona"] == "dva"
         assert client.get("/v1/persona").status_code == 401
         assert (
             client.get("/v1/persona", headers={"Authorization": "Bearer otro"}).status_code == 401

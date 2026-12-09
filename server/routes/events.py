@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisco
 
 from core import contract
 from core.engine import MekaEngine
-from core.events import CORE_ONLY_EVENTS, OUTBOUND_EVENTS, event
+from core.events import CORE_ONLY_EVENTS, OUTBOUND_EVENTS, event, for_remote
 from core.free_games import CATEGORY as FREE_GAMES_CATEGORY
 from core.free_games import safe_store_url
 from core.logger import setup_logger
@@ -182,12 +182,22 @@ class ClientSession:
             except (ValueError, TypeError) as e:
                 logger.info(f"user.task no válido: {e}")
         elif type_ == "user.confirm" and data.get("id"):
-            if not self.engine.confirmations.resolve(
-                str(data["id"]), bool(data.get("approved")), by=self.name
-            ):
+            approved = data.get("approved")
+            if not isinstance(approved, bool):  # "false" o 1 no deciden un permiso
+                logger.warning(f"user.confirm con approved no booleano de {self.name}; se ignora")
+                return
+            if not self.engine.confirmations.resolve(str(data["id"]), approved, by=self.name):
                 logger.info(f"user.confirm para un permiso que ya no está pendiente: {data['id']}")
         else:
             logger.debug(f"Mensaje de cliente sin manejar: {type_}")
+
+    async def _emit(self, message: dict):
+        """Envía un evento; al token remoto, solo lo que puede salir del equipo (for_remote)."""
+        if self.scope != FULL:
+            message = for_remote(message)
+            if message is None:
+                return
+        await self.websocket.send_json(message)
 
     async def _safe(self, type_: str, data: dict):
         """Un mensaje que falla (WinRT, SQLite, datos raros) no debe cerrar la conexión."""
@@ -205,11 +215,11 @@ class ClientSession:
         try:
             if not self.engine.focus.active:  # En concentración la isla no se llena de golpe
                 for type_, data in self.engine.system.initial_events():
-                    await self.websocket.send_json(event(type_, **data))
+                    await self._emit(event(type_, **data))
 
             async def pump():
                 while True:
-                    await self.websocket.send_json(await queue.get())
+                    await self._emit(await queue.get())
 
             sender = asyncio.create_task(pump())
             while True:

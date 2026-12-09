@@ -38,7 +38,7 @@ def private_app():
 
 @pytest.fixture
 def public_app():
-    return build_application("123456:TEST", {"telegram": {}})
+    return build_application("123456:TEST", {"telegram": {"public": True}})
 
 
 def test_document_is_routed_to_document_handler(private_app):

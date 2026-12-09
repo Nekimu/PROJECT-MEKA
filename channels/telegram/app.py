@@ -45,13 +45,20 @@ def bot_commands(persona_name: str) -> list[BotCommand]:
     ]
 
 
-def build_access_filter(allowed_user_ids) -> filters.BaseFilter:
-    """Restringe el bot a los IDs de ALLOWED_USER_IDS. Sin lista, el bot es público."""
+class AccessError(RuntimeError):
+    """Configuración de acceso del bot ambigua o insegura."""
+
+
+def build_access_filter(allowed_user_ids, *, public: bool = False) -> filters.BaseFilter:
+    """Restringe el bot a los IDs de ALLOWED_USER_IDS. Sin lista no arranca, salvo que
+    `telegram.public: true` lo pida de forma explícita (falla cerrado)."""
     if not allowed_user_ids:
-        logger.warning(
-            "ALLOWED_USER_IDS está vacío: el bot responderá a CUALQUIER usuario de Telegram. "
-            "Añade tu ID en .env para hacerlo privado."
-        )
+        if not public:
+            raise AccessError(
+                "ALLOWED_USER_IDS está vacío: el bot no arranca para no quedar abierto a "
+                "cualquier usuario de Telegram. Añade tu ID en .env (o telegram.public: true)."
+            )
+        logger.warning("telegram.public: true: el bot responderá a CUALQUIER usuario de Telegram")
         return filters.ALL
     return filters.User(user_id=allowed_user_ids)
 
@@ -90,7 +97,9 @@ def build_application(
     )
 
     # Solo mensajes nuevos: los editados llegan con update.message = None
-    allowed = build_access_filter(telegram_config.get("allowed_user_ids"))
+    allowed = build_access_filter(
+        telegram_config.get("allowed_user_ids"), public=bool(telegram_config.get("public"))
+    )
     base = filters.UpdateType.MESSAGE & allowed
 
     application.add_handler(CommandHandler("start", start, filters=base))

@@ -4,7 +4,7 @@ persona: "dva"
 app:
   name: "Project MEKA"
   log_level: "INFO"          # DEBUG | INFO | WARNING | ERROR
-  log_conversations: true    # Imprime la conversación en la consola
+  log_conversations: false   # true = imprime la conversación en la consola (solo para depurar: es privada)
 
 # MEKA Core: servidor local (REST + WebSocket) al que se conectan todos los canales
 server:
@@ -13,8 +13,10 @@ server:
   url: ""                    # Cómo lo encuentran los canales; vacío = http://host:port (o MEKA_CORE_URL)
   # Tokens: .env (MEKA_API_TOKEN completo, MEKA_REMOTE_TOKEN para MCP/Telegram) o, si faltan,
   # generados en data/api_token y data/api_token_remote. La API siempre exige token.
-  allowed_origins: []        # Webs extra que pueden conectarse (p. ej. https://app.example.invalid); el Core y tauri://localhost ya lo tienen
-  strict_origins: false      # TRANSITORIO: false admite cualquier puerto local (la isla de Go se sirve en uno aleatorio). true = solo el Core, tauri y allowed_origins
+  # Webs que pueden conectarse además del Core y tauri://localhost. La isla de Go se sirve en el
+  # puerto fijo 8766; si lo cambias con --ui-port o MEKA_UI_PORT, añade aquí el nuevo
+  allowed_origins: ["http://127.0.0.1:8766", "http://localhost:8766"]
+  strict_origins: true       # true = solo el Core, tauri y allowed_origins; false = cualquier puerto local (solo para depurar)
   allowed_hosts: []          # Con host local, solo se aceptan peticiones a 127.0.0.1/localhost (evita el «DNS rebinding»); añade aquí otros nombres de este equipo
   max_upload_mb: 20          # Tamaño máximo de notas de voz, imágenes y documentos
   broadcast_messages: true   # La mascota también dice lo que MEKA responde por Telegram o MCP
@@ -63,6 +65,7 @@ ai:
   privacy:                   # Lo privado NUNCA sale del equipo, ni siquiera como respaldo
     provider: "ollama"       # Cerebro local para lo privado; si no hay ninguno local, no se envía
     documents: true          # Los documentos se tratan como privados (análisis privado = local)
+    images: true             # Las imágenes también (fotos de documentos, pantallas, credenciales)
     detect_sensitive: true   # Contraseñas, llaves de API, tokens, tarjetas o CURP vuelven privada la conversación
     audio_to_cloud: false    # Notas de voz SIN transcribir a cerebros en la nube (no pasan por el detector)
     # Una conversación privada lo sigue siendo hasta reiniciarla (/v1/sessions/{id}/reset):
@@ -218,6 +221,7 @@ documents:
 
 telegram:
   enabled: true              # El token y ALLOWED_USER_IDS se cargan desde .env por seguridad
+  public: false              # Sin ALLOWED_USER_IDS el bot no arranca; true = abierto a cualquiera (no recomendado)
   request_timeout: 30
   drop_pending_updates: false  # true = ignora los mensajes recibidos mientras el bot estaba apagado
   typing_delay: 1.0          # Pausas de "escribiendo..." para parecer humana (0 = sin pausas)
