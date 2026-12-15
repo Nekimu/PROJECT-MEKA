@@ -117,6 +117,7 @@ def test_mcp_reports_expected_errors_to_the_agent():
     assert bad.is_error and "furiosa" in bad.content[0].text
 
 
+@pytest.mark.slow
 def test_stdout_is_reserved_for_the_protocol(tmp_path):
     """`python run.py mcp` no puede escribir nada en stdout que no sea JSON-RPC: un log
     al importar la configuración rompía el protocolo en clientes estrictos."""

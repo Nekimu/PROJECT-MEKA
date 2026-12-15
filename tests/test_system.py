@@ -45,6 +45,7 @@ def make_monitor(media=None, battery=None):
             "battery": False,
             "media_interval": 0.01,
             "battery_interval": 0.01,
+            "idle_interval": 0.01,  # En producción sin clientes se espacia a 30 s; el test no espera
             "notifications": False,  # Nunca las notificaciones reales del equipo en los tests
         }
     }
@@ -219,6 +220,7 @@ def test_state_is_ready_before_the_first_client():
 
     async def scenario():
         await monitor.start()
+        await monitor.wait_first_read()
         snapshot = monitor.snapshot()  # Sin esperar a ningún ciclo de vigilancia
         await monitor.stop()
         return snapshot

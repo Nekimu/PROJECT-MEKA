@@ -24,3 +24,4 @@ known-first-party = ["ai", "channels", "core", "server"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+markers = ["slow: tests de mas de ~3 s (git gc, subprocesos, esperas reales); en local: pytest -m 'not slow'. La CI ejecuta todos"]

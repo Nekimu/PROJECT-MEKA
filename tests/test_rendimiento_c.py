@@ -100,6 +100,7 @@ def refs(points_, folder):
     return points_._run(folder, "for-each-ref", "--format=%(refname)", "refs/meka").split()
 
 
+@pytest.mark.slow
 @needs_git
 def test_poda_conserva_las_ultimas_n_y_lo_reciente_se_deshace(points):
     points_, folder, root = points
@@ -113,6 +114,7 @@ def test_poda_conserva_las_ultimas_n_y_lo_reciente_se_deshace(points):
     assert (root / "a.txt").read_text(encoding="utf-8") == "v3"
 
 
+@pytest.mark.slow
 @needs_git
 def test_deshacer_una_operacion_podada_da_error_claro(points):
     points_, folder, root = points
@@ -124,6 +126,7 @@ def test_deshacer_una_operacion_podada_da_error_claro(points):
     assert (root / "a.txt").read_text(encoding="utf-8") == "v5"  # No tocó nada
 
 
+@pytest.mark.slow
 @needs_git
 def test_gc_corre_en_hilo_una_vez_y_libera_lo_podado(points):
     import threading
@@ -142,6 +145,7 @@ def test_gc_corre_en_hilo_una_vez_y_libera_lo_podado(points):
     assert stamp.stat().st_mtime == first
 
 
+@pytest.mark.slow
 @needs_git
 def test_repositorio_anterior_en_cadena_se_adopta_al_podar(points):
     points_, folder, root = points

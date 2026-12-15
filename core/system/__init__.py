@@ -46,8 +46,10 @@ class SystemMonitor(InboxMixin):
             "media": float(cfg.get("media_interval", 2)),
             "battery": float(cfg.get("battery_interval", 60)),
         }
+        self.idle_interval = float(cfg.get("idle_interval", IDLE_INTERVAL))
         self.state: dict[str, dict | None] = {"media": None, "battery": None}
         self._tasks: list[asyncio.Task] = []
+        self._boot: asyncio.Task | None = None
         inbox = cfg.get("notifications", True)
         inbox = inbox if isinstance(inbox, dict) else {"enabled": bool(inbox)}
         self._setup_inbox(
@@ -61,7 +63,21 @@ class SystemMonitor(InboxMixin):
         return {"media": self.state["media"], "battery": self.state["battery"]}
 
     async def start(self):
-        await self._first_read()
+        """No espera a Windows: la primera lectura y las vigilancias arrancan en segundo plano.
+        Hasta entonces el estado es vacío (válido); al terminar se publican los eventos normales."""
+        if self._boot is None:
+            self._boot = asyncio.create_task(self._boot_read())
+
+    async def wait_first_read(self):
+        """Espera a que acabe la primera lectura (para tests y para quien necesite el estado ya)."""
+        if self._boot is not None:
+            await asyncio.shield(self._boot)
+
+    async def _boot_read(self):
+        try:
+            await self._first_read()
+        except Exception as e:  # La vigilancia arranca igualmente
+            logger.warning(f"Primera lectura del sistema fallida: {e}")
         if self.media is not None:
             self._tasks.append(asyncio.create_task(self._loop("media", self.media.snapshot)))
         if self.battery is not None:
@@ -132,7 +148,7 @@ class SystemMonitor(InboxMixin):
         """Sin nadie conectado (ni la isla ni Telegram) no hace falta leer a Windows cada 2-3 s:
         se espacia, y al conectarse un cliente recibe el estado actual (initial_events)."""
         base = self.intervals[kind]
-        return base if self.bus.subscribers else max(base, IDLE_INTERVAL)
+        return base if self.bus.subscribers else max(base, self.idle_interval)
 
     async def refresh(self, kind: str, fetch=None) -> bool:
         """Lee el dato y publica el evento si cambió. Devuelve si hubo cambio."""

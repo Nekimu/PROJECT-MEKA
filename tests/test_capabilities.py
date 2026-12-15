@@ -183,6 +183,7 @@ def test_gemini_receives_audio_and_pdf(tmp_path):
     assert [p.inline_data.mime_type for p in parts[:2]] == ["audio/wav", "application/pdf"]
 
 
+@pytest.mark.slow
 def test_claude_receives_pdf(tmp_path):
     provider, sent = claude_with(
         {"content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn"}

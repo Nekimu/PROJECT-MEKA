@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import logging
 import threading
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -43,10 +44,21 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        t0 = last = time.perf_counter()
+        phases: list[str] = []
+
+        def mark(name: str):
+            nonlocal last
+            now = time.perf_counter()
+            phases.append(f"{name} {now - last:.1f}".replace(".", ","))
+            last = now
+
         if app.state.engine is None:
             app.state.engine = MekaEngine(config)
         engine = app.state.engine
+        mark("engine")
         engine.clear_temp()
+        mark("temp")
         # El diagnóstico solo avisa en el registro: en segundo plano, para no retrasar el arranque
         # (con Ollama apagado, cada conexión rechazada tarda ~2 s en Windows)
         # Al encender el PC, Ollama tarda en responder: se reintenta ~2 min sin falsas alarmas
@@ -56,10 +68,16 @@ def create_app(
             if startup_checks
             else None
         )
-        await engine.system.start()
+        await engine.system.start()  # La primera lectura corre en segundo plano
+        mark("system")
         await engine.proactive.start()
+        mark("proactiva")
         free_games = FreeGamesRadar(config, engine.bus)  # Opt-in: no hace nada si está apagado
         await free_games.start()
+        mark("juegos")
+        total = f"{time.perf_counter() - t0:.1f}".replace(".", ",")
+        detail = " · ".join(phases)
+        logger.info(f"Arranque listo en {total} s ({detail})")
         logger.info(f"MEKA Core listo con {engine.persona.name} ({engine.persona.id})")
         if not server.get("strict_origins", True):
             logger.warning(

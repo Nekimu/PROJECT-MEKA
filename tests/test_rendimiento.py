@@ -1,10 +1,13 @@
 """Rendimiento del núcleo: lo que se midió y arregló, para que no vuelva (docs/RENDIMIENTO.md)."""
 
+import asyncio
 import logging
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+import pytest
 
 from ai.providers.ollama import OllamaProvider, shared_client
 from core.events import EventBus
@@ -17,6 +20,7 @@ from tests.test_server import make_engine
 ROOT = Path(__file__).resolve().parent.parent
 
 
+@pytest.mark.slow
 def test_arrancar_no_importa_numpy_ni_modelos_pesados():
     """`import sqlite_vec` arrastraba numpy + OpenBLAS (~230 MB y 7 hilos) sin usarlos."""
     code = (
@@ -46,6 +50,7 @@ def test_ollama_por_ipv4_y_un_solo_cliente():
     assert client._client.timeout.connect == 3.0  # Ollama colgado ya no bloquea para siempre
 
 
+@pytest.mark.slow
 def test_el_arranque_no_espera_al_diagnostico(tmp_path):
     from fastapi.testclient import TestClient
 
@@ -92,3 +97,81 @@ def test_ollama_sin_razonamiento_si_se_pide():
         provider = OllamaProvider({"thinking": thinking}, client=client)
         asyncio.run(provider.chat("sistema", [{"role": "user", "content": "hola"}]))
         assert {k: v for k, v in client.calls[0].items() if k == "think"} == expected
+
+
+class SlowMedia:
+    """Fuente del sistema simulada: la primera lectura tarda (winrt frío, reproductor colgado)."""
+
+    available = True
+
+    def __init__(self, delay):
+        self.delay = delay
+
+    async def snapshot(self):
+        await asyncio.sleep(self.delay)
+        return {"playing": True, "title": "Idol"}
+
+    async def control(self, action):
+        return False
+
+
+def _monitor(delay, bus=None):
+    config = {"system": {"enabled": True, "media": False, "battery": False, "notifications": False}}
+    return SystemMonitor(config, bus or EventBus(), media=SlowMedia(delay))
+
+
+def test_system_start_no_bloquea_aunque_la_primera_lectura_tarde():
+    async def scenario():
+        monitor = _monitor(5)
+        start = time.perf_counter()
+        await monitor.start()
+        elapsed = time.perf_counter() - start
+        snapshot = monitor.snapshot()  # Estado inicial vacío pero válido
+        await monitor.stop()  # Cancela la lectura en curso sin esperar los 5 s
+        return elapsed, snapshot, time.perf_counter() - start
+
+    elapsed, snapshot, total = asyncio.run(scenario())
+    assert elapsed < 0.5 and total < 1.0
+    assert snapshot == {"media": None, "battery": None}
+
+
+def test_la_api_responde_antes_de_la_primera_lectura_y_luego_se_publica_el_estado(tmp_path):
+    from fastapi.testclient import TestClient
+
+    engine = make_engine(tmp_path)
+    engine.system = _monitor(0.6, engine.bus)
+    events = engine.bus.subscribe()
+    config = {"server": {"allowed_hosts": ["testserver"]}}
+    with TestClient(create_app(config, engine, startup_checks=False)) as client:
+        headers = {"Authorization": f"Bearer {client.app.state.token}"}
+        first = client.get("/v1/system", headers=headers)
+        assert first.status_code == 200
+        assert first.json() == {"media": None, "battery": None}  # Aún leyendo
+        for _ in range(300):
+            state = client.get("/v1/system", headers=headers).json()
+            if state["media"]:
+                break
+            time.sleep(0.02)
+        assert state["media"]["title"] == "Idol"
+    published = []
+    while not events.empty():
+        published.append(events.get_nowait())
+    assert any(
+        getattr(e, "type", e) == "system.media" or "system.media" in str(e) for e in published
+    )
+
+
+@pytest.mark.slow
+def test_el_lifespan_arranca_en_menos_de_8_s_con_ollama_y_sistema_lentos(tmp_path, caplog):
+    from fastapi.testclient import TestClient
+
+    engine = make_engine(tmp_path)
+    engine.wait_until_ready = lambda stop: time.sleep(3) or {}  # Ollama apagado
+    engine.system = _monitor(5, engine.bus)  # Primera lectura del sistema lenta
+    config = {"server": {"allowed_hosts": ["testserver"]}}
+    start = time.perf_counter()
+    with caplog.at_level(logging.INFO), TestClient(create_app(config, engine)) as client:
+        assert client.get("/v1/health").status_code == 200
+        ready = time.perf_counter() - start
+    assert ready < 8.0
+    assert any("Arranque listo en" in r.getMessage() for r in caplog.records)

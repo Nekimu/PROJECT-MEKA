@@ -82,6 +82,7 @@ def test_overwrite_and_undo_is_byte_exact(setup):
     assert (folder / "docs" / "nota.txt").read_bytes() == original  # CRLF incluido
 
 
+@pytest.mark.slow
 def test_move_delete_mkdir_and_undo(setup):
     hands, folder, _ = setup
     answer(hands, hands.move("ordenar", "factura.pdf.txt", "facturas/enero.txt"))
