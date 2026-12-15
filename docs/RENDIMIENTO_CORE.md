@@ -32,6 +32,58 @@ muestrea el árbol de procesos cada segundo (memoria **privada**, CPU en % de un
 > 6 ms (mediana), 413 por `BodyLimit` 1,7 ms. El limitador (240 escrituras/min) no interfiere: las
 > lecturas GET no cuentan.
 
+### Paquete F: winrt perezoso, límite remoto y medición (15-12-2026)
+
+**winrt fuera del camino crítico.** `SystemMonitor` ya no construye las fuentes de Windows en el
+constructor: `_boot_read` (la tarea de fondo de `start()`) las construye en un hilo con
+`asyncio.to_thread`, así que `import server.app` y crear el `MekaEngine` no importan `winrt`
+(test en `tests/test_rendimiento_f.py`). Los errores de import siguen registrados (`build_*` deja
+una fuente nula con su mensaje; cualquier otro fallo se avisa con `logger.warning`). Linux/macOS
+siguen sin fuentes y las inyectadas por tests no cambian. Mientras no termina la construcción,
+`monitor.media`/`notifications_source` valen `None` (estado vacío, válido). Con `-X importtime`:
+`import server.app` ya no incluye winrt (0 módulos `winrt*`); lo que salió del camino crítico es
+construir las dos fuentes de Windows: ~27 ms de import (caliente; más en frío) + ~55 ms de
+construcción medidos en este equipo.
+
+**Límite del token remoto: 60 -> 120 escrituras/min** (`server.limits.rate_per_min_remote`). Cada
+mensaje de Telegram hace **1** petición de escritura (`/v1/chat`, `/v1/voice` o `/v1/files`; `/reset`
+y `/forget` 1 más; descargar el audio de respuesta es un GET y no cuenta; las alertas van por
+WebSocket y no hay botones inline). Telegram procesa los mensajes de un chat de uno en uno y el
+modelo local tarda segundos, así que 20 mensajes con voz son ~20 escrituras en varios minutos: no
+choca. MCP sí puede: cada herramienta de escritura (`chat`, `pet_status`, `pet_emotion`, `remember`,
+`add_task`, `complete_task`, `ask_permission`, `write/move/delete/mkdir/undo`) es 1 petición, y un
+agente que ordena 50 archivos con `pet_status` alrededor llega a ~100 en un minuto. Con 120 cabe
+(sigue siendo la mitad del token completo, 240). `CoreClient` reintenta **una vez** un 429
+respetando `Retry-After` (solo si es <= 20 s; el 429 se corta antes de ejecutar nada, es seguro
+reintentar) y si sigue limitado lanza `CoreRateLimitedError` (subclase de `CoreRequestError`): MCP
+la entrega al agente con su mensaje y Telegram escribe al usuario «demasiadas peticiones seguidas…
+prueba de nuevo en unos N s» en lugar de la frase genérica de error.
+
+**Medición en reposo** (`scripts/medir_core.py`, 30 s de muestreo, 3 repeticiones, mediana; carga de
+CPU del equipo medida con `Win32_Processor.LoadPercentage` justo antes -> justo después):
+
+| Modo | Arranque hasta `/v1/health` (3 reps) | Mediana | Carga antes -> después | Memoria privada | CPU en reposo (1 núcleo) |
+|---|---|---:|---|---:|---:|
+| Con Ollama | 3,16 / 2,94 / 2,87 s | **2,94 s** | 35->23 / 15->25 / 18->17 % | 53,2-53,5 MB | 0,15-0,24 % |
+| Sin Ollama | 4,22 / 2,95 / 2,95 s | **2,95 s** | 31->27 / 47->23 / 23->20 % | 53,2-53,5 MB | 0,07-0,32 % |
+
+El equipo no llegó a un reposo limpio (el sistema oscilaba entre 15 y 100 % por procesos ajenos,
+ver abajo); las medidas son con carga de 15-47 %, no < 10 %. Las series con carga <= 25 % son las
+de ~2,9 s; la de 4,22 s tuvo 31-47 % de carga previa. El arranque sigue en ~2,9 s frente a los
+2,3 s de la medición del paquete D porque esas se hicieron con la CPU al 10-11 %.
+
+Desglose por fases de la línea «Arranque listo en …» (6 arranques, con carga de 28-69 %, tomados
+aparte porque `medir_core.py` descarta el log): `engine` 1,0-1,5 s; `temp`, `system`, `proactiva` y
+`juegos` 0,0 s cada una. Es decir, el tiempo de construcción es del engine (memoria, persona, IA,
+etc.) y ya nada de `system` (Windows) bloquea el arranque; el resto hasta `/health` es el arranque
+del intérprete e `import server.app` (~1,2-1,5 s) más uvicorn.
+
+Procesos que más CPU consumían en segundo plano durante la medición (porcentaje de un núcleo, 3
+muestras instantáneas): `blender` ~100-150 %, `System` ~105-127 %, `claude` (la app/escritorio de
+Claude, 2 procesos) ~35-80 % cada uno, `WmiPrvSE` ~15-23 % (en parte por las propias consultas de
+carga). Por CPU acumulada desde que arrancó la sesión: `explorer`, `GoogleDriveFS`, dos
+`msedgewebview2`, `claude`. Solo informativo: no se cerró ninguno.
+
 Arreglos (tests en `tests/test_rendimiento.py`):
 
 1. **`localhost` → `127.0.0.1`.** En Windows, `localhost` prueba IPv6 primero y Ollama solo escucha en
