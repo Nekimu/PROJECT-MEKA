@@ -14,15 +14,23 @@ muestrea el árbol de procesos cada segundo (memoria **privada**, CPU en % de un
 
 | Métrica | RENDIMIENTO.md (antes) | Ahora | Causa |
 |---|---:|---:|---|
-| Arranque hasta `/v1/health` (Ollama apagado) | 15,1 s | **2,9 s** (pendiente de re-medir en reposo) | diagnóstico en segundo plano |
-| Arranque hasta `/v1/health` (Ollama encendido) | ~10 s | **4,2 s** (pendiente de re-medir en reposo) | `127.0.0.1` + cliente compartido |
+| Arranque hasta `/v1/health` (Ollama apagado) | 15,1 s | **2,3 s** (mediana de 3, 15-12-2026) | diagnóstico en segundo plano |
+| Arranque hasta `/v1/health` (Ollama encendido) | ~10 s | **2,3 s** (mediana de 3, 15-12-2026) | `127.0.0.1` + cliente compartido |
 | Memoria privada en reposo | 288 MB | **52 MB** | sin numpy/OpenBLAS |
 | CPU en reposo (un núcleo) | 1,7 % | **0,3 %** | lecturas espaciadas sin clientes |
 | Latencia de conexión nueva a Ollama | ~2050 ms | **~20 ms** | IPv4 directo |
 
-> Las cifras de arranque (~3 s y ~4 s) son de antes del paquete C y **están pendientes de re-medir en
-> reposo**: la última medición, con el equipo cargado, no sirve de comparación (ver el final del
-> paquete C). La memoria, la CPU y la latencia a Ollama sí se mantienen.
+> Re-medido tras los paquetes C y D (`medir_core.py`, 3 repeticiones por modo): con Ollama
+> 3,04 / 2,27 / 2,22 s (carga de CPU previa 29 / 10 / 11 %); sin Ollama 4,82 / 2,27 / 2,29 s
+> (27 / 11 / 21 %). La primera de cada serie sale más lenta con la CPU al 27-29 %; en reposo (<= 20 %)
+> son ~2,3 s en ambos modos. Los 9-13 s anteriores se debían a la CPU al 85 %, no al código.
+> Memoria privada en reposo 51,5-51,8 MB y CPU en reposo 0,1-0,4 % de un núcleo (40 s de muestras
+> en la serie 1, 14 s en el resto). `import server.app` tarda ~1,2 s (con `-X importtime`), de ellos
+> ~0,5 s FastAPI; no se importan torch, numpy, whisper ni telegram al arrancar.
+> Ruta caliente (100 peticiones, bucle local, misma conexión): `GET /v1/health` 2,2 ms de mediana
+> (p95 4,8 ms), con y sin token; `GET /v1/system` 2,6 ms; `POST /v1/chat` rechazado por validación
+> 6 ms (mediana), 413 por `BodyLimit` 1,7 ms. El limitador (240 escrituras/min) no interfiere: las
+> lecturas GET no cuentan.
 
 Arreglos (tests en `tests/test_rendimiento.py`):
 
@@ -62,8 +70,8 @@ Tests en `tests/test_rendimiento_c.py`.
 Medición tras el paquete C (`medir_core.py`, Ollama encendido): memoria privada en reposo **52 MB**
 (igual), CPU en reposo ~0,2 %. El arranque salió en 9–10 s (también sin Ollama), muy por encima de los
 4,2 s de arriba, pero con la CPU del equipo al 85 % por otros procesos durante la medición: no es
-comparable y no se atribuye al paquete (que no añade nada al arranque salvo una purga SQL). **Pendiente
-de re-medir en reposo** (`scripts/medir_core.py`).
+comparable y no se atribuye al paquete (que no añade nada al arranque salvo una purga SQL). **Re-medido en reposo
+el 15-12-2026: ~2,3 s** (ver la nota de la tabla de arriba).
 
 ## 2. Modelos en este equipo, con el uso cotidiano en marcha
 
