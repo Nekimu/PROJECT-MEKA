@@ -8,7 +8,7 @@ La lógica vive en `scripts/tablero/`; este archivo es solo la línea de comando
     python scripts/tareas.py nueva --agente antigravity --titulo "..." [--prioridad alta]
                                    [--archivos pet/web/pet.js,pet/web/pet.css] [--depende T-003]
     python scripts/tareas.py estado T-003 en_progreso --agente claude [--nota "..."]
-    python scripts/tareas.py sync                         # Actualiza estados a partir de los commits
+    python scripts/tareas.py sync                         # Estados desde los commits (`cierra T-003`)
     python scripts/tareas.py propietario pet/web/pet.js   # ¿De quién es este archivo?
     python scripts/tareas.py archivar [--dias 7] [--conservar 10]   # Saca lo cerrado y antiguo
     python scripts/tareas.py buscar radar                 # Busca en el tablero y en el archivo
@@ -23,10 +23,10 @@ from pathlib import Path
 # Se ejecuta como script (python scripts/tareas.py) y se importa en los tests (scripts.tareas)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from tablero import archivo, datos, gitsync, hooks, vista
+from tablero import archivo, avisos, datos, gitsync, hooks, vista
 from tablero.datos import ESTADOS, ICONOS, PRIORIDADES
 
-__all__ = ["archivo", "datos", "gitsync", "hooks", "main", "vista"]
+__all__ = ["archivo", "avisos", "datos", "gitsync", "hooks", "main", "vista"]
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -99,6 +99,8 @@ def _write(args, db: dict):
     """Órdenes que modifican el tablero (dentro del bloqueo)."""
     if args.cmd == "sync":
         print("\n".join(gitsync.sync(db)) or "Sin cambios de estado.")
+        ultimo = gitsync.git("log", "-1", "--format=%B").strip()
+        print("\n".join(avisos.trabajo_sin_tarea(db, ultimo)))
         archivo.archivar(db)  # El tablero no vuelve a crecer sin límite
     elif args.cmd == "archivar":
         ids = archivo.archivar(db, dias=args.dias, conservar=args.conservar)
@@ -123,6 +125,12 @@ def _write(args, db: dict):
             )
         datos.set_state(task, args.estado, args.agente, args.nota)
         print(f"{task['id']} -> {args.estado}")
+        if args.estado == "hecha" and (sucios := avisos.archivos_sin_commitear(task)):
+            print(
+                f"⚠️  {task['id']} marcada hecha con cambios sin commitear en sus archivos: "
+                f"{', '.join(sucios[:5])}{' …' if len(sucios) > 5 else ''}. "
+                "Commitea con `cierra " + task["id"] + "` en el mensaje."
+            )
     else:  # tablero
         print(vista.summary(db))
     datos.save(db)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sys
 
-from . import datos, vista
+from . import avisos, datos, vista
 
 
 def _emit(event: str, **fields):
@@ -46,5 +46,6 @@ def session(db: dict):
             "en los commits y busca lo archivado con `python scripts/tareas.py buscar <texto>`.\n"
             + vista.summary(db)
             + vista.recientes(db)
+            + "".join(f"\n{a}" for a in avisos.trabajo_sin_tarea(db))
         ),
     )
