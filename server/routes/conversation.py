@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
 
+from ai.stt.base import AUDIO_EXTENSIONS
 from core.engine import UnsupportedFileError
 from server.deps import AUTH, get_engine, save_upload
 from server.schemas import ChatRequest
@@ -36,7 +37,7 @@ async def voice(
     remote: bool = Form(False),
 ):
     """Nota de voz → transcripción (Whisper) → respuesta."""
-    path = await save_upload(file, request)
+    path = await save_upload(file, request, allowed=AUDIO_EXTENSIONS)
     try:
         transcription, replies = await get_engine(request).voice(
             session, user, path, audio=audio, private=private, remote=remote

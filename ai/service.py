@@ -92,9 +92,10 @@ class AIService(MultimodalMixin):
         self.history.mark_private(chat_id)
         return True
 
-    def _log(self, role: str, message: str):
+    def _log(self, role: str, message: str, *, private: bool = False):
+        """Muestra la conversación en consola. Lo privado o sensible no se imprime nunca."""
         if self.log_conversations:
-            log_conversation(role, message)
+            log_conversation(role, "[privado: no se registra]" if private else message)
 
     def _record(self, task: str, name: str, latency_ms: int, reply=None, error=None):
         """Anota la llamada en el registro de ejecución. Nunca guarda el texto."""
@@ -182,9 +183,9 @@ class AIService(MultimodalMixin):
     ) -> Answer:
         """Genera una respuesta dividida en varios mensajes, con su resultado.
         `extra_context`: datos reales que el cerebro debe conocer (la agenda, core/tasks/)."""
-        self._log("User", user_text)
         requested = private or (task == "document" and self.private_documents)
         private = self._privacy(chat_id, user_text, requested)
+        self._log("User", user_text, private=private)  # Tras detectar lo sensible, no antes
         context = (
             await self.recaller.context(
                 user_id,
@@ -214,7 +215,9 @@ class AIService(MultimodalMixin):
         bot_messages = split_into_messages(reply.text)
 
         logger.info(f"Respuesta generada en {latency_ms}ms | {used}")
-        self._log(self.persona.name, f"({latency_ms}ms) " + " | ".join(bot_messages))
+        self._log(
+            self.persona.name, f"({latency_ms}ms) " + " | ".join(bot_messages), private=private
+        )
         return Answer(bot_messages, True, used, self.providers[used].model, latency_ms, private)
 
     # Compatibilidad: devuelven solo los mensajes

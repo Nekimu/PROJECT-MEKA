@@ -22,6 +22,8 @@ from core.config import default_user
 from core.engine import MekaEngine
 from core.free_games import FreeGamesRadar
 from core.logger import setup_logger
+from server import logfilter
+from server.limits import BodyLimit, Limits, RateLimiter
 from server.origins import add_browser_access
 from server.routes import ROUTERS
 from server.security import ConfigError, server_token, server_tokens
@@ -59,7 +61,7 @@ def create_app(
         free_games = FreeGamesRadar(config, engine.bus)  # Opt-in: no hace nada si está apagado
         await free_games.start()
         logger.info(f"MEKA Core listo con {engine.persona.name} ({engine.persona.id})")
-        if not server.get("strict_origins", False):
+        if not server.get("strict_origins", True):
             logger.warning(
                 "server.strict_origins=false: se admite cualquier puerto local (Origin)."
             )
@@ -88,7 +90,14 @@ def create_app(
     app.state.remote_token = remote_token
     app.state.max_upload = int(server.get("max_upload_mb", 20)) * 1024 * 1024
     app.state.local_user = default_user(config)
+    app.state.limits = Limits.from_config(server)
+    app.state.limiter = RateLimiter(app.state.limits)
+    # Transitorio: el token por ?token= en la URL del WebSocket (obsoleto; queda en logs)
+    app.state.allow_query_token = bool(server.get("allow_query_token", True))
 
+    app.add_middleware(
+        BodyLimit, max_upload=app.state.max_upload, max_json=app.state.limits.max_json_bytes
+    )
     add_browser_access(app, server)
     for router in ROUTERS:
         app.include_router(router)
@@ -115,15 +124,16 @@ def build_server(config: dict, engine: MekaEngine | None = None):
 
     server = config.get("server", {})
     app = create_app(config, engine)
+    uvicorn_config = uvicorn.Config(
+        app,
+        host=server.get("host", "127.0.0.1"),
+        port=int(server.get("port", 8765)),
+        log_level=str(config.get("app", {}).get("log_level", "INFO")).lower(),
+        ws_max_size=1024 * 1024,
+    )
+    # Tras crear la configuración (uvicorn reconfigura sus logs al crearla)
     access = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, QuietPolling) for f in access.filters):
         access.addFilter(QuietPolling())
-    return uvicorn.Server(
-        uvicorn.Config(
-            app,
-            host=server.get("host", "127.0.0.1"),
-            port=int(server.get("port", 8765)),
-            log_level=str(config.get("app", {}).get("log_level", "INFO")).lower(),
-            ws_max_size=1024 * 1024,
-        )
-    )
+    logfilter.install()  # El token (?token=) nunca llega a los registros
+    return uvicorn.Server(uvicorn_config)

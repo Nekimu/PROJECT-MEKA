@@ -24,9 +24,14 @@ def pending(request: Request):
 async def ask(body: ConfirmationRequest, request: Request):
     """Pide permiso al usuario y **espera** su respuesta (la mascota muestra el diálogo).
     Sin respuesta a tiempo, `approved` es false."""
-    approved = await get_engine(request).confirmations.ask(
-        body.action, timeout=body.timeout, details=body.details
-    )
+    registry = get_engine(request).confirmations
+    if len(registry.pending()) >= request.app.state.limits.max_pending_confirmations:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Demasiados permisos pendientes: espera a que se respondan",
+            headers={"Retry-After": "10"},
+        )
+    approved = await registry.ask(body.action, timeout=body.timeout, details=body.details)
     return {"approved": approved}
 
 

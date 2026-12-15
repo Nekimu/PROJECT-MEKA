@@ -45,15 +45,22 @@ def bot_commands(persona_name: str) -> list[BotCommand]:
     ]
 
 
-def build_access_filter(allowed_user_ids) -> filters.BaseFilter:
-    """Restringe el bot a los IDs de ALLOWED_USER_IDS. Sin lista, el bot es público."""
-    if not allowed_user_ids:
+def build_access_filter(allowed_user_ids, allow_everyone: bool = False) -> filters.BaseFilter:
+    """Restringe el bot a los IDs de ALLOWED_USER_IDS. Sin lista, **nadie** entra (el bot
+    responde que no está configurado) salvo `telegram.allow_everyone: true` explícito."""
+    if allowed_user_ids:
+        return filters.User(user_id=allowed_user_ids)
+    if allow_everyone:
         logger.warning(
-            "ALLOWED_USER_IDS está vacío: el bot responderá a CUALQUIER usuario de Telegram. "
-            "Añade tu ID en .env para hacerlo privado."
+            "telegram.allow_everyone=true y ALLOWED_USER_IDS vacío: el bot responderá a CUALQUIER "
+            "usuario de Telegram. Añade tu ID en .env para hacerlo privado."
         )
         return filters.ALL
-    return filters.User(user_id=allowed_user_ids)
+    logger.warning(
+        "ALLOWED_USER_IDS está vacío: el bot no atenderá a nadie. Añade tu ID en .env "
+        "(o pon telegram.allow_everyone: true si de verdad quieres un bot público)."
+    )
+    return ~filters.ALL
 
 
 async def _post_init(application: Application):
@@ -90,7 +97,9 @@ def build_application(
     )
 
     # Solo mensajes nuevos: los editados llegan con update.message = None
-    allowed = build_access_filter(telegram_config.get("allowed_user_ids"))
+    allowed = build_access_filter(
+        telegram_config.get("allowed_user_ids"), bool(telegram_config.get("allow_everyone", False))
+    )
     base = filters.UpdateType.MESSAGE & allowed
 
     application.add_handler(CommandHandler("start", start, filters=base))
@@ -103,6 +112,7 @@ def build_application(
     application.bot_data["allowed_ids"] = {
         int(i) for i in telegram_config.get("allowed_user_ids") or []
     }
+    application.bot_data["allow_everyone"] = bool(telegram_config.get("allow_everyone", False))
     application.add_handler(CallbackQueryHandler(task_button, pattern=r"^task:"))
     application.add_handler(MessageHandler(base & filters.TEXT & ~filters.COMMAND, chat_handler))
     application.add_handler(MessageHandler(base & filters.VOICE, voice_handler))

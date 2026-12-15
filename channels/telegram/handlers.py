@@ -1,6 +1,7 @@
 """Manejadores de Telegram. No cargan modelos: todo pasa por MEKA Core (CoreClient)."""
 
 import asyncio
+import contextlib
 import io
 import random
 from dataclasses import dataclass, field
@@ -261,12 +262,16 @@ async def _process_file(update: Update, context: ContextTypes.DEFAULT_TYPE, file
 
 
 async def unauthorized_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Ignora a usuarios fuera de ALLOWED_USER_IDS, dejando constancia de su ID."""
+    """Ignora a usuarios fuera de ALLOWED_USER_IDS, dejando constancia de su ID. Si el bot no
+    tiene ningún ID configurado, avisa de que no está configurado (sin revelar nada más)."""
     user = update.effective_user
     if user:
         logger.warning(
             f"Mensaje ignorado de usuario no autorizado: id={user.id} (@{user.username})"
         )
+    if not context.application.bot_data.get("allowed_ids") and update.effective_message:
+        with contextlib.suppress(Exception):
+            await update.effective_message.reply_text("Este bot no está configurado todavía.")
 
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):

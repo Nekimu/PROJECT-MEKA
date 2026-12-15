@@ -68,9 +68,10 @@ def test_strangers_are_rejected_when_whitelist_is_set(private_app):
     assert matching_callback(private_app, update) is unauthorized_handler
 
 
-def test_public_bot_accepts_anyone(public_app):
+def test_bot_without_ids_serves_nobody(public_app):
+    """Sin ALLOWED_USER_IDS el bot ya no es público (salvo telegram.allow_everyone)."""
     update = Update(1, message=message(user=STRANGER, text="hola"))
-    assert matching_callback(public_app, update) is chat_handler
+    assert matching_callback(public_app, update) is unauthorized_handler
 
 
 def test_settings_come_from_config():

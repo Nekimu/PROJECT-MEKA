@@ -14,9 +14,15 @@ server:
   # Tokens: .env (MEKA_API_TOKEN completo, MEKA_REMOTE_TOKEN para MCP/Telegram) o, si faltan,
   # generados en data/api_token y data/api_token_remote. La API siempre exige token.
   allowed_origins: []        # Webs extra que pueden conectarse (p. ej. https://app.example.invalid); el Core y tauri://localhost ya lo tienen
-  strict_origins: false      # TRANSITORIO: false admite cualquier puerto local (la isla de Go se sirve en uno aleatorio). true = solo el Core, tauri y allowed_origins
+  strict_origins: true       # true = solo el Core, la isla (127.0.0.1/localhost:8766, o MEKA_UI_PORT), tauri y allowed_origins. false (TRANSITORIO) = cualquier puerto local
+  allow_query_token: true    # TRANSITORIO/OBSOLETO: acepta el token en la URL del WebSocket (?token=), que queda en logs. Usa el subprotocolo «meka.token.<token>» o Authorization; pon false al migrar la isla
   allowed_hosts: []          # Con host local, solo se aceptan peticiones a 127.0.0.1/localhost (evita el «DNS rebinding»); añade aquí otros nombres de este equipo
-  max_upload_mb: 20          # Tamaño máximo de notas de voz, imágenes y documentos
+  max_upload_mb: 20          # Tamaño máximo de notas de voz, imágenes y documentos (se corta antes de leerlo entero: 413)
+  limits:                    # Protección contra abuso (en memoria; 413 cuerpo grande, 429 demasiado)
+    max_json_kb: 256         # Cuerpo JSON máximo de /v1/chat y /v1/events
+    max_pending_confirmations: 5   # Permisos pendientes a la vez (POST /v1/confirmations; más = 429)
+    rate_per_min_full: 240   # Escrituras y chat por minuto con el token completo (la isla)
+    rate_per_min_remote: 60  # ... con el token remoto (MCP, Telegram); 429 con Retry-After
   broadcast_messages: true   # La mascota también dice lo que MEKA responde por Telegram o MCP
   confirm_timeout_seconds: 120  # Espera máxima de un permiso (agent.confirm); sin respuesta = no
   audio_ttl_seconds: 300     # Tiempo que se guardan los audios generados hasta que un canal los pide
@@ -221,6 +227,7 @@ telegram:
   request_timeout: 30
   drop_pending_updates: false  # true = ignora los mensajes recibidos mientras el bot estaba apagado
   typing_delay: 1.0          # Pausas de "escribiendo..." para parecer humana (0 = sin pausas)
+  allow_everyone: false      # Sin ALLOWED_USER_IDS el bot NO atiende a nadie; true = bot público (no recomendado)
   alerts: true               # Avisos de Hanna al primer ID de ALLOWED_USER_IDS (ver proactive.remote)
   # file_id de stickers que el personaje puede enviar con [STICKER]. Envíale un sticker al bot
   # y su file_id aparecerá en la consola.

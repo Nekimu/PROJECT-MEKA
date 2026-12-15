@@ -7,7 +7,10 @@ import hmac
 
 from fastapi import Depends, HTTPException, Query, Request, WebSocket, status
 
+from core.logger import setup_logger
 from core.tokens import TokenError, api_tokens
+
+logger = setup_logger("Server")
 
 FULL = "full"  # La isla: ve lo privado y responde a los permisos
 REMOTE = "remote"  # MCP, Telegram: nunca ve lo privado ni aprueba permisos
@@ -72,7 +75,47 @@ def private_access(
     return include_private and scope == FULL
 
 
+TOKEN_SUBPROTOCOL = "meka.token."  # Sec-WebSocket-Protocol: meka.token.<token>
+
+
+def _warn_query_token_once():
+    global _query_warned
+    if not _query_warned:
+        _query_warned = True
+        logger.warning(
+            "WebSocket con ?token= en la URL (obsoleto: queda en logs e historial). Usa el "
+            "subprotocolo «meka.token.<token>» o la cabecera Authorization."
+        )
+
+
+_query_warned = False
+
+
+def websocket_auth(websocket: WebSocket) -> tuple[str | None, str | None]:
+    """(alcance, subprotocolo a devolver) del WebSocket.
+
+    El token llega, por orden, en `Authorization: Bearer` (clientes Python), en el subprotocolo
+    `meka.token.<token>` (navegadores: no pueden enviar cabeceras) o, obsoleto y solo con
+    `server.allow_query_token`, en `?token=` (queda en logs y en el historial)."""
+    app = websocket.app
+    scope = scope_of(app, bearer(websocket.headers.get("authorization")))
+    if scope:
+        return scope, None
+    for protocol in websocket.scope.get("subprotocols") or []:
+        if protocol.startswith(TOKEN_SUBPROTOCOL):
+            scope = scope_of(app, protocol[len(TOKEN_SUBPROTOCOL) :])
+            if scope:
+                return scope, protocol  # El navegador exige que se devuelva el mismo
+    if getattr(app.state, "allow_query_token", True):
+        supplied = websocket.query_params.get("token")
+        if supplied:
+            scope = scope_of(app, supplied)
+            if scope:
+                _warn_query_token_once()
+            return scope, None
+    return None, None
+
+
 def websocket_scope(websocket: WebSocket) -> str | None:
-    """El WebSocket acepta el token por `?token=` (los navegadores no envían cabeceras)."""
-    supplied = websocket.query_params.get("token") or bearer(websocket.headers.get("authorization"))
-    return scope_of(websocket.app, supplied)
+    """Solo el alcance de `websocket_auth` (compatibilidad)."""
+    return websocket_auth(websocket)[0]

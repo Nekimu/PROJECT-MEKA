@@ -1,14 +1,18 @@
 """Dependencias compartidas por las rutas: el motor, la autenticación y las subidas."""
 
+import re
 from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request, UploadFile
 
+from ai.stt.base import looks_like_playlist
 from core.engine import MekaEngine
+from server.limits import rate_limit
 from server.security import require_token
 
 # Para `dependencies=` de las rutas que necesitan token
-AUTH = [Depends(require_token)]
+# (el limitador solo cuenta las peticiones de escritura y el chat)
+AUTH = [Depends(require_token), Depends(rate_limit)]
 
 
 def get_engine(request: Request) -> MekaEngine:
@@ -24,15 +28,31 @@ def resolve_user(user: str, request: Request) -> str:
     return request.app.state.local_user if user in OWNER_ALIASES else user
 
 
-async def save_upload(upload: UploadFile, request: Request) -> Path:
-    """Guarda la subida en temp/uploads cortando si supera `server.max_upload_mb`."""
+SAFE_SUFFIX = re.compile(r"\.[a-z0-9]{1,8}")
+
+
+async def save_upload(
+    upload: UploadFile, request: Request, *, allowed: frozenset[str] | None = None
+) -> Path:
+    """Guarda la subida en temp/uploads con un nombre generado por el Core.
+
+    Del nombre del usuario solo se toma una extensión simple (`.ogg`; nada de `:`, `/` ni flujos
+    NTFS), y con `allowed` debe estar en la lista (415). Se corta con 413 al superar
+    `server.max_upload_mb` antes de escribir el trozo que lo supera."""
+    suffix = Path(upload.filename or "").suffix.lower()
+    if allowed is not None and suffix not in allowed:
+        raise HTTPException(415, f"Tipo de archivo no permitido: {suffix or 'sin extensión'}")
+    if not SAFE_SUFFIX.fullmatch(suffix):
+        suffix = ""
     engine = get_engine(request)
     max_upload = request.app.state.max_upload
-    path = engine.new_upload_path(Path(upload.filename or "").suffix)
+    path = engine.new_upload_path(suffix)
     size = 0
     try:
         with path.open("wb") as out:
             while chunk := await upload.read(1024 * 1024):
+                if size == 0 and allowed is not None and looks_like_playlist(chunk[:256]):
+                    raise HTTPException(415, "Lista de reproducción no permitida")
                 size += len(chunk)
                 if size > max_upload:
                     raise HTTPException(413, "Archivo demasiado grande")

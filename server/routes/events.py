@@ -19,7 +19,7 @@ from core.free_games import safe_store_url
 from core.logger import setup_logger
 from server.deps import AUTH, get_engine
 from server.schemas import EventRequest
-from server.security import FULL, websocket_scope
+from server.security import FULL, websocket_auth
 
 logger = setup_logger("Server")
 
@@ -248,9 +248,9 @@ class ClientSession:
 @router.websocket("/events")
 async def events(websocket: WebSocket):
     """Canal en tiempo real de la mascota y las apps."""
-    scope = websocket_scope(websocket)
+    scope, subprotocol = websocket_auth(websocket)
     if scope is None:
         await websocket.close(code=1008)
         return
-    await websocket.accept()
+    await websocket.accept(subprotocol=subprotocol)
     await ClientSession(websocket, scope).run()

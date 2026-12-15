@@ -1,5 +1,6 @@
 """Webs y nombres de host admitidos por MEKA Core (CORS, filtro de Origin y anti DNS rebinding)."""
 
+import os
 import re
 
 from fastapi.responses import JSONResponse
@@ -15,6 +16,18 @@ FIXED_ORIGINS = re.compile(r"^(tauri://localhost|https?://tauri\.localhost)$")
 LEGACY_ORIGINS = re.compile(
     r"^(tauri://localhost|https?://tauri\.localhost|https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?)$"
 )
+
+
+DEFAULT_UI_PORT = 8766  # La isla (Go) sirve su interfaz aquí (pet/desktop/main.go: DefaultUIPort)
+
+
+def island_origins(server: dict | None = None) -> set[str]:
+    """Los orígenes de la interfaz de la isla: `127.0.0.1` y `localhost` en su puerto fijo.
+
+    El puerto es `MEKA_UI_PORT` (el mismo que usa la isla), luego `server.ui_port` y, si no, 8766."""
+    raw = os.environ.get("MEKA_UI_PORT", "").strip() or str((server or {}).get("ui_port") or "")
+    port = int(raw) if raw.isdigit() and 0 < int(raw) < 65536 else DEFAULT_UI_PORT
+    return {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
 
 
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -39,17 +52,17 @@ def core_origins(host: str, port: int) -> set[str]:
 def add_browser_access(app, server: dict):
     """Deja que las páginas permitidas lean la API REST (CORS) y rechaza las demás.
 
-    Admitidos: `tauri://localhost`, `http(s)://tauri.localhost`, el origen del Core,
-    `server.allowed_origins` y, mientras `server.strict_origins` sea false (transitorio:
-    la isla de Go se sirve en un puerto aleatorio), cualquier puerto de este equipo. El token
-    sigue siendo obligatorio en todas las rutas salvo `/v1/health`.
+    Admitidos: `tauri://localhost`, `http(s)://tauri.localhost`, el origen del Core, el de la
+    isla (puerto fijo 8766 o `MEKA_UI_PORT`), `server.allowed_origins` y, solo si
+    `server.strict_origins` es false (transitorio), cualquier puerto de este equipo. El token
+    sigue siendo obligatorio en todas las rutas salvo `/v1/health` (que sin token es mínimo).
     """
     from fastapi.middleware.cors import CORSMiddleware
 
     own = core_origins(server.get("host", "127.0.0.1"), int(server.get("port", 8765)))
     extra = [o.rstrip("/") for o in (server.get("allowed_origins") or [])]
-    explicit = {*own, *extra}
-    strict = bool(server.get("strict_origins", False))
+    explicit = {*own, *island_origins(server), *extra}
+    strict = bool(server.get("strict_origins", True))
     pattern = (FIXED_ORIGINS if strict else LEGACY_ORIGINS).pattern
     app.add_middleware(
         CORSMiddleware,

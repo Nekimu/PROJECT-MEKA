@@ -11,6 +11,27 @@ from typing import Protocol
 
 SAMPLE_RATE = 16_000  # Lo que esperan los modelos Whisper
 
+# Solo audio: nada de listas de reproducción (.m3u8, concat) con las que FFmpeg leería otros archivos
+AUDIO_EXTENSIONS = frozenset({".wav", ".mp3", ".ogg", ".oga", ".opus", ".m4a", ".webm", ".flac"})
+# Lo mínimo para leer un archivo local o una tubería: sin http, tcp, udp, concat, subfile...
+FFMPEG_SAFE = ["-protocol_whitelist", "file,pipe"]
+_PLAYLIST_MARKERS = (
+    b"#extm3u",
+    b"#extinf",
+    b"ffconcat",
+    b"file '",
+    b"[playlist]",
+    b"<?xml",
+    b"<mpd",
+)
+
+
+def looks_like_playlist(head: bytes) -> bool:
+    """¿El principio del archivo es texto de una lista de reproducción (HLS, concat, PLS, DASH)
+    disfrazada de audio? Se comprueba por contenido, no por el nombre."""
+    start = head.lstrip(b"\xef\xbb\xbf \t\r\n")[:64].lower()
+    return start.startswith(_PLAYLIST_MARKERS)
+
 
 class STTEngine(Protocol):
     name: str
@@ -35,7 +56,7 @@ def to_wav(src: str | Path, dst: str | Path) -> Path:
     if ffmpeg is None:
         raise RuntimeError("FFmpeg no está en el PATH")
     subprocess.run(
-        [ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", str(src),
+        [ffmpeg, "-nostdin", "-y", "-loglevel", "error", *FFMPEG_SAFE, "-i", str(src),
          "-ac", "1", "-ar", str(SAMPLE_RATE), str(dst)],
         capture_output=True, check=True,
     )  # fmt: skip
@@ -53,7 +74,7 @@ def decode_audio(path: str | Path):
     if ffmpeg is None:
         raise RuntimeError("FFmpeg no está en el PATH")
     raw = subprocess.run(
-        [ffmpeg, "-nostdin", "-loglevel", "error", "-i", str(path),
+        [ffmpeg, "-nostdin", "-loglevel", "error", *FFMPEG_SAFE, "-i", str(path),
          "-f", "s16le", "-ac", "1", "-ar", str(SAMPLE_RATE), "-"],
         capture_output=True, check=True,
     ).stdout  # fmt: skip

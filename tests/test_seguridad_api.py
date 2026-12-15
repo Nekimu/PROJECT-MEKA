@@ -102,7 +102,7 @@ def test_origenes_estrictos(tmp_path):
 
 
 def test_origenes_transitorios_aceptan_cualquier_puerto_local(tmp_path):
-    with make_client(make_engine(tmp_path)) as client:
+    with make_client(make_engine(tmp_path), strict_origins=False) as client:
         assert (
             client.get("/v1/health", headers={"Origin": "http://127.0.0.1:5555"}).status_code == 200
         )

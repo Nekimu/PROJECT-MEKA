@@ -46,10 +46,14 @@ class CoreClient:
         await self.http.aclose()
 
     def events_url(self) -> str:
-        """WebSocket de eventos (el token va en `?token=`: así lo acepta el núcleo)."""
+        """WebSocket de eventos. El token NO va en la URL (quedaría en logs): se envía con
+        `events_subprotocols()` o con la cabecera Authorization."""
         base = str(self.http.base_url).rstrip("/")
-        url = base.replace("https://", "wss://", 1).replace("http://", "ws://", 1) + "/v1/events"
-        return f"{url}?token={quote(self.token, safe='')}" if self.token else url
+        return base.replace("https://", "wss://", 1).replace("http://", "ws://", 1) + "/v1/events"
+
+    def events_subprotocols(self) -> list[str]:
+        """Subprotocolo `meka.token.<token>` para `websockets.connect(..., subprotocols=...)`."""
+        return [f"meka.token.{self.token}"] if self.token else []
 
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
         try:

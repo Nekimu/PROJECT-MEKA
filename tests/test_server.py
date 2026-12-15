@@ -75,7 +75,7 @@ def test_el_token_siempre_existe_y_env_tiene_prioridad():
 
 def test_health_is_public_but_the_rest_needs_token(tmp_path):
     with make_client(make_engine(tmp_path), token="secreto") as client:
-        assert client.get("/v1/health").json()["persona"] == "dva"
+        assert client.get("/v1/health", headers=AUTH).json()["persona"] == "dva"
         assert client.get("/v1/persona").status_code == 401
         assert (
             client.get("/v1/persona", headers={"Authorization": "Bearer otro"}).status_code == 401
@@ -91,8 +91,11 @@ def test_foreign_websites_are_rejected(tmp_path):
             client.get("/v1/health", headers={"Origin": "https://malicioso.example"}).status_code
             == 403
         )
+        assert (  # Estrictos por defecto: otro puerto local no es la isla
+            client.get("/v1/health", headers={"Origin": "http://localhost:5173"}).status_code == 403
+        )
         assert (
-            client.get("/v1/health", headers={"Origin": "http://localhost:5173"}).status_code == 200
+            client.get("/v1/health", headers={"Origin": "http://localhost:8766"}).status_code == 200
         )
         assert client.get("/v1/health", headers={"Origin": "tauri://localhost"}).status_code == 200
         assert (
@@ -103,7 +106,7 @@ def test_foreign_websites_are_rejected(tmp_path):
 
 def test_the_pet_can_read_the_api_from_its_own_port(tmp_path):
     """La app de Go sirve la mascota en 127.0.0.1:<puerto>: otro origen para el navegador."""
-    pet = "http://127.0.0.1:53111"
+    pet = "http://127.0.0.1:8766"
     with make_client(make_engine(tmp_path)) as client:
         response = client.get("/v1/system", headers={"Origin": pet})
         assert response.status_code == 200
