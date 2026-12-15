@@ -24,7 +24,7 @@ class Limits:
     max_json_bytes: int = 256 * 1024
     max_pending_confirmations: int = 5
     rate_full: int = 240  # Peticiones de escritura (y chat) por minuto, token completo
-    rate_remote: int = 60  # ... token remoto (MCP, Telegram)
+    rate_remote: int = 120  # ... token remoto (MCP, Telegram)
 
     @classmethod
     def from_config(cls, server: dict) -> "Limits":

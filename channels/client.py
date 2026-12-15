@@ -17,8 +17,44 @@ class CoreUnavailableError(RuntimeError):
     """MEKA Core no responde."""
 
 
+def _detail(response: httpx.Response) -> str:
+    try:
+        detail = response.json().get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    return str(detail or f"HTTP {response.status_code}")
+
+
 class CoreRequestError(ValueError):
     """MEKA Core rechazó la petición (4xx). El mensaje es el `detail` del servidor."""
+
+
+class CoreRateLimitedError(CoreRequestError):
+    """MEKA Core respondió 429 y el reintento acotado no bastó (límite de peticiones por minuto)."""
+
+    def __init__(self, message: str, retry_after: float | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+    def user_text(self) -> str:
+        """Mensaje claro para quien escribe (Telegram): qué pasó y cuánto esperar."""
+        wait = (
+            f" Prueba de nuevo en unos {max(1, round(self.retry_after))} s."
+            if self.retry_after
+            else ""
+        )
+        return f"Estoy recibiendo demasiadas peticiones seguidas y me pongo al día.{wait}"
+
+
+MAX_RATE_RETRIES = 1  # Reintentos tras un 429 (con Retry-After); nunca un bucle
+MAX_RETRY_WAIT = 20.0  # Segundos: si Core pide esperar más, se avisa en vez de bloquear
+
+
+def retry_after_seconds(response: httpx.Response) -> float | None:
+    try:
+        return max(0.0, float(response.headers.get("Retry-After", "")))
+    except ValueError:
+        return None
 
 
 class CoreClient:
@@ -56,16 +92,24 @@ class CoreClient:
         return [f"meka.token.{self.token}"] if self.token else []
 
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
-        try:
-            response = await self.http.request(method, path, **kwargs)
-        except httpx.TransportError as e:
-            raise CoreUnavailableError(f"MEKA Core no responde en {self.http.base_url}: {e}") from e
-        if 400 <= response.status_code < 500:
+        for attempt in range(MAX_RATE_RETRIES + 1):
             try:
-                detail = response.json().get("detail")
-            except ValueError:
-                detail = None
-            raise CoreRequestError(str(detail or f"HTTP {response.status_code}"))
+                response = await self.http.request(method, path, **kwargs)
+            except httpx.TransportError as e:
+                raise CoreUnavailableError(
+                    f"MEKA Core no responde en {self.http.base_url}: {e}"
+                ) from e
+            if response.status_code != 429:
+                break
+            # El 429 se corta antes de ejecutar nada: reintentar es seguro. Un solo reintento
+            # (o dos si se sube MAX_RATE_RETRIES) y solo si la espera es razonable.
+            wait = retry_after_seconds(response)
+            if attempt >= MAX_RATE_RETRIES or wait is None or wait > MAX_RETRY_WAIT:
+                raise CoreRateLimitedError(_detail(response), wait)
+            logger.info(f"Core pide esperar {wait:.0f} s ({path}): reintento {attempt + 1}")
+            await asyncio.sleep(wait)
+        if 400 <= response.status_code < 500:
+            raise CoreRequestError(_detail(response))
         response.raise_for_status()
         return response
 

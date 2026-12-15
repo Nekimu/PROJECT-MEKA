@@ -22,7 +22,7 @@ server:
     max_json_kb: 256         # Cuerpo JSON máximo de /v1/chat y /v1/events
     max_pending_confirmations: 5   # Permisos pendientes a la vez (POST /v1/confirmations; más = 429)
     rate_per_min_full: 240   # Escrituras y chat por minuto con el token completo (la isla)
-    rate_per_min_remote: 60  # ... con el token remoto (MCP, Telegram); 429 con Retry-After
+    rate_per_min_remote: 120  # ... token remoto (MCP, Telegram); 429 con Retry-After (el cliente reintenta 1 vez)
   broadcast_messages: true   # La mascota también dice lo que MEKA responde por Telegram o MCP
   confirm_timeout_seconds: 120  # Espera máxima de un permiso (agent.confirm); sin respuesta = no
   audio_ttl_seconds: 300     # Tiempo que se guardan los audios generados hasta que un canal los pide

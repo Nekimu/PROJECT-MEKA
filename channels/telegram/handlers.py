@@ -12,7 +12,7 @@ from telegram.constants import ChatAction, ReactionEmoji
 from telegram.ext import ContextTypes
 
 from ai.text_utils import chunk_text
-from channels.client import CoreClient
+from channels.client import CoreClient, CoreRateLimitedError
 from core.documents import DOCUMENT_EXTENSIONS, IMAGE_EXTENSIONS
 from core.logger import setup_logger
 from core.persona import Persona
@@ -53,6 +53,11 @@ def _settings(context: ContextTypes.DEFAULT_TYPE) -> TelegramSettings:
 def _ids(update: Update) -> tuple[str, str]:
     """Sesión (chat) y usuario (memoria) en MEKA Core. El usuario es el ID de Telegram."""
     return f"telegram:{update.effective_chat.id}", str(update.effective_user.id)
+
+
+def _failure_text(error: Exception, fallback: str) -> str:
+    """Si Core limitó el ritmo (429), dilo claro; si no, la frase de error del personaje."""
+    return error.user_text() if isinstance(error, CoreRateLimitedError) else fallback
 
 
 async def _pause(context: ContextTypes.DEFAULT_TYPE, low: float, high: float):
@@ -109,7 +114,7 @@ async def chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         replies = await _core(context).chat(session, user, update.effective_message.text)
     except Exception as e:
         logger.error(f"MEKA Core no pudo responder: {e}")
-        await update.effective_message.reply_text(_persona(context).line("error"))
+        await update.effective_message.reply_text(_failure_text(e, _persona(context).line("error")))
         return
     await _deliver(update, context, replies)
 
@@ -122,6 +127,7 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await _pause(context, 2.5, 4.0)  # Simula que está "escuchando"
 
     session, user = _ids(update)
+    limited = None
     try:
         voice = await message.voice.get_file()
         audio = bytes(await voice.download_as_bytearray())
@@ -130,10 +136,11 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         logger.error(f"Error procesando voz: {e}")
         transcription, replies = None, []
+        limited = e if isinstance(e, CoreRateLimitedError) else None
 
     # Con un cerebro que entiende audio no hay transcripción, pero sí respuesta (T-053)
     if not transcription and not replies:
-        await message.reply_text(persona.line("voice_fail"))
+        await message.reply_text(_failure_text(limited, persona.line("voice_fail")))
         return
     await _deliver(update, context, replies)
 
@@ -253,7 +260,7 @@ async def _process_file(update: Update, context: ContextTypes.DEFAULT_TYPE, file
         )
     except Exception as e:
         logger.error(f"Error procesando multimedia: {e}")
-        await message.reply_text(persona.line("media_error"))
+        await message.reply_text(_failure_text(e, persona.line("media_error")))
         return
     await _deliver(update, context, replies)
 

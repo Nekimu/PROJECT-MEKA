@@ -36,9 +36,12 @@ class SystemMonitor(InboxMixin):
         # Desactivado si config.yml no lo pide (los tests no vigilan el sistema real)
         self.enabled = bool(cfg.get("enabled", False))
         self.bus = bus
-        self.media = media if media is not None else (
-            build_media_source() if self.enabled and cfg.get("media", True) else None
-        )  # fmt: skip
+        # Las fuentes de Windows (winrt) se construyen perezosamente en `_boot_read`, fuera del
+        # camino crítico del arranque: importar winrt cuesta cientos de ms.
+        self._lazy: dict[str, bool] = {
+            "media": media is None and self.enabled and bool(cfg.get("media", True)),
+        }
+        self.media = media
         self.battery = battery if battery is not None else (
             battery_snapshot if self.enabled and cfg.get("battery", True) else None
         )  # fmt: skip
@@ -52,12 +55,10 @@ class SystemMonitor(InboxMixin):
         self._boot: asyncio.Task | None = None
         inbox = cfg.get("notifications", True)
         inbox = inbox if isinstance(inbox, dict) else {"enabled": bool(inbox)}
-        self._setup_inbox(
-            inbox,
-            notifications if notifications is not None else (
-                build_notification_source() if self.enabled and inbox.get("enabled", True) else None
-            ),
-        )  # fmt: skip
+        self._lazy["notifications"] = (
+            notifications is None and self.enabled and bool(inbox.get("enabled", True))
+        )
+        self._setup_inbox(inbox, notifications)
 
     def snapshot(self) -> dict:
         return {"media": self.state["media"], "battery": self.state["battery"]}
@@ -73,7 +74,27 @@ class SystemMonitor(InboxMixin):
         if self._boot is not None:
             await asyncio.shield(self._boot)
 
+    async def _build_sources(self):
+        """Construye (e importa winrt) en un hilo, sin bloquear el bucle. Los errores de import
+        los registra cada `build_*` y dejan una fuente nula; cualquier otro se registra aquí."""
+        for kind, build in (
+            ("media", build_media_source),
+            ("notifications", build_notification_source),
+        ):
+            if not self._lazy.get(kind):
+                continue
+            try:
+                source = await asyncio.to_thread(build)
+            except Exception as e:
+                logger.warning(f"No se pudo preparar {kind} del sistema: {type(e).__name__}: {e}")
+                continue
+            if kind == "media":
+                self.media = source
+            else:
+                self.notifications_source = source
+
     async def _boot_read(self):
+        await self._build_sources()
         try:
             await self._first_read()
         except Exception as e:  # La vigilancia arranca igualmente
