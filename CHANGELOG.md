@@ -13,6 +13,11 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 - **Telegram** sin `ALLOWED_USER_IDS` deniega a todos (`telegram.allow_everyone` para abrirlo explícitamente).
 - `/v1/health` sin token solo dice si el Core está vivo y su versión.
 
+### Rendimiento (paquete E, cierra T-100)
+- La primera lectura del sistema (música, batería, notificaciones) ya no retrasa el arranque: corre en segundo plano y publica los eventos de siempre al terminar.
+- Línea de log con el tiempo de cada fase del arranque; arranque medido en reposo: ~2,3 s.
+- Test del monitor en vivo de 30 s a 0,5 s; marcador `slow` para `pytest -m "not slow"` en local (la CI ejecuta todo).
+
 ### Tablero
 - `cierra T-1, T-2 y T-3` en un commit cierra todas; avisos de tareas hechas con cambios sin commitear y de trabajo sin tarea en curso.
 - `tests/test_pet_modulos.py` vigila el frontend modular: módulos referenciados, orden de carga, `node --check` y tope de `innerHTML` con plantillas.
