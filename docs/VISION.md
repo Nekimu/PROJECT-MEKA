@@ -2,7 +2,7 @@
 
 > **Una compañera que vive en tu escritorio y en tu móvil, con el estilo de tus animes y videojuegos favoritos, que te acompaña mientras trabajas y te ayuda a gestionar tus proyectos sin que tus archivos salgan de tu equipo.**
 
-Este documento describe hacia dónde va el proyecto; la estrategia de proveedores (nube, local, agentes externos) está en la [filosofía híbrida](FILOSOFIA_HIBRIDA.md). El análisis técnico, las versiones y las alternativas evaluadas están en la [auditoría](AUDITORIA.md). El prototipo de la mascota está en [`pet/`](../pet/README.md).
+Este documento describe hacia dónde va el proyecto; la estrategia de proveedores (nube, local, agentes externos) está en la [filosofía híbrida](FILOSOFIA_HIBRIDA.md). El análisis técnico, las versiones y las alternativas evaluadas están en la [auditoría de octubre de 2026](historico/AUDITORIA.md) (histórica). El prototipo de la mascota está en [`pet/`](../pet/README.md).
 
 ## Por qué MEKA
 
@@ -55,7 +55,7 @@ flowchart TB
 
 ## Contrato de eventos
 
-MEKA Core y sus clientes (mascota, app móvil) se comunican con mensajes JSON `{"type": ..., "data": {...}}` por WebSocket en `ws://127.0.0.1:8765/v1/events`. **MEKA Core ya implementa este contrato** (definido en `core/contract.py` y publicado en `GET /v1/contract`, con su versión) y la mascota también (`pet/web/pet.js`). Por defecto solo escucha en este equipo; para conectarse desde fuera (red local o Tailscale) hace falta `MEKA_API_TOKEN`, que se envía como `?token=` o en la cabecera `Authorization: Bearer`.
+MEKA Core y sus clientes (mascota, app móvil) se comunican con mensajes JSON `{"type": ..., "data": {...}}` por WebSocket en `ws://127.0.0.1:8765/v1/events`. **MEKA Core ya implementa este contrato** (definido en `core/contract.py` y publicado en `GET /v1/contract`, con su versión) y la mascota también (`pet/web/pet.js`). Por defecto solo escucha en este equipo, y el **token es siempre obligatorio**, también en local: `MEKA_API_TOKEN` o, si no lo defines, el que el Core genera en `data/api_token`. Se envía en la cabecera `Authorization: Bearer` (REST) o con el subprotocolo `meka.token.<token>` (WebSocket); `?token=` está obsoleto. Los clientes que sacan datos del equipo (MCP, Telegram) usan un segundo token **remoto** (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`) que nunca recibe datos privados ni puede aprobar permisos. Desde fuera (red local o Tailscale) rige el mismo token. La lista completa de eventos y rutas, con la versión del contrato (hoy 1.13), la publica `GET /v1/contract`; las tablas siguientes son un resumen.
 
 Un agente externo puede publicar estos eventos con `POST /v1/events` o con las herramientas `pet_status` y `pet_emotion` del servidor MCP.
 
@@ -154,8 +154,9 @@ Cada personaje necesita como mínimo `idle`. Lo ideal es una imagen por estado:
 
 - **Carpetas autorizadas** por ti y revocables. Fuera de ellas, nada.
 - **Solo lectura por defecto.** Antes de escribir crea un **punto de restauración en git** y pide confirmación (`agent.confirm`).
-- **Sin terminal** al principio.
-- **API local con token**, accesible desde fuera solo por Tailscale (red privada).
+- **Sin terminal**.
+- **API local con token siempre obligatorio** (completo para la isla, remoto para MCP y Telegram), accesible desde fuera solo por Tailscale (red privada).
+- **Escritura aislada por el sistema operativo**: un proceso de integridad baja de Windows, con ejecutables y scripts bloqueados por defecto ([detalle](MANOS_AISLAMIENTO.md)).
 - **Registro** de todo lo que hace.
 
 ## Hoja de ruta
@@ -165,7 +166,7 @@ Cada personaje necesita como mínimo `idle`. Lo ideal es una imagen por estado:
 | 0 | Bot de Telegram estable, seguro y con tests | ✅ v1.1 |
 | 1 | **MEKA Core como servicio**: servidor local con este contrato, Telegram y MCP como clientes · adaptador de cerebro (Claude, Gemini, Ollama) | ✅ |
 | 2 | **Compañera de escritorio** (Dynamic Island en Go) | ✅ Prototipo (`pet/`) |
-| 3 | Manos: carpetas autorizadas, lectura y luego escritura con git y confirmación | ✅ Lectura · 💤 Escritura inactiva (aislamiento pendiente) |
+| 3 | Manos: carpetas autorizadas, lectura y luego escritura con git y confirmación | ✅ Lectura · ✅ Escritura con permiso, deshacer y aislamiento de Windows ([detalle](MANOS_AISLAMIENTO.md)) |
 | 4 | Compañera de productividad: tarjetas tipo Brief, notificaciones filtradas, modo concentración, agenda proactiva | En curso (música, batería, notificaciones, concentración y agenda ✅ en el núcleo) |
 | 5 | Móvil: Android con burbuja e iOS con widget, vía Tailscale | Pendiente |
 

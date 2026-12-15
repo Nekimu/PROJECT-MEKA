@@ -4,6 +4,22 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Seguridad (paquete D, cierra T-092)
+- **Orígenes estrictos activados**: solo la isla (`127.0.0.1:8766`/`localhost:8766`, o `MEKA_UI_PORT`) y el propio Core; `server.strict_origins: true`.
+- **Token del WebSocket fuera de la URL**: subprotocolo `meka.token.<token>` o cabecera; `?token=` queda obsoleto (`server.allow_query_token`) y los logs lo redactan.
+- **ffmpeg** con `-protocol_whitelist file,pipe`, lista de formatos de audio en `/v1/voice` y rechazo de listas de reproducción; el Core genera el nombre de las subidas.
+- **Límites** (`server.limits`): cuerpo JSON 256 KB (413), 5 permisos pendientes (429) y peticiones de escritura por minuto (240 completo, 60 remoto).
+- El chat ya no se registra antes de detectar datos sensibles; lo privado no se registra.
+- **Telegram** sin `ALLOWED_USER_IDS` deniega a todos (`telegram.allow_everyone` para abrirlo explícitamente).
+- `/v1/health` sin token solo dice si el Core está vivo y su versión.
+
+### Tablero
+- `cierra T-1, T-2 y T-3` en un commit cierra todas; avisos de tareas hechas con cambios sin commitear y de trabajo sin tarea en curso.
+- `tests/test_pet_modulos.py` vigila el frontend modular: módulos referenciados, orden de carga, `node --check` y tope de `innerHTML` con plantillas.
+
+### Documentación
+- Docs alineados con el token obligatorio, la poda de las manos y la isla con puerto fijo; `docs/AUDITORIA.md` pasa a `docs/historico/`.
+
 ### Calidad del código
 - **Límite de 500 líneas por archivo de código** con trinquete: `scripts/limite_lineas.py`, hook `.githooks/pre-commit` y test en CI. Los archivos que ya lo superaban constan en `scripts/limite_lineas.json` con su máximo actual: solo pueden bajar (`ajustar`).
 
@@ -147,7 +163,7 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [1.1.0] — 2026-10-15
 
-Auditoría completa del proyecto. Detalle en [`docs/AUDITORIA.md`](docs/AUDITORIA.md).
+Auditoría completa del proyecto. Detalle en [`docs/historico/AUDITORIA.md`](docs/historico/AUDITORIA.md).
 
 ### Corregido
 - **El bot no arrancaba en una instalación limpia**: `python-telegram-bot==20.*` y `ollama` sin fijar entraban en conflicto por `httpx`; pip resolvía PTB 20.7 (sin `ReactionTypeEmoji`) y `ollama` 0.1.7 → `ImportError` al iniciar.

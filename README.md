@@ -152,7 +152,7 @@ python run.py                           # 3. ¡A charlar! (MEKA Core + Telegram)
 | `python run.py core` | Solo MEKA Core en `http://127.0.0.1:8765` (API interactiva en `/docs`) |
 | `python run.py telegram` | Solo el bot; se conecta a un MEKA Core ya en marcha, incluso en otro equipo |
 | `python run.py mcp` | Servidor MCP por stdio para agentes ([ver abajo](#-canales-y-api)) |
-| `scripts\iniciar_meka.cmd` | En Windows, con doble clic: arranca Ollama si hace falta y luego MEKA Core con Telegram, en su propia ventana. La isla necesita que el Core esté en marcha: sin él no hay música, notificaciones ni avisos. Para que arranque al iniciar sesión, pon un acceso directo a este archivo en `shell:startup` (Win+R); bórralo de ahí para quitarlo. |
+| `scripts\iniciar_meka.cmd` | En Windows, con doble clic: arranca Ollama si hace falta y luego MEKA Core con Telegram, en su propia ventana. La isla (puerto fijo 8766 en local) necesita que el Core esté en marcha: sin él no hay música, notificaciones ni avisos. El script le pasa el token completo; si no lo defines, la isla lee o crea `data/api_token`. Para que arranque al iniciar sesión, pon un acceso directo a este archivo en `shell:startup` (Win+R); bórralo de ahí para quitarlo. |
 
 Antes de arrancar, edita `.env` con tu token y tu ID de Telegram (puedes obtenerlo con [@userinfobot](https://t.me/userinfobot)):
 
@@ -238,7 +238,7 @@ Comprueba la conexión con `claude mcp list` o `gemini mcp list` (debe decir *Co
 <details>
 <summary><b>API REST de MEKA Core</b></summary>
 
-Documentación interactiva en `http://127.0.0.1:8765/docs`. Todas las rutas salvo `/v1/health` piden `Authorization: Bearer <token>` (en el WebSocket, `?token=`). El token es obligatorio: si no lo defines, el Core lo genera en `data/api_token` (completo) y `data/api_token_remote` (remoto, para MCP y Telegram).
+Documentación interactiva en `http://127.0.0.1:8765/docs`. Todas las rutas salvo `/v1/health` y `/v1/contract` (público, con la versión del contrato) piden `Authorization: Bearer <token>` (en el WebSocket, el subprotocolo `meka.token.<token>`; `?token=` sigue aceptándose mientras `server.allow_query_token` sea `true`, pero está obsoleto). El token es obligatorio: si no lo defines, el Core lo genera en `data/api_token` (completo) y `data/api_token_remote` (remoto, para MCP y Telegram).
 
 | Ruta | Uso |
 |---|---|
@@ -271,7 +271,7 @@ Los secretos van en `.env` y todo lo demás en [`config.yml`](config.yml).
 | `persona` | `dva` | Personaje activo: una carpeta de [`personas/`](personas/README.md). También con `MEKA_PERSONA` en `.env`. |
 | `app.log_level` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR`. |
 | `app.log_conversations` | `true` | Muestra la conversación en la consola. |
-| `server.host` / `server.port` | `127.0.0.1` / `8765` | Dónde escucha MEKA Core. Fuera de `127.0.0.1` exige `MEKA_API_TOKEN`. |
+| `server.host` / `server.port` | `127.0.0.1` / `8765` | Dónde escucha MEKA Core. El token es obligatorio siempre (`MEKA_API_TOKEN` o el generado en `data/api_token`); el de MCP y Telegram es `MEKA_REMOTE_TOKEN` (o `data/api_token_remote`). |
 | `server.url` | `""` | Cómo encuentran los canales al núcleo si está en otro equipo (o `MEKA_CORE_URL`). |
 | `server.allowed_origins` | `[]` | Webs extra que pueden conectarse; la mascota y `localhost` ya están permitidas. |
 | `server.max_upload_mb` | `20` | Tamaño máximo de las notas de voz, imágenes y documentos. |
@@ -442,7 +442,7 @@ flowchart LR
 | Canales | [python-telegram-bot](https://python-telegram-bot.org/) 22 · [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) 2 |
 | LLM y visión | [Ollama](https://ollama.com) + Gemma 3 · [Claude](https://platform.claude.com/docs) ([SDK](https://github.com/anthropics/anthropic-sdk-python)) · [Gemini](https://ai.google.dev/gemini-api/docs) ([google-genai](https://github.com/googleapis/python-genai)) |
 | Memoria | SQLite + FTS5 + [sqlite-vec](https://github.com/asg017/sqlite-vec) · embeddings con `embeddinggemma` ([evaluación](docs/MEMORIA.md)) |
-| Voz → texto | [openai-whisper](https://github.com/openai/whisper) |
+| Voz → texto | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) · [openai-whisper](https://github.com/openai/whisper) como respaldo |
 | Texto → voz | [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) · [edge-tts](https://github.com/rany2/edge-tts) · [Piper](https://github.com/OHF-Voice/piper1-gpl) |
 | Documentos | [PyMuPDF](https://pymupdf.readthedocs.io/) · [python-docx](https://python-docx.readthedocs.io/) · [openpyxl](https://openpyxl.readthedocs.io/) |
 | Calidad | [pytest](https://pytest.org) · [Ruff](https://docs.astral.sh/ruff/) · GitHub Actions · Dependabot |
@@ -460,11 +460,12 @@ PROJECT-MEKA/
 ├── ai/                     # Proveedores de IA (ai/providers), STT, TTS (ai/tts/), prompts y texto
 ├── channels/               # Clientes del núcleo: Telegram, MCP y el cliente HTTP común
 ├── personas/               # Paquetes de personaje (D.Va, Marin, Yotsuba...)
-├── pet/                    # Mascota de escritorio (web + Go WebView2), prototipo
-├── scripts/                # Diagnóstico y tablero de tareas (tareas.py + tablero/)
+├── pet/                    # Mascota de escritorio: Go WebView2 + frontend web modular (pet/web/js/, pet/web/css/)
+├── scripts/                # Diagnóstico, arranque en Windows, tablero de tareas y límite de 500 líneas (limite_lineas.py)
 ├── coordinacion/           # Tablero compartido Claude Code ↔ Antigravity
+├── .githooks/              # Hooks de git (pre-commit: límite de líneas)
 ├── tests/                  # Tests automatizados (pytest)
-├── docs/                   # Filosofía híbrida, visión, auditoría e imágenes
+├── docs/                   # Filosofía híbrida, visión, manos, rendimiento, memoria, investigación e histórico (docs/historico/)
 ├── config.yml              # Configuración general
 ├── .env.example            # Plantilla de secretos
 └── requirements*.txt       # Dependencias: base, nube, MCP, Whisper, Qwen3-TTS y desarrollo
@@ -476,11 +477,10 @@ Se generan al ejecutar o son personales (ignorados por git): `data/` (la base de
 
 ## 🔒 Privacidad y seguridad
 
-- 🔑 Los **tokens** viven en `.env`, excluido de git. Nunca los subas al repositorio.
+- 🔑 Los **tokens** viven en `.env`, excluido de git, o en `data/` (también fuera de git). Nunca los subas al repositorio.
 - 🏠 **MEKA Core solo escucha en este equipo** (`127.0.0.1`) y **siempre exige token**: el de `.env` o uno generado en `data/api_token` (fuera de git).
 - 🔐 **Dos alcances**: el token completo (la isla) ve lo privado y responde a los permisos de las manos; el token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`, usado por MCP y Telegram) nunca recibe datos privados —el servidor ignora `include_private=true`— ni puede aprobar permisos (403). Un agente con shell sigue pudiendo leer `data/` si corre con tu mismo usuario de Windows: el límite real es el aislamiento de las manos.
-- 🌐 **Webs ajenas bloqueadas** (Origin): solo el Core, `tauri://localhost` y `server.allowed_origins`; `server.strict_origins: true` cierra además el «cualquier puerto local» transitorio.
-- 🌐 El servidor **rechaza webs ajenas**: una página cualquiera no puede usar tu MEKA desde el navegador. Solo la mascota, `localhost` y los orígenes de `server.allowed_origins`.
+- 🌐 El servidor **rechaza webs ajenas** (cabecera Origin): una página cualquiera no puede usar tu MEKA desde el navegador. Solo el Core, la mascota, `tauri://localhost` y los orígenes de `server.allowed_origins`; `server.strict_origins: true` cierra además el «cualquier puerto local» transitorio.
 - 👤 **`ALLOWED_USER_IDS`** decide quién puede hablar con el bot.
 - 🧱 El **historial** se separa por chat y los **recuerdos** por usuario: nadie puede leer lo que otra persona le contó al asistente.
 - 🗑️ Las **fotos, documentos y notas de voz** se borran justo después de procesarse.
@@ -525,7 +525,7 @@ Usa un modelo más pequeño (`gemma3:4b`), `stt.model_size: tiny` y `tts.engine:
 <details>
 <summary><b>«MEKA Core no responde en http://127.0.0.1:8765»</b></summary>
 
-El canal no encuentra el núcleo. Arráncalo con `python run.py core` (o usa `python run.py`, que lanza los dos). Si está en otro equipo, pon su dirección en `server.url` o en `MEKA_CORE_URL`, y el mismo `MEKA_API_TOKEN` en ambos.
+El canal no encuentra el núcleo. Arráncalo con `python run.py core` (o usa `python run.py`, que lanza los dos). Si está en otro equipo, pon su dirección en `server.url` o en `MEKA_CORE_URL`, y el mismo token en ambos: `MEKA_REMOTE_TOKEN` (o el contenido de `data/api_token_remote`) para el canal.
 </details>
 
 <details>
@@ -559,7 +559,7 @@ python -m scripts.semantic_check "¿qué te conté de mi mascota?"   # Similitud
 - [ ] App móvil: Android con burbuja flotante, iOS con widget
 - [x] Transcripción más ligera con [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
 
-La dirección del proyecto está en la [filosofía híbrida](docs/FILOSOFIA_HIBRIDA.md) y la [visión](docs/VISION.md); las alternativas técnicas evaluadas, en la [auditoría](docs/AUDITORIA.md).
+La dirección del proyecto está en la [filosofía híbrida](docs/FILOSOFIA_HIBRIDA.md) y la [visión](docs/VISION.md); las alternativas técnicas evaluadas, en la [auditoría](docs/historico/AUDITORIA.md).
 
 ## 🧪 Desarrollo
 
@@ -568,6 +568,8 @@ pip install -r requirements-dev.txt
 ruff check . && ruff format --check .
 pytest
 ```
+
+**Límite de 500 líneas por archivo de código**: `scripts/limite_lineas.py` lo comprueba en el hook `.githooks/pre-commit` (actívalo con `git config core.hooksPath .githooks`) y en CI. Los archivos que ya lo superaban tienen su máximo en `scripts/limite_lineas.json`: pueden bajar, nunca subir.
 
 Pruebas de la API real con Postman (con MEKA Core en marcha): ver [`tests/postman/`](tests/postman/README.md).
 

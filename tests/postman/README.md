@@ -19,7 +19,8 @@ cd tests/postman
 postman collection run meka-core.postman_collection.json -e local.postman_environment.json
 ```
 
-Con `MEKA_API_TOKEN` configurado, pásalo sin guardarlo en el archivo:
+El token es obligatorio (solo `/v1/health` y `/v1/contract` son públicos): usa el **completo**
+(`MEKA_API_TOKEN` o el contenido de `data/api_token`) y pásalo sin guardarlo en el archivo:
 `--env-var token=TU_TOKEN`. También puedes importar ambos JSON en la app de Postman.
 
 ## Qué prueba

@@ -14,11 +14,15 @@ muestrea el árbol de procesos cada segundo (memoria **privada**, CPU en % de un
 
 | Métrica | RENDIMIENTO.md (antes) | Ahora | Causa |
 |---|---:|---:|---|
-| Arranque hasta `/v1/health` (Ollama apagado) | 15,1 s | **2,9 s** | diagnóstico en segundo plano |
-| Arranque hasta `/v1/health` (Ollama encendido) | ~10 s | **4,2 s** | `127.0.0.1` + cliente compartido |
+| Arranque hasta `/v1/health` (Ollama apagado) | 15,1 s | **2,9 s** (pendiente de re-medir en reposo) | diagnóstico en segundo plano |
+| Arranque hasta `/v1/health` (Ollama encendido) | ~10 s | **4,2 s** (pendiente de re-medir en reposo) | `127.0.0.1` + cliente compartido |
 | Memoria privada en reposo | 288 MB | **52 MB** | sin numpy/OpenBLAS |
 | CPU en reposo (un núcleo) | 1,7 % | **0,3 %** | lecturas espaciadas sin clientes |
 | Latencia de conexión nueva a Ollama | ~2050 ms | **~20 ms** | IPv4 directo |
+
+> Las cifras de arranque (~3 s y ~4 s) son de antes del paquete C y **están pendientes de re-medir en
+> reposo**: la última medición, con el equipo cargado, no sirve de comparación (ver el final del
+> paquete C). La memoria, la CPU y la latencia a Ollama sí se mantienen.
 
 Arreglos (tests en `tests/test_rendimiento.py`):
 
@@ -58,8 +62,8 @@ Tests en `tests/test_rendimiento_c.py`.
 Medición tras el paquete C (`medir_core.py`, Ollama encendido): memoria privada en reposo **52 MB**
 (igual), CPU en reposo ~0,2 %. El arranque salió en 9–10 s (también sin Ollama), muy por encima de los
 4,2 s de arriba, pero con la CPU del equipo al 85 % por otros procesos durante la medición: no es
-comparable y no se atribuye al paquete (que no añade nada al arranque salvo una purga SQL). Repetir con el
-equipo en reposo.
+comparable y no se atribuye al paquete (que no añade nada al arranque salvo una purga SQL). **Pendiente
+de re-medir en reposo** (`scripts/medir_core.py`).
 
 ## 2. Modelos en este equipo, con el uso cotidiano en marcha
 
