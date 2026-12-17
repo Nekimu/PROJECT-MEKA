@@ -13,6 +13,14 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 - **Telegram** sin `ALLOWED_USER_IDS` deniega a todos (`telegram.allow_everyone` para abrirlo explícitamente).
 - `/v1/health` sin token solo dice si el Core está vivo y su versión.
 
+### Notificaciones, privacidad y presupuesto (T-102, T-032, T-010; contrato 1.15)
+- **Reemplazos de notificaciones**: cuando WhatsApp (u otra app de mensajería) reemplaza su aviso con otra ID y el mismo contenido, el Core publica un solo `system.notification` con `replaces` y `silent`; abrir o descartar funciona con la ID vieja y el modo concentración no lo cuenta.
+- **Telegram `/privado` y `/publico`**: la conversación pasa a usar solo el modelo local; volver a público reinicia la conversación.
+- **Presupuesto de la nube** (`cloud.budget`, desactivado con `monthly_usd: 0`): gasto estimado por tokens, `budget.low` al 80 % y al 100 %, y caída a modelos locales; `GET /v1/budget`.
+
+### Rendimiento (paquete F, cierra T-101)
+- winrt se importa en segundo plano; límite del token remoto a 120 escrituras/min con un reintento ante 429.
+
 ### Rendimiento (paquete E, cierra T-100)
 - La primera lectura del sistema (música, batería, notificaciones) ya no retrasa el arranque: corre en segundo plano y publica los eventos de siempre al terminar.
 - Línea de log con el tiempo de cada fase del arranque; arranque medido en reposo: ~2,3 s.
