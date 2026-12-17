@@ -28,6 +28,7 @@ from channels.telegram.handlers import (
     unauthorized_handler,
     voice_handler,
 )
+from channels.telegram.privacy import help_command, private_command, public_command
 from core.config import is_valid_token
 from core.logger import setup_logger
 from core.persona import Persona
@@ -39,6 +40,9 @@ def bot_commands(persona_name: str) -> list[BotCommand]:
     return [
         BotCommand("start", f"Saludar a {persona_name}"),
         BotCommand("reset", "Empezar la conversación de cero"),
+        BotCommand("privado", "Modo privado: solo el modelo local, nada a la nube"),
+        BotCommand("publico", "Salir del modo privado (reinicia la conversación)"),
+        BotCommand("ayuda", "Ver los comandos"),
         BotCommand("recuerdos", f"Ver lo que {persona_name} recuerda de ti"),
         BotCommand("olvidar", "Borrar tus recuerdos guardados"),
         BotCommand("tareas", "Ver tus tareas pendientes"),
@@ -104,6 +108,9 @@ def build_application(
 
     application.add_handler(CommandHandler("start", start, filters=base))
     application.add_handler(CommandHandler("reset", reset_command, filters=base))
+    application.add_handler(CommandHandler(["ayuda", "help"], help_command, filters=base))
+    application.add_handler(CommandHandler("privado", private_command, filters=base))
+    application.add_handler(CommandHandler("publico", public_command, filters=base))
     application.add_handler(CommandHandler("recuerdos", memories_command, filters=base))
     application.add_handler(CommandHandler("olvidar", forget_command, filters=base))
     application.add_handler(CommandHandler("tareas", tasks_command, filters=base))

@@ -159,3 +159,90 @@ def test_chat_handler_goes_through_meka_core():
         ("sticker", "sticker-id"),
         ("voice", b"OggSabc"),
     ]
+
+
+# ---------------------------------------------------------------------- /privado (T-032)
+
+
+class PrivacyCore:
+    def __init__(self, private=False):
+        self.private, self.resets = private, []
+
+    async def mark_private(self, session):
+        was, self.private = self.private, True
+        return was
+
+    async def is_private(self, session):
+        return self.private
+
+    async def reset(self, session):
+        self.resets.append(session)
+        self.private = False
+
+
+def run_command(handler, core):
+    import asyncio
+    from types import SimpleNamespace
+
+    from core.persona import load_persona
+
+    sent = FakeTelegramMessage("")
+    update = SimpleNamespace(
+        effective_chat=SimpleNamespace(id=10),
+        effective_user=SimpleNamespace(id=20, first_name="N"),
+        effective_message=sent,
+    )
+    context = SimpleNamespace(
+        application=SimpleNamespace(bot_data={"core": core, "persona": load_persona("dva")})
+    )
+    asyncio.run(handler(update, context))
+    return sent.sent[0][1]
+
+
+def test_private_commands_are_registered_behind_the_access_filter(private_app):
+    from telegram.ext import CommandHandler
+
+    from channels.telegram.privacy import help_command, private_command, public_command
+
+    found = {
+        cmd: h
+        for h in private_app.handlers[0]
+        if isinstance(h, CommandHandler)
+        for cmd in h.commands
+    }
+    for cmd, callback in [
+        ("privado", private_command),
+        ("publico", public_command),
+        ("ayuda", help_command),
+        ("help", help_command),
+    ]:
+        handler = found[cmd]
+        assert handler.callback is callback
+        assert handler.filters.check_update(Update(1, message=message(text="x")))
+        assert not handler.filters.check_update(Update(1, message=message(user=STRANGER, text="x")))
+
+
+def test_private_command_marks_session_and_explains():
+    from channels.telegram.privacy import private_command
+
+    core = PrivacyCore()
+    text = run_command(private_command, core)
+    assert core.private and "solo con el modelo local" in text and "/publico" in text
+    assert "Ya estábamos" in run_command(private_command, core)
+
+
+def test_public_command_resets_the_conversation():
+    from channels.telegram.privacy import public_command
+
+    core = PrivacyCore(private=True)
+    assert "empecé la conversación de cero" in run_command(public_command, core)
+    assert core.resets == ["telegram:10"] and not core.private
+    assert "no era privada" in run_command(public_command, core)
+
+
+def test_help_lists_private_commands():
+    from channels.telegram.privacy import help_text
+
+    text = help_text("Hanna")
+    assert "/privado" in text and "/publico" in text and "Hanna" in text
+    assert {"privado", "publico", "ayuda"} <= {c.command for c in bot_commands("Hanna")}

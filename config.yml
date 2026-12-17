@@ -114,6 +114,15 @@ ai:
       temperature: 0.8
       max_output_tokens: 2048
 
+cloud:                       # Gasto en la nube (Claude, Gemini): estimación local, no consulta la facturación
+  budget:
+    monthly_usd: 0           # Límite mensual en USD; 0 = sin límite (solo se cuenta). Al 100 % responde el modelo local
+    warn_at: 0.8             # Evento `budget.low` al cruzar este % (y otra vez al 100 %), una vez por mes
+    prices:                  # USD por millón de tokens: ajústalos al modelo que uses (sin precio = 0)
+      claude: {input_per_mtok: 5.0, output_per_mtok: 25.0}
+      gemini: {input_per_mtok: 0.3, output_per_mtok: 2.5}
+    # Consulta el gasto con GET /v1/budget (token completo); se guarda en data/meka.db sin contenido
+
 system:                      # Música y batería para la Dynamic Island (eventos system.*)
   enabled: true
   media: true                # Lo que suena en cualquier reproductor de Windows (API SMTC)
@@ -127,6 +136,8 @@ system:                      # Música y batería para la Dynamic Island (evento
     hide_codes: true         # Oculta códigos de verificación (2FA, OTP, PIN)
     max_items: 20
     interval: 3              # Segundos entre lecturas
+    replace_window_s: 600    # Mensajería (WhatsApp...): un toast idéntico con otra ID en este plazo es un reemplazo
+    replace_window_other_s: 15  # Igual para el resto de apps
 
 focus:                       # Modo concentración: retiene lo que distrae durante un bloque de trabajo
   default_minutes: 25

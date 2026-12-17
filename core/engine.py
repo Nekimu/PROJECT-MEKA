@@ -15,6 +15,7 @@ from ai.service import AIService
 from ai.stt import STTService
 from ai.tts import TTSService
 from core.audio_store import AudioStore
+from core.budget import Budget
 from core.config import resolve_path
 from core.confirmations import ConfirmationRegistry
 from core.events import EventBus
@@ -78,6 +79,14 @@ class MekaEngine(MediaMixin, AgendaMixin):
         self.stt_mode = config.get("stt", {}).get("mode", "auto")
         self.tts = tts or TTSService(config, voice=self.persona.voice)
         self.bus = bus or EventBus()
+        # Presupuesto de la nube: cuenta tokens por mes y avisa con `budget.low` (core/budget.py)
+        self.budget = Budget(
+            self.memory.db_path,
+            (config.get("cloud") or {}).get("budget"),
+            publish=lambda **data: self.bus.publish("budget.low", **data),
+        )
+        if getattr(self.ai, "budget", None) is None:
+            self.ai.budget = self.budget
         # Permisos antes de acciones delicadas (agent.confirm → user.confirm)
         self.confirmations = ConfirmationRegistry(
             self.bus, config.get("server", {}).get("confirm_timeout_seconds", 120)
@@ -172,6 +181,8 @@ class MekaEngine(MediaMixin, AgendaMixin):
         with contextlib.suppress(Exception):
             self.runs.close()
         with contextlib.suppress(Exception):
+            self.budget.close()
+        with contextlib.suppress(Exception):
             self.hands.restore_points.close()
         with contextlib.suppress(Exception):
             self._close_agenda()
@@ -231,6 +242,16 @@ class MekaEngine(MediaMixin, AgendaMixin):
 
     def reset(self, session: str):
         self.ai.reset_conversation(session)
+
+    def mark_private(self, session: str) -> bool:
+        """Marca la conversación como privada desde ya (solo proveedores locales, hasta el
+        reset). Devuelve si ya lo era. Solo sube la privacidad; bajarla es `reset`."""
+        was = self.ai.history.is_private(session)
+        self.ai.history.mark_private(session)
+        return was
+
+    def is_private(self, session: str) -> bool:
+        return self.ai.history.is_private(session)
 
     # ------------------------------------------------------------------ memoria
 

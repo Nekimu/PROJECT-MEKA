@@ -8,8 +8,9 @@ from ai.multimodal import MultimodalMixin
 from ai.prompts import build_system_prompt, build_vision_prompt
 from ai.providers import Provider, ProviderError, ProviderReply, build_provider
 from ai.recall import Recall
-from ai.routing import PrivacyError, Router
+from ai.routing import CapabilityError, PrivacyError, Router
 from ai.text_utils import split_into_messages
+from core.budget import Budget
 from core.config import resolve_path, settings
 from core.history import ConversationStore
 from core.logger import log_conversation, setup_logger
@@ -34,6 +35,7 @@ class AIService(MultimodalMixin):
         providers: dict[str, Provider] | None = None,
         semantic: SemanticMemory | None = None,
         runs: RunLog | None = None,
+        budget: Budget | None = None,
     ):
         config = settings if config is None else config
         ai_config = config.get("ai", {})
@@ -72,6 +74,7 @@ class AIService(MultimodalMixin):
         self.recaller = Recall(self.memory, semantic, memory_config)  # ai/recall.py
         self.log_conversations = config.get("app", {}).get("log_conversations", True)
         self.runs = runs  # Registro de ejecución sin contenido (core/runs.py)
+        self.budget = budget  # Presupuesto de la nube (core/budget.py); el motor lo asigna
         logger.info(f"Cerebro: {self.describe()}")
 
     def describe(self) -> str:
@@ -99,6 +102,11 @@ class AIService(MultimodalMixin):
 
     def _record(self, task: str, name: str, latency_ms: int, reply=None, error=None):
         """Anota la llamada en el registro de ejecución. Nunca guarda el texto."""
+        if reply is not None and self.budget is not None and not self.providers[name].local:
+            try:
+                self.budget.record(name, reply.input_tokens, reply.output_tokens)
+            except Exception as e:  # El presupuesto nunca debe impedir responder
+                logger.warning(f"No se pudo anotar el consumo de {name}: {e}")
         if self.runs is None:
             return
         try:
@@ -117,6 +125,29 @@ class AIService(MultimodalMixin):
         except Exception as e:  # El registro nunca debe impedir responder
             logger.warning(f"No se pudo guardar el registro de ejecución: {e}")
 
+    def _within_budget(self, order: list[str], need: str | None) -> list[str]:
+        """Con el presupuesto de la nube agotado, solo proveedores locales (los de la ruta, el
+        privado y cualquier otro local que entienda `need`). Sin ninguno local no se corta la
+        respuesta: se sigue con la ruta normal y se avisa."""
+        if self.budget is None or not self.budget.exhausted():
+            return order
+        names = [*order, self.router.private, *self.providers]
+        local = [
+            n
+            for n in dict.fromkeys(names)
+            if n in self.providers
+            and self.providers[n].local
+            and (need is None or need in self.providers[n].capabilities)
+        ]
+        if local:
+            return local
+        if need is not None:  # Que pruebe la ruta clásica (transcribir, extraer el texto...)
+            raise CapabilityError(
+                f"Presupuesto de nube agotado y ningún cerebro local entiende '{need}'"
+            )
+        logger.warning("Presupuesto de nube agotado y sin proveedor local: se sigue con la nube")
+        return order
+
     async def _chat(
         self,
         system: str,
@@ -129,7 +160,7 @@ class AIService(MultimodalMixin):
         """Pregunta al proveedor que toque; si falla, al de respaldo (local si es privado).
         Con `need`, solo a los que entienden esa entrada de forma nativa (T-053)."""
         vision = task == "vision"
-        order = self.router.order(task, private=private, need=need)
+        order = self._within_budget(self.router.order(task, private=private, need=need), need)
         for index, name in enumerate(order):
             start = time.perf_counter()
             try:

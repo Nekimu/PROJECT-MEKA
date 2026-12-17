@@ -32,9 +32,14 @@ Historial:
        `shareable` en `nudge` (T-058).
 - 1.12 Carátulas: `album` y `artwork` en `system.media`; `GET /v1/system/media/artwork` (T-060).
 - 1.13 Radar de Novedades: `radar.alert` en `OUTBOUND` para avisos en la Dynamic Island.
+- 1.14 Reemplazo de notificaciones (T-102): `replaces` y `silent` opcionales en
+       `system.notification` (la app cambió su toast por otro con otra ID y el mismo contenido).
+- 1.15 Presupuesto de la nube: campos opcionales en `budget.low` y `GET /v1/budget` (T-010);
+       modo privado desde canales: `POST /v1/sessions/{session}/private` y
+       `GET /v1/sessions/{session}` (T-032).
 """
 
-CONTRACT_VERSION = "1.13"
+CONTRACT_VERSION = "1.15"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",
@@ -55,7 +60,13 @@ OUTBOUND: dict[str, dict[str, str]] = {
     "agent.confirmed": {"id": "str", "approved": "bool", "by": "str"},
     "message": {"text": "str", "emotion": "emotion?"},  # El núcleo siempre la envía
     "emotion": {"emotion": "emotion"},
-    "budget.low": {},
+    "budget.low": {  # Presupuesto de la nube al 80 % y al 100 % (core/budget.py); una vez por mes
+        "percent": "int?",
+        "spent_usd": "float?",
+        "limit_usd": "float?",
+        "exhausted": "bool?",  # true = la nube se pausa y responde el modelo local
+        "month": "str?",
+    },
     # Datos del sistema para la Dynamic Island (core/system/); solo cuando cambian
     "system.media": {
         "playing": "bool",
@@ -74,7 +85,9 @@ OUTBOUND: dict[str, dict[str, str]] = {
         "app": "str",
         "title": "str?",
         "body": "str?",  # Códigos de verificación y datos sensibles ya ocultos
-        "time": "float",  # Epoch en segundos
+        "time": "float",  # Epoch en segundos (en un reemplazo, la hora de la original)
+        "replaces": "int?",  # ID de la notificación a la que reemplaza (misma app y contenido)
+        "silent": "bool?",  # true en un reemplazo: actualizar la ID sin volver a avisar
     },
     "system.notification_removed": {"id": "int"},
     # Modo concentración (core/focus.py)

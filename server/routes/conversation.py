@@ -73,3 +73,19 @@ async def analyze_file(
 @router.post("/sessions/{session}/reset", status_code=status.HTTP_204_NO_CONTENT)
 def reset(session: str, request: Request):
     get_engine(request).reset(session)
+
+
+@router.get("/sessions/{session}")
+def session_state(session: str, request: Request):
+    return {"session": session, "private": get_engine(request).is_private(session)}
+
+
+@router.post("/sessions/{session}/private")
+def mark_private(session: str, request: Request):
+    """Pasa la conversación a modo privado (también con el token remoto: solo puede subir la
+    privacidad, nunca bajarla; para salir de lo privado hay que reiniciar la sesión)."""
+    return {
+        "session": session,
+        "private": True,
+        "was_private": get_engine(request).mark_private(session),
+    }

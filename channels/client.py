@@ -175,6 +175,14 @@ class CoreClient:
     async def reset(self, session: str):
         await self._request("POST", f"/v1/sessions/{quote(session, safe='')}/reset")
 
+    async def mark_private(self, session: str) -> bool:
+        """Conversación privada ya (solo cerebros locales). Devuelve si ya lo era."""
+        path = f"/v1/sessions/{quote(session, safe='')}/private"
+        return (await self._json("POST", path))["was_private"]
+
+    async def is_private(self, session: str) -> bool:
+        return (await self._json("GET", f"/v1/sessions/{quote(session, safe='')}"))["private"]
+
     # ------------------------------------------------------------------ voz
 
     async def speech(self, text: str) -> str | None:
