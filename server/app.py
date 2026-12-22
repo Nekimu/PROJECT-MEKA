@@ -13,11 +13,15 @@ Documentación interactiva de la API: http://127.0.0.1:8765/docs
 import asyncio
 import contextlib
 import logging
+import math
 import threading
 import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from core.config import default_user
 from core.engine import MekaEngine
@@ -34,6 +38,14 @@ __all__ = ["API_VERSION", "ConfigError", "build_server", "create_app", "server_t
 logger = setup_logger("Server")
 
 API_VERSION = "1"
+
+
+async def validation_error(request, exc: RequestValidationError) -> JSONResponse:
+    """El 422 de siempre, sin Infinity/NaN en el `input` devuelto (JSON no los admite y la
+    respuesta acababa en un 500)."""
+    finite = {float: lambda v: v if math.isfinite(v) else str(v)}
+    detail = jsonable_encoder(exc.errors(), custom_encoder=finite)
+    return JSONResponse({"detail": detail}, status_code=422)
 
 
 def create_app(
@@ -108,6 +120,7 @@ def create_app(
     app.state.remote_token = remote_token
     app.state.max_upload = int(server.get("max_upload_mb", 20)) * 1024 * 1024
     app.state.local_user = default_user(config)
+    app.state.mcp_session = str((config.get("mcp") or {}).get("session") or "mcp")
     app.state.limits = Limits.from_config(server)
     app.state.limiter = RateLimiter(app.state.limits)
     # Transitorio: el token por ?token= en la URL del WebSocket (obsoleto; queda en logs)
@@ -117,6 +130,7 @@ def create_app(
         BodyLimit, max_upload=app.state.max_upload, max_json=app.state.limits.max_json_bytes
     )
     add_browser_access(app, server)
+    app.add_exception_handler(RequestValidationError, validation_error)
     for router in ROUTERS:
         app.include_router(router)
     return app

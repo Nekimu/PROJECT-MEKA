@@ -3,6 +3,7 @@
 Configurables en `server.limits` (config.yml). Todo en memoria: se reinicia con el servidor.
 """
 
+import re
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -13,7 +14,10 @@ from fastapi.responses import JSONResponse
 from server.security import FULL, require_token
 
 UPLOAD_PATHS = frozenset({"/v1/voice", "/v1/files"})  # Multipart: tope `server.max_upload_mb`
-JSON_PATHS = frozenset({"/v1/chat", "/v1/events"})  # JSON: tope `limits.max_json_kb`
+# Las manos escriben archivos: hasta `HandsWrite.content` (1 000 000 caracteres) escapados en
+# JSON (12 bytes en el peor caso). El resto de escrituras: `limits.max_json_kb`.
+HANDS_WRITE_PATH = re.compile(r"/v1/hands/[^/]+/write")
+HANDS_WRITE_BYTES = 12 * 1_000_000 + 64 * 1024
 WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 WINDOW = 60.0  # Segundos de la ventana del limitador
 MULTIPART_OVERHEAD = 64 * 1024  # Cabeceras y campos de formulario además del archivo
@@ -102,7 +106,9 @@ class BodyLimit:
         path = scope["path"].rstrip("/")
         if path in UPLOAD_PATHS:
             return self.max_upload + MULTIPART_OVERHEAD
-        return self.max_json if path in JSON_PATHS else None
+        if HANDS_WRITE_PATH.fullmatch(path):
+            return max(self.max_json, HANDS_WRITE_BYTES)
+        return self.max_json  # Toda escritura, también las rutas futuras
 
     async def __call__(self, scope, receive, send):
         limit = self.limit_for(scope) if scope["type"] == "http" else None

@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Query, Request, WebSocket, status
 
 from core.logger import setup_logger
 from core.tokens import TokenError, api_tokens
+from server.access import remote_route_allowed
 
 logger = setup_logger("Server")
 
@@ -50,11 +51,14 @@ def scope_of(app, supplied: str) -> str | None:
 
 
 def require_token(request: Request) -> str:
-    """Dependencia de las rutas protegidas (Authorization: Bearer). Devuelve el alcance."""
+    """Dependencia de las rutas protegidas (Authorization: Bearer). Devuelve el alcance.
+    Al token remoto solo se le abren las rutas de `server/access.py` (403 en las demás)."""
     scope = scope_of(request.app, bearer(request.headers.get("authorization")))
     if scope is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token inválido o ausente")
     request.state.scope = scope
+    if scope == REMOTE and not remote_route_allowed(request):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Este token no tiene permiso para esto")
     return scope
 
 

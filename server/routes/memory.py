@@ -1,10 +1,12 @@
 """Memoria a largo plazo de cada usuario."""
 
-from fastapi import APIRouter, Depends, Request
+import asyncio
 
-from server.deps import AUTH, get_engine
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+
+from server.deps import AUTH, get_engine, require_confirmation_slot
 from server.schemas import FactRequest
-from server.security import private_access
+from server.security import REMOTE, private_access, require_token
 
 router = APIRouter(prefix="/v1/users/{user}/memories", tags=["memoria"], dependencies=AUTH)
 
@@ -30,5 +32,17 @@ def remember(user: str, body: FactRequest, request: Request):
 
 
 @router.delete("")
-def forget(user: str, request: Request):
-    return {"removed": get_engine(request).forget(user)}
+async def forget(user: str, request: Request, scope: str = Depends(require_token)):
+    """Borra todos los recuerdos. Con el token remoto, solo si lo apruebas en la isla."""
+    engine = get_engine(request)
+    if scope == REMOTE:
+        require_confirmation_slot(request)
+        approved = await engine.confirmations.ask(
+            "Borrar TODOS los recuerdos guardados (lo pide Telegram o MCP)",
+            details={"user": user},
+        )
+        if not approved:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, "No se aprobó en la isla (rechazado o caducado)"
+            )
+    return {"removed": await asyncio.to_thread(engine.forget, user)}

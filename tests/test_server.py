@@ -230,7 +230,7 @@ def test_remote_token_can_raise_privacy_but_not_lower_it(tmp_path):
         assert first == {"session": "telegram:1", "private": True, "was_private": False}
         assert client.post("/v1/sessions/telegram:1/private", headers=REMOTE).json()["was_private"]
         assert engine.ai.history.is_private("telegram:1")
-        assert client.get("/v1/sessions/otra", headers=REMOTE).json()["private"] is False
+        assert client.get("/v1/sessions/telegram:2", headers=REMOTE).json()["private"] is False
         assert client.post("/v1/sessions/telegram:1/reset", headers=REMOTE).status_code == 204
         assert not engine.ai.history.is_private("telegram:1")
         assert (

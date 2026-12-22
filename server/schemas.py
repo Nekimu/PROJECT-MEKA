@@ -4,6 +4,9 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+# Fechas en epoch: finitas y entre 2000 y 2100
+MIN_EPOCH, MAX_EPOCH = 946_684_800, 4_102_444_800
+
 
 class ChatRequest(BaseModel):
     session: str = Field(
@@ -76,8 +79,20 @@ class TaskRequest(BaseModel):
     when: str | None = Field(
         None, max_length=200, description="En lenguaje natural: «mañana a las 5», «el viernes»"
     )
-    due_at: float | None = Field(None, description="Cuándo vence (epoch); ignorado si hay `when`")
-    remind_at: float | None = Field(None, description="Cuándo avisar (epoch)")
+    due_at: float | None = Field(
+        None,
+        ge=MIN_EPOCH,
+        le=MAX_EPOCH,
+        allow_inf_nan=False,
+        description="Cuándo vence (epoch); ignorado si hay `when`",
+    )
+    remind_at: float | None = Field(
+        None,
+        ge=MIN_EPOCH,
+        le=MAX_EPOCH,
+        allow_inf_nan=False,
+        description="Cuándo avisar (epoch)",
+    )
     private: bool = False
     source: str = Field("api", pattern="^(api|mcp|pet)$")
 

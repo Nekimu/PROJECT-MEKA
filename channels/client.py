@@ -6,6 +6,7 @@ from urllib.parse import quote
 import httpx
 
 from core.config import core_url
+from core.confirmations import MAX_TIMEOUT
 from core.logger import setup_logger
 from core.persona import Persona
 from core.tokens import client_token
@@ -254,7 +255,9 @@ class CoreClient:
         return await self._json("POST", path, json=body or {}, params=params)
 
     async def forget(self, user: str) -> int:
-        return (await self._json("DELETE", f"/v1/users/{quote(user, safe='')}/memories"))["removed"]
+        """Con el token remoto espera a que se apruebe en la isla; si no, CoreRequestError."""
+        path = f"/v1/users/{quote(user, safe='')}/memories"
+        return (await self._json("DELETE", path, timeout=MAX_TIMEOUT + 15))["removed"]
 
     # ------------------------------------------------------------------ eventos
 

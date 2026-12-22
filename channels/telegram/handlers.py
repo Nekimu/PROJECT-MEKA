@@ -95,14 +95,6 @@ async def memories_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.effective_message.reply_text(chunk)
 
 
-async def forget_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """/olvidar: borra los recuerdos persistentes del usuario."""
-    persona = _persona(context)
-    removed = await _core(context).forget(_ids(update)[1])
-    text = persona.line("forget_done", count=removed) if removed else persona.line("forget_none")
-    await update.effective_message.reply_text(text)
-
-
 # ---------------------------------------------------------------------- texto y voz
 
 

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from server.deps import AUTH, get_engine
+from server.deps import AUTH, get_engine, require_confirmation_slot
 from server.schemas import ConfirmationAnswer, ConfirmationRequest
 from server.security import require_full
 
@@ -24,13 +24,8 @@ def pending(request: Request):
 async def ask(body: ConfirmationRequest, request: Request):
     """Pide permiso al usuario y **espera** su respuesta (la mascota muestra el diálogo).
     Sin respuesta a tiempo, `approved` es false."""
+    require_confirmation_slot(request)
     registry = get_engine(request).confirmations
-    if len(registry.pending()) >= request.app.state.limits.max_pending_confirmations:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            "Demasiados permisos pendientes: espera a que se respondan",
-            headers={"Retry-After": "10"},
-        )
     approved = await registry.ask(body.action, timeout=body.timeout, details=body.details)
     return {"approved": approved}
 

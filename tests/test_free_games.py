@@ -12,7 +12,7 @@ import pytest
 from core import free_games
 from core.events import EventBus
 from core.free_games import FetchError, FreeGamesRadar, clean_text, parse_epic, safe_store_url
-from server.routes.events import RADAR_LIMITS
+from server.event_rules import RADAR_LIMITS
 from tests.test_server import make_client, make_engine
 
 NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)

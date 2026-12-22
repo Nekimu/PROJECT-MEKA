@@ -22,6 +22,17 @@ def get_engine(request: Request) -> MekaEngine:
 OWNER_ALIASES = {"me", "local"}
 
 
+def require_confirmation_slot(request: Request):
+    """429 si ya hay demasiados permisos esperando respuesta."""
+    registry = get_engine(request).confirmations
+    if len(registry.pending()) >= request.app.state.limits.max_pending_confirmations:
+        raise HTTPException(
+            429,
+            "Demasiados permisos pendientes: espera a que se respondan",
+            headers={"Retry-After": "10"},
+        )
+
+
 def resolve_user(user: str, request: Request) -> str:
     """`me` (o `local`) = el dueño: el primer ID de ALLOWED_USER_IDS, o "local" si no hay.
     La mascota no conoce tu ID de Telegram; así ve las mismas tareas que el bot."""

@@ -2,18 +2,21 @@
 
 from pathlib import Path
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 
 from ai.stt.base import AUDIO_EXTENSIONS
 from core.engine import UnsupportedFileError
+from server.access import require_session
 from server.deps import AUTH, get_engine, save_upload
 from server.schemas import ChatRequest
+from server.security import REMOTE, require_token
 
 router = APIRouter(prefix="/v1", tags=["conversación"], dependencies=AUTH)
 
 
 @router.post("/chat")
-async def chat(body: ChatRequest, request: Request):
+async def chat(body: ChatRequest, request: Request, scope: str = Depends(require_token)):
+    require_session(request, body.session)
     replies = await get_engine(request).chat(
         body.session,
         body.user,
@@ -21,7 +24,7 @@ async def chat(body: ChatRequest, request: Request):
         audio=body.audio,
         use_memory=body.use_memory,
         private=body.private,
-        remote=body.remote,
+        remote=body.remote or scope == REMOTE,  # Lo decide el servidor
     )
     return {"replies": [r.to_dict() for r in replies]}
 
@@ -35,8 +38,11 @@ async def voice(
     audio: bool = Form(True),
     private: bool = Form(False),
     remote: bool = Form(False),
+    scope: str = Depends(require_token),
 ):
     """Nota de voz → transcripción (Whisper) → respuesta."""
+    require_session(request, session)
+    remote = remote or scope == REMOTE
     path = await save_upload(file, request, allowed=AUDIO_EXTENSIONS)
     try:
         transcription, replies = await get_engine(request).voice(
@@ -55,13 +61,17 @@ async def analyze_file(
     user: str = Form(...),
     caption: str | None = Form(None),
     private: bool = Form(False),
+    remote: bool = Form(False),
+    scope: str = Depends(require_token),
 ):
     """Imagen (visión) o documento (PDF, DOCX, XLSX, TXT, MD, CSV)."""
+    require_session(request, session)
+    remote = remote or scope == REMOTE
     file_name = Path(file.filename or "archivo").name
     path = await save_upload(file, request)
     try:
         replies = await get_engine(request).analyze_file(
-            session, user, path, file_name, caption, private=private
+            session, user, path, file_name, caption, private=private, remote=remote
         )
     except UnsupportedFileError as e:
         raise HTTPException(415, f"Tipo de archivo no soportado: {e}") from e
@@ -72,11 +82,13 @@ async def analyze_file(
 
 @router.post("/sessions/{session}/reset", status_code=status.HTTP_204_NO_CONTENT)
 def reset(session: str, request: Request):
+    require_session(request, session)
     get_engine(request).reset(session)
 
 
 @router.get("/sessions/{session}")
 def session_state(session: str, request: Request):
+    require_session(request, session)
     return {"session": session, "private": get_engine(request).is_private(session)}
 
 
@@ -84,6 +96,7 @@ def session_state(session: str, request: Request):
 def mark_private(session: str, request: Request):
     """Pasa la conversación a modo privado (también con el token remoto: solo puede subir la
     privacidad, nunca bajarla; para salir de lo privado hay que reiniciar la sesión)."""
+    require_session(request, session)
     return {
         "session": session,
         "private": True,

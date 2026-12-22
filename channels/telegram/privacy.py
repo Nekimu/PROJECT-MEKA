@@ -12,6 +12,7 @@ Para lo realmente delicado, usa la isla o la app local.
 from telegram import Update
 from telegram.ext import ContextTypes
 
+from channels.client import CoreRateLimitedError, CoreRequestError, CoreUnavailableError
 from channels.telegram.handlers import _core, _ids, _persona
 
 HELP_COMMANDS = [
@@ -63,3 +64,25 @@ async def public_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if was
         else "Esta conversación no era privada. La reinicié de todas formas."
     )
+
+
+async def forget_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/olvidar: borra los recuerdos persistentes del usuario."""
+    persona = _persona(context)
+    message = update.effective_message
+    await message.reply_text("Para borrar tus recuerdos, apruébalo en la isla de tu equipo.")
+    try:
+        removed = await _core(context).forget(_ids(update)[1])
+    except CoreRateLimitedError as e:
+        await message.reply_text(e.user_text())
+        return
+    except CoreRequestError:
+        await message.reply_text(
+            "No borré nada: hay que aprobarlo en la isla, y se rechazó o caducó."
+        )
+        return
+    except CoreUnavailableError:
+        await message.reply_text(persona.line("error"))
+        return
+    text = persona.line("forget_done", count=removed) if removed else persona.line("forget_none")
+    await message.reply_text(text)

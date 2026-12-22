@@ -19,7 +19,7 @@ server:
   allowed_hosts: []          # Con host local, solo se aceptan peticiones a 127.0.0.1/localhost (evita el «DNS rebinding»); añade aquí otros nombres de este equipo
   max_upload_mb: 20          # Tamaño máximo de notas de voz, imágenes y documentos (se corta antes de leerlo entero: 413)
   limits:                    # Protección contra abuso (en memoria; 413 cuerpo grande, 429 demasiado)
-    max_json_kb: 256         # Cuerpo JSON máximo de /v1/chat y /v1/events
+    max_json_kb: 256         # Cuerpo máximo de toda escritura (subidas y escritura de las manos, aparte)
     max_pending_confirmations: 5   # Permisos pendientes a la vez (POST /v1/confirmations; más = 429)
     rate_per_min_full: 240   # Escrituras y chat por minuto con el token completo (la isla)
     rate_per_min_remote: 120  # ... token remoto (MCP, Telegram); 429 con Retry-After (el cliente reintenta 1 vez)
@@ -43,6 +43,7 @@ memory:
     # Tiempo que embeddinggemma sigue en RAM tras usarse (~600 MB). "2m": mensajes seguidos no lo
     # recargan en cada uno; 0 = lo descarga al instante (menos RAM, pero lo carga en cada búsqueda)
     keep_alive: "2m"
+    # local: true            # Solo si los embeddings usan un servidor tuyo en otra máquina
     min_similarity: 0.35     # Si preguntas "¿te acuerdas...?", recuerdos con al menos esta similitud
     auto_recall_similarity: 0.6  # Sin preguntar, solo recuerdos muy relacionados (0 = desactivado)
     # Prefijos recomendados por embeddinggemma; para nomic-embed-text: "search_query: " / "search_document: "
@@ -79,6 +80,7 @@ ai:
       model: "auto"          # El que mejor va en este equipo (ai/hardware.py); cambia si cambias de PC
       # auto_catalog: [...]  # Opcional: tu lista (names, ram_gb; opcionales cpu_ok, thinking, vision, label)
       base_url: "http://127.0.0.1:11434"  # No "localhost": en Windows prueba IPv6 primero y tarda ~2 s por conexión
+      # local: true          # Solo si base_url es OTRA máquina tuya (PC de tu red, Docker): permite enviarle lo privado
       temperature: 0.8
       keep_alive: 0          # 0 = descarga el modelo tras cada respuesta (ahorra RAM); "5m" = más rápido
       # thinking: false      # qwen3 / gemma4 / deepseek: sin razonamiento previo (en CPU agota num_predict)
@@ -207,6 +209,7 @@ tts:
   enabled: true
   engine: "edge-tts"         # edge-tts | qwen-tts | piper
   fallback_engine: ""        # Motor de respaldo si el principal falla (vacío = sin respaldo)
+  # Lo privado nunca va a edge-tts: sin un motor local (piper o qwen-tts) se responde solo con texto
   convert_to_ogg: true       # Convierte a OGG/Opus con FFmpeg para que llegue como nota de voz
   # Voz de edge-tts por defecto. Cada personaje la sustituye con `voice:` en su persona.yml
   voice: "es-MX-DaliaNeural"

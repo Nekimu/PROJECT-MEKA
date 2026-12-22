@@ -27,6 +27,7 @@ FINGERPRINTS = {
     "1.13": "4abf9a06792476bf",
     "1.14": "256e7e4122aac90d",
     "1.15": "6244b01a2f01deae",
+    "1.16": "6244b01a2f01deae",  # Mismo contrato; cambia lo que puede el token remoto
 }
 
 

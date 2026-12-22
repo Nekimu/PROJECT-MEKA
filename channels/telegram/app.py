@@ -19,7 +19,6 @@ from channels.telegram.handlers import (
     chat_handler,
     document_handler,
     error_handler,
-    forget_command,
     memories_command,
     photo_handler,
     reset_command,
@@ -28,7 +27,12 @@ from channels.telegram.handlers import (
     unauthorized_handler,
     voice_handler,
 )
-from channels.telegram.privacy import help_command, private_command, public_command
+from channels.telegram.privacy import (
+    forget_command,
+    help_command,
+    private_command,
+    public_command,
+)
 from core.config import is_valid_token
 from core.logger import setup_logger
 from core.persona import Persona
@@ -112,7 +116,8 @@ def build_application(
     application.add_handler(CommandHandler("privado", private_command, filters=base))
     application.add_handler(CommandHandler("publico", public_command, filters=base))
     application.add_handler(CommandHandler("recuerdos", memories_command, filters=base))
-    application.add_handler(CommandHandler("olvidar", forget_command, filters=base))
+    # block=False: espera el permiso en la isla sin frenar los demás mensajes
+    application.add_handler(CommandHandler("olvidar", forget_command, filters=base, block=False))
     application.add_handler(CommandHandler("tareas", tasks_command, filters=base))
     # Botones de los avisos («Hecho», «Posponer»). Los filtros no aplican a los botones:
     # task_button comprueba ALLOWED_USER_IDS por su cuenta
