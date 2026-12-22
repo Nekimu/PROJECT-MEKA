@@ -48,6 +48,7 @@ class AgendaMixin:
         Devuelve (mensajes listos, respuesta del cerebro)."""
         self.last_activity = time.time()
         private = self.ai.decide_privacy(session, text, private, epoch=epoch)
+        self.ai.check_client_budget("chat", private)  # Un 429 no deja nada apuntado
         # Lo privado solo entra en el prompt si lo lee un cerebro local Y la respuesta no sale
         # del equipo (Telegram o MCP la llevarían fuera)
         local = self.ai.stays_local("chat", private) and not remote

@@ -8,6 +8,7 @@ prompt si quien lo va a leer es un proveedor local.
 import re
 
 from ai.prompts import MEMORY_CONTEXT_TEMPLATE
+from core import caller
 from core.memory import MemoryStore, normalize_text
 from core.semantic import SemanticMemory
 
@@ -17,6 +18,15 @@ DEFAULT_RECALL_TRIGGERS = ("recuerdas", "te acuerdas", "sabes algo de", "que me 
 # Mensajes más cortos que esto ("hola", "ok", "gracias") no justifican cargar el modelo de embeddings
 MIN_WORDS_AUTO_RECALL = 4
 MIN_CHARS_AUTO_RECALL = 20
+# Notas al cerebro para un cliente sin permiso: que no afirme lo que no pasó
+NOT_SAVED = (
+    "\n\n[SISTEMA: No se guardó el recuerdo: este cliente no tiene permiso para escribir en la"
+    " memoria. Díselo en una frase y no afirmes que lo recordarás.]"
+)
+NOT_READABLE = (
+    "\n\n[SISTEMA: Este cliente no tiene permiso para consultar la memoria. Díselo en una frase"
+    " y no inventes recuerdos.]"
+)
 
 
 def is_trivial(text: str) -> bool:
@@ -81,13 +91,18 @@ class Recall:
     async def context(self, user_id, user_text: str, *, private: bool, local: bool) -> str:
         """Texto para el prompt (o vacío). `private`: la conversación es privada; `local`:
         todos los proveedores que la atenderán son locales."""
+        who = caller.current()  # Sin scope de memoria, el chat no la escribe ni la lee
         match = self.remember_pattern.search(user_text)
         if match:
+            if not who.has("memoria:escribir"):  # Vía de envenenamiento de memoria
+                return NOT_SAVED
             self.memory.add_fact(user_id, match.group(1).strip(), private=private)
             return ""  # Acaba de contarlo: no hace falta recordárselo
 
         normalized = normalize_text(user_text)
         asked = any(trigger in normalized for trigger in self.triggers)
+        if not who.has("memoria:leer"):
+            return NOT_READABLE if asked else ""
         if not asked:
             # Sin pregunta explícita: solo la búsqueda semántica automática, y solo si tiene
             # sentido (hay recuerdos del usuario y el mensaje no es trivial). Así un "hola" no

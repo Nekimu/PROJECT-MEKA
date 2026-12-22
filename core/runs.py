@@ -11,6 +11,8 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from core import caller
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
     id            INTEGER PRIMARY KEY,
@@ -22,7 +24,8 @@ CREATE TABLE IF NOT EXISTS runs (
     latency_ms    INTEGER NOT NULL,
     input_tokens  INTEGER,
     output_tokens INTEGER,
-    error         TEXT                    -- Solo el tipo de error, sin detalles del contenido
+    error         TEXT,                   -- Solo el tipo de error, sin detalles del contenido
+    client        TEXT NOT NULL DEFAULT ''  -- Quién la pidió (core/caller.py)
 );
 CREATE INDEX IF NOT EXISTS runs_created ON runs (created_at);
 """
@@ -39,6 +42,7 @@ class Run:
     output_tokens: int | None = None
     error: str | None = None
     created_at: float = 0.0
+    client: str = ""  # Vacío: el de la petición en curso
 
 
 class RunLog:
@@ -51,6 +55,9 @@ class RunLog:
         self._lock = threading.Lock()
         with self._lock, self._db:
             self._db.executescript(SCHEMA)
+            columns = {row[1] for row in self._db.execute("PRAGMA table_info(runs)")}
+            if "client" not in columns:  # Base de una versión anterior
+                self._db.execute("ALTER TABLE runs ADD COLUMN client TEXT NOT NULL DEFAULT ''")
 
     def close(self):
         self._db.close()
@@ -59,9 +66,10 @@ class RunLog:
         with self._lock, self._db:
             self._db.execute(
                 "INSERT INTO runs (created_at, task, provider, model, ok, latency_ms,"
-                " input_tokens, output_tokens, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " input_tokens, output_tokens, error, client) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (run.created_at or time.time(), run.task, run.provider, run.model, int(run.ok),
-                 run.latency_ms, run.input_tokens, run.output_tokens, run.error),
+                 run.latency_ms, run.input_tokens, run.output_tokens, run.error,
+                 run.client or caller.current().name),
             )  # fmt: skip
             # Se conservan las últimas `keep` ejecuciones (hasta `prune_every` de margen entre podas)
             self._inserted += 1
@@ -74,7 +82,7 @@ class RunLog:
         with self._lock:
             rows = self._db.execute(
                 "SELECT task, provider, model, ok, latency_ms, input_tokens, output_tokens,"
-                " error, created_at FROM runs ORDER BY id DESC LIMIT ?",
+                " error, created_at, client FROM runs ORDER BY id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
         return [asdict(Run(*row[:3], bool(row[3]), *row[4:])) for row in rows]

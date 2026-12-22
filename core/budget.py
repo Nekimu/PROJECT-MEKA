@@ -12,7 +12,11 @@ facturación: es una **estimación** con los precios de `config.yml`.
           claude: {input_per_mtok: 5.0, output_per_mtok: 25.0}
 
 Al llegar al 100 % el router deja de usar la nube y responde con el modelo local
-(`AIService._within_budget`): el presupuesto nunca hace fallar una respuesta.
+(`ai/spend.py`): el presupuesto global nunca hace fallar una respuesta.
+
+El tope de un cliente de la API (`cloud_cap_usd`) sí cierra: agotado, solo modelos locales, y
+sin ninguno capaz se lanza `ClientBudgetExhausted` (429). Su gasto se guarda siempre, con o
+sin tope, en `cloud_usage_client`, y el total global sigue incluyéndolo todo.
 """
 
 import sqlite3
@@ -21,6 +25,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from core import caller
 from core.logger import setup_logger
 
 logger = setup_logger("Budget")
@@ -34,6 +39,12 @@ CREATE TABLE IF NOT EXISTS cloud_usage (
     output_tokens INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (month, provider)
 );
+CREATE TABLE IF NOT EXISTS cloud_usage_client (
+    month    TEXT NOT NULL,
+    client   TEXT NOT NULL,               -- «local», «remoto» o el nombre del cliente
+    cost_usd REAL NOT NULL DEFAULT 0,     -- Estimado con el precio del momento de la llamada
+    PRIMARY KEY (month, client)
+);
 CREATE TABLE IF NOT EXISTS budget_alerts (
     month TEXT NOT NULL,
     level INTEGER NOT NULL,               -- Porcentaje del umbral (80, 100)
@@ -41,6 +52,10 @@ CREATE TABLE IF NOT EXISTS budget_alerts (
     PRIMARY KEY (month, level)
 );
 """
+
+
+class ClientBudgetExhausted(Exception):
+    """El cliente no puede usar la nube y ningún cerebro local puede atenderle (HTTP 429)."""
 
 
 class Budget:
@@ -83,6 +98,22 @@ class Budget:
             + output_tokens * float(price.get("output_per_mtok") or 0)
         ) / 1_000_000
 
+    def priced(self, provider: str) -> bool:
+        """¿Tiene precio? Sin él su gasto cuenta 0 y ningún tope lo frenaría."""
+        return self.cost(provider, 1_000_000, 1_000_000) > 0
+
+    def clients(self, month: str | None = None) -> dict[str, float]:
+        """Coste estimado del mes por quién lo pidió."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT client, cost_usd FROM cloud_usage_client WHERE month = ?",
+                (month or self.month(),),
+            ).fetchall()
+        return {client: round(cost, 6) for client, cost in rows}
+
+    def client_spent(self, client: str, month: str | None = None) -> float:
+        return self.clients(month).get(client, 0.0)
+
     def usage(self, month: str | None = None) -> dict[str, dict]:
         """Por proveedor de nube en el mes: llamadas, tokens y coste estimado."""
         with self._lock:
@@ -119,9 +150,17 @@ class Budget:
             "exhausted": self.enabled and spent >= self.limit,
             "warn_at": self.warn_at,
             "providers": providers,
+            "clients": self.clients(),
         }
 
-    def record(self, provider: str, input_tokens: int | None, output_tokens: int | None):
+    def record(
+        self,
+        provider: str,
+        input_tokens: int | None,
+        output_tokens: int | None,
+        *,
+        client: str | None = None,
+    ):
         """Suma una llamada a la nube y avisa (`budget.low`) si cruza un umbral."""
         if not self.prices.get(provider) and provider not in self._unpriced:
             self._unpriced.add(provider)
@@ -130,7 +169,14 @@ class Budget:
                 "cuenta como 0 USD y el límite mensual no lo frena"
             )
         month = self.month()
+        cost = self.cost(provider, int(input_tokens or 0), int(output_tokens or 0))
         with self._lock, self._db:
+            self._db.execute(
+                "INSERT INTO cloud_usage_client (month, client, cost_usd) VALUES (?, ?, ?)"
+                " ON CONFLICT (month, client) DO UPDATE SET"
+                " cost_usd = cost_usd + excluded.cost_usd",
+                (month, client or caller.current().name, cost),
+            )
             self._db.execute(
                 "INSERT INTO cloud_usage (month, provider, calls, input_tokens, output_tokens)"
                 " VALUES (?, ?, 1, ?, ?) ON CONFLICT (month, provider) DO UPDATE SET"

@@ -18,6 +18,7 @@ solo va a cerebros locales salvo que `ai.privacy.audio_to_cloud` lo permita.
 
 from ai.answer import Answer
 from ai.text_utils import split_into_messages, split_paragraphs
+from core.budget import ClientBudgetExhausted
 from core.logger import setup_logger
 
 logger = setup_logger("AI_Service")
@@ -99,6 +100,8 @@ class MultimodalMixin:
             reply, latency_ms, used = await self._chat(
                 self.vision_prompt, messages, task="vision", private=private, need="vision"
             )
+        except ClientBudgetExhausted:
+            raise  # 429; en las rutas nativas (`_native`) se prueba antes la clásica
         except Exception as e:
             logger.error(f"Error en análisis multimodal: {e}")
             return Answer([self.persona.line("vision_error")], ok=False, private=private)

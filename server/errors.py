@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.utils import is_body_allowed_for_status_code
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from core.budget import ClientBudgetExhausted
 from core.logger import setup_logger
 
 logger = setup_logger("Server")
@@ -89,6 +90,11 @@ async def validation_error(request: Request, exc: RequestValidationError) -> JSO
     return error_response(422, jsonable_encoder(exc.errors(), custom_encoder=finite))
 
 
+async def client_budget_error(request: Request, exc: ClientBudgetExhausted) -> JSONResponse:
+    """Tope de nube del cliente agotado y sin cerebro local capaz (core/budget.py)."""
+    return error_response(429, str(exc), "client_budget_exhausted")
+
+
 async def internal_error(request: Request, exc: Exception) -> JSONResponse:
     """500 sin detalles. Starlette vuelve a lanzar la excepción después de responder, así que
     la traza la registra uvicorn; aquí solo queda qué petición falló, sin el mensaje."""
@@ -99,4 +105,5 @@ async def internal_error(request: Request, exc: Exception) -> JSONResponse:
 def install_error_handlers(app: FastAPI):
     app.add_exception_handler(StarletteHTTPException, http_error)
     app.add_exception_handler(RequestValidationError, validation_error)
+    app.add_exception_handler(ClientBudgetExhausted, client_budget_error)
     app.add_exception_handler(Exception, internal_error)

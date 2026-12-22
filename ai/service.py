@@ -8,9 +8,10 @@ from ai.multimodal import MultimodalMixin
 from ai.prompts import build_system_prompt, build_vision_prompt
 from ai.providers import Provider, ProviderError, ProviderReply, build_provider
 from ai.recall import Recall
-from ai.routing import CapabilityError, PrivacyError, Router
+from ai.routing import PrivacyError, Router
+from ai.spend import SpendMixin
 from ai.text_utils import split_into_messages
-from core.budget import Budget
+from core.budget import Budget, ClientBudgetExhausted
 from core.config import resolve_path, settings
 from core.history import ConversationStore
 from core.logger import log_conversation, setup_logger
@@ -25,7 +26,7 @@ logger = setup_logger("AI_Service")
 __all__ = ["AIService", "Answer"]
 
 
-class AIService(MultimodalMixin):
+class AIService(MultimodalMixin, SpendMixin):
     def __init__(
         self,
         config: dict | None = None,
@@ -102,13 +103,8 @@ class AIService(MultimodalMixin):
 
     def _record(self, task: str, name: str, latency_ms: int, reply=None, error=None):
         """Anota la llamada en el registro de ejecución. Nunca guarda el texto."""
-        if reply is not None and self.budget is not None and not self.providers[name].local:
-            try:
-                billable = reply.billable_input_tokens
-                entry = reply.input_tokens if billable is None else round(billable)
-                self.budget.record(name, entry, reply.output_tokens)
-            except Exception as e:  # El presupuesto nunca debe impedir responder
-                logger.warning(f"No se pudo anotar el consumo de {name}: {e}")
+        if reply is not None:
+            self._bill(name, reply)
         if self.runs is None:
             return
         try:
@@ -126,29 +122,6 @@ class AIService(MultimodalMixin):
             )
         except Exception as e:  # El registro nunca debe impedir responder
             logger.warning(f"No se pudo guardar el registro de ejecución: {e}")
-
-    def _within_budget(self, order: list[str], need: str | None) -> list[str]:
-        """Con el presupuesto de la nube agotado, solo proveedores locales (los de la ruta, el
-        privado y cualquier otro local que entienda `need`). Sin ninguno local no se corta la
-        respuesta: se sigue con la ruta normal y se avisa."""
-        if self.budget is None or not self.budget.exhausted():
-            return order
-        names = [*order, self.router.private, *self.providers]
-        local = [
-            n
-            for n in dict.fromkeys(names)
-            if n in self.providers
-            and self.providers[n].local
-            and (need is None or need in self.providers[n].capabilities)
-        ]
-        if local:
-            return local
-        if need is not None:  # Que pruebe la ruta clásica (transcribir, extraer el texto...)
-            raise CapabilityError(
-                f"Presupuesto de nube agotado y ningún cerebro local entiende '{need}'"
-            )
-        logger.warning("Presupuesto de nube agotado y sin proveedor local: se sigue con la nube")
-        return order
 
     async def _chat(
         self,
@@ -245,6 +218,8 @@ class AIService(MultimodalMixin):
             reply, latency_ms, used = await self._chat(
                 self.system_prompt + context + extra_context, messages, task=task, private=private
             )
+        except ClientBudgetExhausted:
+            raise  # Tiene que llegar al cliente como 429
         except Exception as e:
             logger.error(f"Error generando respuesta: {e}")
             return Answer([self.persona.line("error")], ok=False, private=private)
