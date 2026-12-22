@@ -3,13 +3,17 @@
 El filtro de webs ajenas (Origin) vive en `server/origins.py`.
 """
 
+import hashlib
 import hmac
 
 from fastapi import Depends, HTTPException, Query, Request, WebSocket, status
 
+from core import caller
+from core.clients_formato import LEGACY_NAME
 from core.logger import setup_logger
 from core.tokens import TokenError, api_tokens
 from server.access import remote_route_allowed
+from server.permissions import require_route
 
 logger = setup_logger("Server")
 
@@ -40,25 +44,64 @@ def bearer(value: str | None) -> str:
     return ""
 
 
-def scope_of(app, supplied: str) -> str | None:
-    """`full`, `remote` o None según el token entregado (comparación en tiempo constante)."""
+def identify(app, supplied: str) -> caller.Caller | None:
+    """Quién es el dueño del token: la isla, el heredado, un cliente o nadie."""
     data = supplied.encode()
     if hmac.compare_digest(data, app.state.token.encode()):
-        return FULL
+        return caller.LOCAL
+    store = app.state.clients
     if hmac.compare_digest(data, app.state.remote_token.encode()):
-        return REMOTE
-    return None
+        if not store.legacy_active():
+            return None
+        return caller.Caller(LEGACY_NAME, token_id=_token_id(data), check=store.legacy_active)
+    client = store.find(supplied)
+    if client is None:
+        return None
+
+    def still_valid() -> bool:
+        found = store.find(supplied)
+        return found is not None and found.name == client.name
+
+    return caller.Caller(
+        client.name,
+        client.scopes,
+        _token_id(data),
+        client.cloud_cap_usd,
+        client.requests_per_min,
+        still_valid,
+    )
 
 
-def require_token(request: Request) -> str:
-    """Dependencia de las rutas protegidas (Authorization: Bearer). Devuelve el alcance.
-    Al token remoto solo se le abren las rutas de `server/access.py` (403 en las demás)."""
-    scope = scope_of(request.app, bearer(request.headers.get("authorization")))
-    if scope is None:
+def _token_id(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def _scope(who: caller.Caller | None) -> str | None:
+    if who is None:
+        return None
+    return FULL if who.name == caller.LOCAL_NAME else REMOTE
+
+
+def scope_of(app, supplied: str) -> str | None:
+    """`full`, `remote` (heredado y clientes) o None según el token entregado."""
+    return _scope(identify(app, supplied))
+
+
+async def require_token(request: Request) -> str:
+    """Dependencia de las rutas protegidas (Authorization: Bearer). Devuelve el alcance y deja
+    quién llama en `core.caller` (`async`: en otro hilo el valor no llegaría a la ruta).
+    Al token remoto solo se le abren las rutas de `server/access.py` (403 en las demás), y a
+    un cliente, además, solo las de sus scopes (`server/permissions.py`)."""
+    who = identify(request.app, bearer(request.headers.get("authorization")))
+    if who is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token inválido o ausente")
-    request.state.scope = scope
+    scope = _scope(who)
+    request.state.scope, request.state.caller = scope, who
+    caller.set_caller(who)
     if scope == REMOTE and not remote_route_allowed(request):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Este token no tiene permiso para esto")
+    if who.external:
+        require_route(who, request.method, request.scope["route"].path)
     return scope
 
 
@@ -95,29 +138,35 @@ def _warn_query_token_once():
 _query_warned = False
 
 
-def websocket_auth(websocket: WebSocket) -> tuple[str | None, str | None]:
-    """(alcance, subprotocolo a devolver) del WebSocket.
+def websocket_identity(websocket: WebSocket) -> tuple[caller.Caller | None, str | None]:
+    """(quién, subprotocolo a devolver) del WebSocket.
 
     El token llega, por orden, en `Authorization: Bearer` (clientes Python), en el subprotocolo
     `meka.token.<token>` (navegadores: no pueden enviar cabeceras) o, obsoleto y solo con
     `server.allow_query_token`, en `?token=` (queda en logs y en el historial)."""
     app = websocket.app
-    scope = scope_of(app, bearer(websocket.headers.get("authorization")))
-    if scope:
-        return scope, None
+    who = identify(app, bearer(websocket.headers.get("authorization")))
+    if who:
+        return who, None
     for protocol in websocket.scope.get("subprotocols") or []:
         if protocol.startswith(TOKEN_SUBPROTOCOL):
-            scope = scope_of(app, protocol[len(TOKEN_SUBPROTOCOL) :])
-            if scope:
-                return scope, protocol  # El navegador exige que se devuelva el mismo
+            who = identify(app, protocol[len(TOKEN_SUBPROTOCOL) :])
+            if who:
+                return who, protocol  # El navegador exige que se devuelva el mismo
     if getattr(app.state, "allow_query_token", True):
         supplied = websocket.query_params.get("token")
         if supplied:
-            scope = scope_of(app, supplied)
-            if scope:
+            who = identify(app, supplied)
+            if who:
                 _warn_query_token_once()
-            return scope, None
+            return who, None
     return None, None
+
+
+def websocket_auth(websocket: WebSocket) -> tuple[str | None, str | None]:
+    """(alcance, subprotocolo): `websocket_identity` sin la identidad."""
+    who, protocol = websocket_identity(websocket)
+    return _scope(who), protocol
 
 
 def websocket_scope(websocket: WebSocket) -> str | None:

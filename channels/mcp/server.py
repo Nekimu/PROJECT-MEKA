@@ -11,12 +11,18 @@ Se lanza con `python run.py mcp` (stdio). Ejemplo para Claude Desktop o Claude C
 Requiere `pip install -r requirements-mcp.txt` y MEKA Core en marcha (`python run.py`).
 """
 
+import asyncio
 import functools
 from typing import Literal
 
-from channels.client import CoreClient, CoreUnavailableError
+from channels.client import ClientTokenError, CoreClient, CoreRequestError, CoreUnavailableError
 from core.config import default_user
 from core.events import EMOTIONS
+from core.logger import setup_logger
+
+logger = setup_logger("MCP")
+
+TOKEN_ENV = "MEKA_CLIENT_TOKEN"  # Token de cliente propio; sin ella, el remoto heredado
 
 INSTRUCTIONS = (
     "MEKA es la compañera virtual del usuario: una mascota animada con personalidad. "
@@ -43,7 +49,10 @@ class MekaTools:
 
     async def chat(self, text: str) -> str:
         """Habla con MEKA, la compañera del usuario, y devuelve su respuesta."""
-        replies = await self.core.chat(self.session, self.user, text, audio=False)
+        session = self.session
+        if getattr(self.core, "token_env", None):  # Con token propio, la sesión la da el Core
+            session = (await self.core.identify())["session"]
+        replies = await self.core.chat(session, self.user, text, audio=False)
         return "\n\n".join(r["text"] for r in replies if r.get("text"))
 
     async def pet_status(self, state: Literal["working", "done", "error"], text: str = "") -> str:
@@ -174,7 +183,7 @@ def _report_errors(tool, error_class):
     async def wrapper(*args, **kwargs):
         try:
             return await tool(*args, **kwargs)
-        except (ValueError, CoreUnavailableError) as e:
+        except (ValueError, CoreUnavailableError, ClientTokenError) as e:
             raise error_class(str(e)) from e
 
     return wrapper
@@ -189,7 +198,7 @@ def build_mcp(config: dict, core: CoreClient | None = None):
 
     mcp_config = config.get("mcp", {})
     tools = MekaTools(
-        core or CoreClient.from_config(config),
+        core or CoreClient.from_config(config, token_env=TOKEN_ENV),
         session=str(mcp_config.get("session") or "mcp"),
         user=str(mcp_config.get("user") or default_user(config)),
     )
@@ -199,5 +208,22 @@ def build_mcp(config: dict, core: CoreClient | None = None):
     return server
 
 
+async def _check_token(config: dict):
+    """Con token propio, se comprueba antes de arrancar. Si el Core no está, se arranca igual
+    (cada herramienta lo dirá). Cliente aparte: el del servidor vive en otro bucle."""
+    core = CoreClient.from_config(config, token_env=TOKEN_ENV, timeout=10.0)
+    try:
+        if core.token_env:
+            await core.identify()
+    except (CoreUnavailableError, CoreRequestError) as e:
+        logger.warning(f"No se pudo comprobar {TOKEN_ENV} todavía: {e}")
+    finally:
+        await core.close()
+
+
 def run_mcp(config: dict):
+    try:
+        asyncio.run(_check_token(config))
+    except ClientTokenError as e:
+        raise SystemExit(f"MCP no arranca: {e}") from e  # A stderr: stdout es del protocolo
     build_mcp(config).run("stdio")

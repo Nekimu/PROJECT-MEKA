@@ -17,14 +17,16 @@ from fastapi import (
     status,
 )
 
+from core import caller
 from core.engine import MekaEngine
 from core.events import event
 from core.logger import setup_logger
 from server.deps import AUTH, get_engine
 from server.event_rules import restrict_remote_event, validate_event
+from server.permissions import WS_SCOPE, require_event
 from server.remote_view import remote_view
 from server.schemas import EventRequest
-from server.security import FULL, REMOTE, require_token, websocket_auth
+from server.security import FULL, REMOTE, require_token, websocket_identity
 
 logger = setup_logger("Server")
 
@@ -42,6 +44,7 @@ def publish(body: EventRequest, request: Request, scope: str = Depends(require_t
         raise HTTPException(403, str(e)) from e
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
+    require_event(request.state.caller, body.type)
     engine = get_engine(request)
     engine.bus.publish(body.type, **data)
     return {"delivered": engine.bus.subscribers}
@@ -50,12 +53,13 @@ def publish(body: EventRequest, request: Request, scope: str = Depends(require_t
 class ClientSession:
     """Un cliente conectado al WebSocket: recibe los eventos del bus y envía los suyos."""
 
-    def __init__(self, websocket: WebSocket, scope: str = FULL):
+    def __init__(self, websocket: WebSocket, scope: str = FULL, who: caller.Caller = caller.LOCAL):
         self.websocket = websocket
         self.scope = scope
+        self.who = who
         self.engine: MekaEngine = websocket.app.state.engine
         self.local_user: str = websocket.app.state.local_user
-        self.name = "cliente"
+        self.name = who.name if who.external else "cliente"
         self.counted = False
         self.queue: asyncio.Queue | None = None
 
@@ -79,7 +83,8 @@ class ClientSession:
             if self.counted:
                 self.engine.clients[self.name] -= 1
                 self.counted = False
-            self.name = str(data.get("client") or self.name)[:50]
+            if not self.who.external:  # A un cliente lo nombra su token, no él
+                self.name = str(data.get("client") or self.name)[:50]
             if self.scope == FULL:  # Un canal remoto no puede pasar por «la isla abierta»
                 self.engine.clients[self.name] += 1  # La proactiva sabe si la isla está abierta
                 self.counted = True
@@ -199,9 +204,13 @@ class ClientSession:
 @router.websocket("/events")
 async def events(websocket: WebSocket):
     """Canal en tiempo real de la mascota y las apps."""
-    scope, subprotocol = websocket_auth(websocket)
-    if scope is None:
+    who, subprotocol = websocket_identity(websocket)
+    if who is None or not who.has(WS_SCOPE):
+        if who is not None:
+            logger.warning(f"Cliente «{who.name}»: WebSocket sin el permiso «{WS_SCOPE}»")
         await websocket.close(code=1008)
         return
+    caller.set_caller(who)  # Las tareas de la conexión lo heredan
     await websocket.accept(subprotocol=subprotocol)
-    await ClientSession(websocket, scope).run()
+    scope = FULL if who.name == caller.LOCAL_NAME else REMOTE
+    await ClientSession(websocket, scope, who).run()

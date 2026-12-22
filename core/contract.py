@@ -40,9 +40,10 @@ Historial:
 - 1.16 Alcance del token remoto decidido por el servidor (T-106): campo opcional `remote` en
        `/v1/files`; el remoto recibe 403 en las rutas de la isla y en sesiones locales, y por el
        WebSocket solo `reminder.due` y `nudge` aptos para salir (contadores a 0).
+- 1.17 Un token por cliente con scopes (T-110): `GET /v1/client/me`; error `scope_missing`.
 """
 
-CONTRACT_VERSION = "1.16"
+CONTRACT_VERSION = "1.17"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",

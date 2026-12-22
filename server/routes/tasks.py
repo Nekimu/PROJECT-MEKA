@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from server.deps import AUTH, get_engine, resolve_user
+from server.permissions import client_user
 from server.schemas import TaskAction, TaskRequest
 from server.security import REMOTE, private_access, require_token
 
@@ -19,7 +20,7 @@ def list_tasks(
     include_private: bool = Depends(private_access),
 ):
     """Las de fecha más cercana primero; las que no tienen fecha, al final."""
-    user = resolve_user(user, request)
+    user = resolve_user(client_user(request, user), request)
     if status not in ("pending", "done", "all"):
         raise HTTPException(422, "status debe ser pending, done o all")
     tasks = get_engine(request).tasks.store.list(
@@ -31,7 +32,7 @@ def list_tasks(
 @router.post("")
 def add_task(user: str, body: TaskRequest, request: Request):
     """Con `when` en lenguaje natural («mañana a las 5») o con `due_at`/`remind_at` en epoch."""
-    user = resolve_user(user, request)
+    user = resolve_user(client_user(request, user), request)
     try:
         task = get_engine(request).tasks.add(
             user,
@@ -56,7 +57,7 @@ def task_action(
     scope: str = Depends(require_token),
 ):
     """done | reopen | snooze (con `minutes`) | delete. Publica task.changed."""
-    user = resolve_user(user, request)
+    user = resolve_user(client_user(request, user), request)
     engine = get_engine(request)
     current = engine.tasks.store.get(task_id)
     hidden = scope == REMOTE and current is not None and current.private

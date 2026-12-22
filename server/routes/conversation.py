@@ -8,6 +8,7 @@ from ai.stt.base import AUDIO_EXTENSIONS
 from core.engine import UnsupportedFileError
 from server.access import require_session
 from server.deps import AUTH, get_engine, save_upload
+from server.permissions import client_user
 from server.schemas import ChatRequest
 from server.security import REMOTE, require_token
 
@@ -17,9 +18,10 @@ router = APIRouter(prefix="/v1", tags=["conversación"], dependencies=AUTH)
 @router.post("/chat")
 async def chat(body: ChatRequest, request: Request, scope: str = Depends(require_token)):
     require_session(request, body.session)
+    user = client_user(request, body.user)
     replies = await get_engine(request).chat(
         body.session,
-        body.user,
+        user,
         body.text,
         audio=body.audio,
         use_memory=body.use_memory,
@@ -42,6 +44,7 @@ async def voice(
 ):
     """Nota de voz → transcripción (Whisper) → respuesta."""
     require_session(request, session)
+    user = client_user(request, user)
     remote = remote or scope == REMOTE
     path = await save_upload(file, request, allowed=AUDIO_EXTENSIONS)
     try:
@@ -66,6 +69,7 @@ async def analyze_file(
 ):
     """Imagen (visión) o documento (PDF, DOCX, XLSX, TXT, MD, CSV)."""
     require_session(request, session)
+    user = client_user(request, user)
     remote = remote or scope == REMOTE
     file_name = Path(file.filename or "archivo").name
     path = await save_upload(file, request)

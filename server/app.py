@@ -19,6 +19,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from core.clients import ClientStore
 from core.config import default_user
 from core.engine import MekaEngine
 from core.free_games import FreeGamesRadar
@@ -39,7 +40,11 @@ API_VERSION = "1"
 
 
 def create_app(
-    config: dict, engine: MekaEngine | None = None, *, startup_checks: bool = True
+    config: dict,
+    engine: MekaEngine | None = None,
+    *,
+    startup_checks: bool = True,
+    clients: ClientStore | None = None,
 ) -> FastAPI:
     server = config.get("server", {})
     token, remote_token = server_tokens(config)
@@ -110,6 +115,10 @@ def create_app(
     app.state.remote_token = remote_token
     app.state.max_upload = int(server.get("max_upload_mb", 20)) * 1024 * 1024
     app.state.local_user = default_user(config)
+    app.state.clients = clients or ClientStore()
+    telegram = config.get("telegram") or {}
+    app.state.allowed_users = frozenset(str(i) for i in telegram.get("allowed_user_ids") or [])
+    app.state.public_bot = bool(telegram.get("allow_everyone")) and not app.state.allowed_users
     app.state.mcp_session = str((config.get("mcp") or {}).get("session") or "mcp")
     app.state.limits = Limits.from_config(server)
     app.state.limiter = RateLimiter(app.state.limits)

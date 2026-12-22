@@ -5,6 +5,8 @@ from urllib.parse import quote
 
 import httpx
 
+from channels.client_token import ClientTokenError as ClientTokenError  # Reexportado
+from channels.client_token import check_identity, own_token, rejected
 from core.config import core_url
 from core.confirmations import MAX_TIMEOUT
 from core.logger import setup_logger
@@ -68,6 +70,9 @@ class CoreClient:
         transport: httpx.AsyncBaseTransport | None = None,
     ):
         self.token = token
+        self.token_env: str | None = None  # Variable de la que salió un token propio
+        self.client_name: str | None = None  # El único cliente que ese canal admite
+        self.identity: dict | None = None
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         # Los modelos locales pueden tardar minutos en responder (sobre todo con keep_alive=0)
         self.http = httpx.AsyncClient(
@@ -75,9 +80,34 @@ class CoreClient:
         )
 
     @classmethod
-    def from_config(cls, config: dict, *, scope: str = "remote", **kwargs) -> "CoreClient":
-        """Telegram y MCP usan el token remoto (sin acceso a lo privado ni a aprobar permisos)."""
-        return cls(core_url(config), client_token(config, scope), **kwargs)
+    def from_config(
+        cls,
+        config: dict,
+        *,
+        scope: str = "remote",
+        token_env: str | None = None,
+        client_name: str | None = None,
+        **kwargs,
+    ) -> "CoreClient":
+        """Token remoto (sin lo privado ni aprobar permisos), o el propio si hay `token_env`."""
+        own = own_token(token_env)
+        core = cls(core_url(config), own or client_token(config, scope), **kwargs)
+        if own:
+            core.token_env, core.client_name = token_env, client_name
+        return core
+
+    async def identify(self) -> dict:
+        """`GET /v1/client/me` del token propio (se recuerda). `ClientTokenError` si no vale."""
+        if self.identity is None:
+            try:
+                me = await self._json("GET", "/v1/client/me")
+            except CoreRateLimitedError:
+                raise
+            except CoreRequestError as e:
+                raise rejected(self.token_env, f"MEKA Core rechazó el token ({e}).") from e
+            check_identity(me, self.token_env, self.client_name)
+            self.identity = me
+        return self.identity
 
     async def close(self):
         await self.http.aclose()
@@ -130,6 +160,8 @@ class CoreClient:
         for attempt in range(1, attempts + 1):
             try:
                 await self.health()
+                if self.token_env:
+                    await self.identify()
                 return await self.persona()
             except CoreUnavailableError:
                 if attempt == attempts:

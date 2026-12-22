@@ -12,7 +12,7 @@ from telegram.ext import (
     filters,
 )
 
-from channels.client import CoreClient
+from channels.client import ClientTokenError, CoreClient
 from channels.telegram.alerts import forward_alerts, task_button, tasks_command
 from channels.telegram.handlers import (
     TelegramSettings,
@@ -38,6 +38,8 @@ from core.logger import setup_logger
 from core.persona import Persona
 
 logger = setup_logger("Telegram")
+
+TOKEN_ENV = "MEKA_TELEGRAM_TOKEN"  # Token de cliente propio; sin ella, el remoto heredado
 
 
 def bot_commands(persona_name: str) -> list[BotCommand]:
@@ -165,6 +167,9 @@ async def run_telegram(config: dict, *, retry: float = 10.0):
             await _serve_telegram(config, token, telegram_config)
         except asyncio.CancelledError:
             raise
+        except ClientTokenError as e:  # Reintentar no lo arregla
+            logger.critical(f"Telegram no arranca: {e}")
+            return
         except Exception as e:
             logger.error(
                 f"Telegram se detuvo ({type(e).__name__}: {e}); reintento en {delay:.0f} s"
@@ -176,7 +181,7 @@ async def run_telegram(config: dict, *, retry: float = 10.0):
 
 
 async def _serve_telegram(config: dict, token: str, telegram_config: dict):
-    core = CoreClient.from_config(config)
+    core = CoreClient.from_config(config, token_env=TOKEN_ENV, client_name="telegram")
     try:
         persona = await core.wait_ready()
         application = build_application(token, config, core=core, persona=persona)

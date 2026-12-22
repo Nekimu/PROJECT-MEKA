@@ -7,6 +7,8 @@ remoto solo tiene lo que Telegram y MCP usan, o lo que no expone nada del equipo
 
 from fastapi import HTTPException, Request, status
 
+from server.permissions import session_allowed
+
 # Sin token (no pasan por aquí)
 PUBLIC_ROUTES = frozenset({("GET", "/v1/health"), ("GET", "/v1/contract")})
 
@@ -17,6 +19,7 @@ _HANDS = "/v1/hands/{folder}"
 REMOTE_ACCESS: dict[tuple[str, str], bool] = {
     # Lo que usan los canales
     ("GET", "/v1/persona"): True,
+    ("GET", "/v1/client/me"): True,  # Quién soy: nombre, scopes y sesión
     ("POST", "/v1/chat"): True,  # `remote` forzado y solo sesiones remotas
     ("POST", "/v1/voice"): True,
     ("POST", "/v1/files"): True,
@@ -79,10 +82,16 @@ def is_remote_session(session: str, mcp_session: str) -> bool:
 
 
 def require_session(request: Request, session: str):
-    """403 si el token remoto pide una conversación local (después de `require_token`)."""
+    """403 si el token remoto pide una conversación local, o un cliente una que no es suya
+    (después de `require_token`)."""
     if request.state.scope != "remote":
         return
-    if not is_remote_session(session, request.app.state.mcp_session):
+    who = request.state.caller
+    if who.external:
+        allowed = session_allowed(who, session)
+    else:
+        allowed = is_remote_session(session, request.app.state.mcp_session)
+    if not allowed:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Este token no tiene acceso a esa conversación"
         )
