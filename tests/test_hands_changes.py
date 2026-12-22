@@ -13,6 +13,8 @@ from core.hands import Hands, HandsError
 from core.hands.restore import RestorePoints
 from tests.test_server import make_client, make_engine
 
+WAIT = 30  # Holgado: con la CPU cargada el permiso puede tardar en llegar
+
 pytestmark = pytest.mark.skipif(not RestorePoints(".", ":memory:").git, reason="requiere git")
 
 
@@ -49,11 +51,11 @@ def answer(hands, coro, approve: bool | None = True):
 
     async def scenario():
         task = asyncio.create_task(coro)
-        for _ in range(500):
+        limit = time.monotonic() + WAIT
+        pending = []
+        while not pending and not task.done() and time.monotonic() < limit:
             await asyncio.sleep(0.01)
             pending = hands.confirmations.pending()
-            if pending or task.done():
-                break
         if pending and approve is not None:
             hands.confirmations.resolve(pending[0]["id"], approve, by="pet")
         return await task
@@ -203,16 +205,83 @@ def test_api_change_with_permission_from_another_client(setup):
 
         thread = threading.Thread(target=agent)
         thread.start()
-        for _ in range(200):
-            pending = client.get("/v1/confirmations").json()["pending"]
-            if pending:
-                break
-            time.sleep(0.02)
-        assert client.post(f"/v1/confirmations/{pending[0]['id']}", json={"approved": True}).json()
-        thread.join(timeout=10)
+        try:
+            limit = time.monotonic() + WAIT
+            pending = []
+            while not pending and thread.is_alive() and time.monotonic() < limit:
+                time.sleep(0.02)
+                pending = client.get("/v1/confirmations").json()["pending"]
+            assert pending, "No llegó el permiso"
+            url = f"/v1/confirmations/{pending[0]['id']}"
+            assert client.post(url, json={"approved": True}).json()
+            thread.join(timeout=WAIT)
+        finally:  # Si algo falló, se rechaza lo pendiente: el hilo nunca se queda esperando
+            limit = time.monotonic() + WAIT
+            while thread.is_alive() and time.monotonic() < limit:
+                engine.confirmations.cancel_all()
+                thread.join(timeout=0.1)
         assert result["write"].status_code == 200
         assert (folder / "hola.txt").read_text(encoding="utf-8") == "hola"
         history = client.get("/v1/hands/ordenar/history").json()["operations"]
         assert history[0]["op"] == "write" and history[0]["undone"] is False
         readonly = client.post("/v1/hands/leer/write", json={"path": "a.txt", "content": "x"})
         assert readonly.status_code == 403 and "solo lectura" in readonly.json()["detail"]
+
+
+# ---------------------------------------------------------------------- nombres disfrazados
+
+RLO = "\u202e"  # Invierte lo que sigue: «factura<RLO>fdp.exe» se lee «facturaexe.pdf»
+HIDDEN = [0x202A, 0x202E, 0x2066, 0x2069, 0x200E, 0x200F, 0x061C, 0x200B, 0x2060, 0xFEFF]
+
+
+@pytest.mark.parametrize("code", [*HIDDEN, 0x2028, 0x2029])
+def test_destinations_with_hidden_characters_are_rejected(setup, code):
+    hands, folder, _ = setup
+    name = f"factura{chr(code)}fdp.exe"
+    for coro in (
+        hands.write("ordenar", name, "x"),
+        hands.mkdir("ordenar", f"{name}/dentro"),
+        hands.move("ordenar", "docs/nota.txt", name),
+    ):
+        with pytest.raises(HandsError) as error:
+            answer(hands, coro)
+        assert error.value.status == 400
+    assert hands.confirmations.pending() == [] and (folder / "docs" / "nota.txt").exists()
+
+
+def test_emoji_names_with_joiner_are_allowed(setup):
+    hands, folder, _ = setup
+    name = "\U0001f469\u200d\U0001f4bb \u2764\ufe0f.txt"
+    answer(hands, hands.write("ordenar", name, "x"))
+    assert (folder / name).exists()
+
+
+def test_existing_disguised_file_can_be_cleaned_and_is_shown_explicitly(setup):
+    hands, folder, _ = setup
+    name = f"factura{RLO}fdp.txt"
+    (folder / name).write_text("x", encoding="utf-8")
+    events = hands.bus.subscribe()
+    answer(hands, hands.delete("ordenar", name))
+    assert not (folder / name).exists()
+    answer(hands, hands.undo("ordenar"))
+    assert (folder / name).exists()
+    answer(hands, hands.move("ordenar", name, "factura.txt"))
+    assert (folder / "factura.txt").exists()
+
+    emitted = [events.get_nowait() for _ in range(events.qsize())]
+    assert not any(RLO in str(v) for e in emitted for v in e["data"].values() if isinstance(v, str))
+    confirms = [e["data"] for e in emitted if e["type"] == "agent.confirm"]
+    assert all("factura\\u202efdp.txt" in c["action"] for c in confirms)
+    assert confirms[0]["details"]["paths"] == ["factura\\u202efdp.txt"]
+    assert all(RLO not in c["action"] for c in confirms)
+
+
+def test_the_preview_shows_hidden_characters_without_changing_the_file(setup):
+    hands, folder, _ = setup
+    content = f"uno{RLO}dos\n\ttres\u200bfin"
+    events = hands.bus.subscribe()
+    answer(hands, hands.write("ordenar", "a.txt", content))
+    emitted = [events.get_nowait() for _ in range(events.qsize())]
+    [confirm] = [e["data"] for e in emitted if e["type"] == "agent.confirm"]
+    assert confirm["details"]["preview"] == "uno\\u202edos\n\ttres\\u200bfin"
+    assert (folder / "a.txt").read_text(encoding="utf-8") == content

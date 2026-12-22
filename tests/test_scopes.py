@@ -167,7 +167,7 @@ def test_un_cliente_no_publica_tipos_que_el_remoto_no_puede(tmp_path):
 def test_ws_sin_avisos_se_rechaza_y_con_avisos_va_filtrado(tmp_path):
     app, engine, store = make_app(tmp_path)
     sin = store.create("claude", ["chat"])[1]
-    con = store.create("telegram", ["avisos"])[1]
+    con = store.create("telegram", ["avisos", "tareas:leer"])[1]
     with TestClient(app) as client:
         protocols = [f"meka.token.{sin}"]
         with (

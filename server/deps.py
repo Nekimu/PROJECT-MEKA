@@ -1,11 +1,13 @@
 """Dependencias compartidas por las rutas: el motor, la autenticación y las subidas."""
 
+import contextlib
 import re
 from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request, UploadFile
 
 from ai.stt.base import looks_like_playlist
+from core.confirmations import TooManyPending
 from core.engine import MekaEngine
 from server.limits import rate_limit
 from server.security import require_token
@@ -25,12 +27,18 @@ OWNER_ALIASES = {"me", "local"}
 def require_confirmation_slot(request: Request):
     """429 si ya hay demasiados permisos esperando respuesta."""
     registry = get_engine(request).confirmations
-    if len(registry.pending()) >= request.app.state.limits.max_pending_confirmations:
-        raise HTTPException(
-            429,
-            "Demasiados permisos pendientes: espera a que se respondan",
-            headers={"Retry-After": "10"},
-        )
+    with pending_limit():
+        if len(registry.pending()) >= request.app.state.limits.max_pending_confirmations:
+            raise TooManyPending
+
+
+@contextlib.contextmanager
+def pending_limit():
+    """El «no cabe otro permiso» del registro, como 429 con `Retry-After`."""
+    try:
+        yield
+    except TooManyPending as e:
+        raise HTTPException(429, str(e), headers={"Retry-After": str(e.retry_after)}) from e
 
 
 def resolve_user(user: str, request: Request) -> str:

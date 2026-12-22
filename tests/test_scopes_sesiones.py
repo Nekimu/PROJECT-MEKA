@@ -163,9 +163,9 @@ def test_los_logs_nombran_al_cliente_sin_el_token(tmp_path, caplog):
     assert "claude" in caplog.text and token not in caplog.text
 
 
-def test_el_limite_de_ritmo_sigue_por_alcance(tmp_path):
+def test_el_limite_de_ritmo_del_cliente_no_gasta_el_del_heredado(tmp_path):
     app, _, store = make_app(tmp_path, limits={"rate_per_min_remote": 1})
     with TestClient(app) as client:
         path = "/v1/sessions/remote:claude/private"
         assert client.post(path, headers=token_for(store, "claude")).status_code == 200
-        assert client.post("/v1/sessions/mcp/private", headers=REMOTE).status_code == 429
+        assert client.post("/v1/sessions/mcp/private", headers=REMOTE).status_code == 200

@@ -7,7 +7,7 @@ eventos los pone `Hands` (core/hands/__init__.py), antes de llamar a estas funci
 from dataclasses import dataclass
 from pathlib import Path
 
-from core.hands.names import is_executable
+from core.hands.names import HIDDEN, is_executable
 from core.hands.policy import Folder, HandsError, resolve
 
 PREVIEW_CHARS = 300
@@ -46,6 +46,14 @@ def _executable(rel: str, block: bool) -> bool:
     return True
 
 
+def _destination(rel: str):
+    """Lo que se va a crear no puede disfrazar su nombre (lo que ya existe sí se puede tocar)."""
+    if HIDDEN.search(rel):
+        raise HandsError(
+            "Nombre con caracteres invisibles o de dirección de texto no permitido", 400
+        )
+
+
 def _writable(folder: Folder):
     if not folder.writable:
         raise HandsError(
@@ -66,6 +74,7 @@ def plan_write(
 ):
     _writable(folder)
     target, rel = resolve(folder, path, denied)
+    _destination(rel)
     danger = _executable(rel, block_exec)
     if len(content) > max_chars:
         raise HandsError(f"Contenido demasiado largo (máximo {max_chars} caracteres)", 413)
@@ -84,6 +93,7 @@ def plan_move(folder: Folder, src: str, dest: str, *, denied=(), block_exec: boo
     _writable(folder)
     source, src_rel = resolve(folder, src, denied)
     target, dest_rel = resolve(folder, dest, denied)
+    _destination(dest_rel)
     danger = _executable(dest_rel, block_exec)
     if not source.is_file():
         raise HandsError("Solo se mueven archivos que existen (no carpetas)", 404)
@@ -108,6 +118,7 @@ def plan_delete(folder: Folder, path: str, *, denied=()):
 def plan_mkdir(folder: Folder, path: str, *, denied=()):
     _writable(folder)
     target, rel = resolve(folder, path, denied)
+    _destination(rel)
     if target.exists():
         raise HandsError("Ya existe", 409)
     return Change("mkdir", [rel], f"Crear la carpeta {rel} en {folder.name}", (target,))

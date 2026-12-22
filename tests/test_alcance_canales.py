@@ -97,8 +97,8 @@ def test_los_avisos_filtrados_siguen_llegando_al_telefono():
     nudge = {"type": "nudge", "data": {"text": "todo", "kind": "tasks", "tasks": 2, "overdue": 1,
                                         "notifications": 0, "remote": True,
                                         "shareable": "público"}}  # fmt: skip
-    assert to_phone(remote_view(reminder))[0] == "⏰ x"
-    assert to_phone(remote_view(nudge))[0] == "público"
+    assert to_phone(remote_view(reminder, tasks=True))[0] == "⏰ x"
+    assert to_phone(remote_view(nudge, tasks=True))[0] == "público"
 
 
 def olvidar(engine, approved):

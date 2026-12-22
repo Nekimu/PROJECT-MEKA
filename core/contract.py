@@ -41,9 +41,12 @@ Historial:
        `/v1/files`; el remoto recibe 403 en las rutas de la isla y en sesiones locales, y por el
        WebSocket solo `reminder.due` y `nudge` aptos para salir (contadores a 0).
 - 1.17 Un token por cliente con scopes (T-110): `GET /v1/client/me`; error `scope_missing`.
+- 1.18 Quién pide permiso (T-111): campo opcional `client` en `agent.confirm` y en
+       `GET /v1/confirmations`; 429 al superar los pendientes por cliente. Uso por cliente
+       (T-112): campo `client` en `GET /v1/runs` y `clients` en `GET /v1/budget`.
 """
 
-CONTRACT_VERSION = "1.17"
+CONTRACT_VERSION = "1.18"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",
@@ -60,6 +63,7 @@ OUTBOUND: dict[str, dict[str, str]] = {
         "timeout": "int",  # Segundos que quedan para responder
         "expires_at": "float",  # Epoch en segundos
         "details": "dict?",
+        "client": "str?",  # Cliente de la API que lo pide; ausente si es la isla o MEKA
     },
     "agent.confirmed": {"id": "str", "approved": "bool", "by": "str"},
     "message": {"text": "str", "emotion": "emotion?"},  # El núcleo siempre la envía

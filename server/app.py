@@ -63,6 +63,7 @@ def create_app(
         if app.state.engine is None:
             app.state.engine = MekaEngine(config)
         engine = app.state.engine
+        engine.confirmations.max_pending = app.state.limits.max_pending_confirmations
         mark("engine")
         engine.clear_temp()
         mark("temp")

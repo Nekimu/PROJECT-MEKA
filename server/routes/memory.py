@@ -4,7 +4,7 @@ import asyncio
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from server.deps import AUTH, get_engine, require_confirmation_slot
+from server.deps import AUTH, get_engine, pending_limit, require_confirmation_slot
 from server.permissions import client_user
 from server.schemas import FactRequest
 from server.security import REMOTE, private_access, require_token
@@ -41,10 +41,11 @@ async def forget(user: str, request: Request, scope: str = Depends(require_token
     engine = get_engine(request)
     if scope == REMOTE:
         require_confirmation_slot(request)
-        approved = await engine.confirmations.ask(
-            "Borrar TODOS los recuerdos guardados (lo pide Telegram o MCP)",
-            details={"user": user},
-        )
+        with pending_limit():
+            approved = await engine.confirmations.ask(
+                "Borrar TODOS los recuerdos guardados (lo pide Telegram o MCP)",
+                details={"user": user},
+            )
         if not approved:
             raise HTTPException(
                 status.HTTP_403_FORBIDDEN, "No se aprobó en la isla (rechazado o caducado)"

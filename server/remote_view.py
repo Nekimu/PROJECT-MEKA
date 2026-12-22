@@ -7,8 +7,11 @@ reconstruidos campo a campo: un campo nuevo en un evento no sale sin decidirlo a
 _REMINDER_FIELDS = ("id", "title", "text", "due", "private", "remote")
 
 
-def remote_view(message: dict) -> dict | None:
-    """El mensaje que puede salir del equipo, o None."""
+def remote_view(message: dict, *, tasks: bool) -> dict | None:
+    """El mensaje que puede salir del equipo, o None. `tasks`: quien escucha puede leer tareas
+    (`tareas:leer`); el aviso y el resumen llevan sus títulos."""
+    if not tasks:
+        return None
     type_, data = message.get("type"), message.get("data") or {}
     if data.get("remote") is not True:  # También respeta `proactive.remote: never`
         return None

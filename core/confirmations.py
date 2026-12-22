@@ -4,6 +4,9 @@ Antes de algo delicado (borrar, mover, enviar...) el núcleo o un agente externo
 permiso: la mascota y las apps reciben `agent.confirm`, el usuario responde con
 `user.confirm` (WebSocket) o `POST /v1/confirmations/{id}`, y todos reciben
 `agent.confirmed` para cerrar el diálogo. Si nadie responde a tiempo, la respuesta es **no**.
+
+Quién lo pide (`client`) sale de `core.caller`, nunca de la petición, y si al aprobar ese
+token ya no vale (revocado, rotado o con menos scopes) también es **no**.
 """
 
 import asyncio
@@ -11,12 +14,23 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
+from core import caller
 from core.events import EventBus, in_loop
 from core.logger import setup_logger
 
 logger = setup_logger("Confirm")
 
 MAX_TIMEOUT = 600  # Ninguna espera puede bloquear más de 10 minutos
+MAX_PENDING_PER_CLIENT = 2  # Por cliente externo, dentro del global
+
+
+class TooManyPending(Exception):
+    """No cabe otro permiso pendiente (el servidor responde 429)."""
+
+    retry_after = 10
+
+    def __init__(self):
+        super().__init__("Demasiados permisos pendientes: espera a que se respondan")
 
 
 @dataclass
@@ -26,6 +40,7 @@ class Confirmation:
     expires_at: float
     details: dict = field(default_factory=dict)
     future: asyncio.Future = field(repr=False, default=None)
+    who: caller.Caller = field(default=caller.LOCAL, repr=False)  # Quién lo pidió
 
     def public(self) -> dict:
         data = {
@@ -36,6 +51,8 @@ class Confirmation:
         }
         if self.details:
             data["details"] = self.details  # Anidado: nunca pisa id ni action
+        if self.who.name != caller.LOCAL_NAME:
+            data["client"] = self.who.name  # Ausente: la isla o el propio MEKA
         return data
 
 
@@ -43,6 +60,7 @@ class ConfirmationRegistry:
     def __init__(self, bus: EventBus, default_timeout: float = 120):
         self.bus = bus
         self.default_timeout = default_timeout
+        self.max_pending = 5  # El servidor pone `limits.max_pending_confirmations`
         self._pending: dict[str, Confirmation] = {}
 
     def pending(self) -> list[dict]:
@@ -52,7 +70,10 @@ class ConfirmationRegistry:
     async def ask(
         self, action: str, *, timeout: float | None = None, details: dict | None = None
     ) -> bool:
-        """Pide permiso y espera la respuesta. False si se rechaza o caduca."""
+        """Pide permiso y espera la respuesta. False si se rechaza o caduca.
+        `TooManyPending` si quien lo pide ya no tiene hueco."""
+        who = caller.current()
+        self._check_room(who)  # Sin `await` hasta guardarlo: no se cuela otro
         timeout = min(float(timeout or self.default_timeout), MAX_TIMEOUT)
         confirmation = Confirmation(
             id=uuid.uuid4().hex[:12],
@@ -60,6 +81,7 @@ class ConfirmationRegistry:
             expires_at=time.time() + timeout,
             details=dict(details or {}),
             future=asyncio.get_running_loop().create_future(),
+            who=who,
         )
         self._pending[confirmation.id] = confirmation
         self.bus.publish("agent.confirm", **confirmation.public())
@@ -71,19 +93,32 @@ class ConfirmationRegistry:
             self._finish(confirmation.id, False, "timeout")
         finally:
             self._pending.pop(confirmation.id, None)
-        return approved
+        return approved and who.still_valid()
+
+    def _check_room(self, who: caller.Caller):
+        """La isla y MEKA no se frenan aquí; el resto, por el global y los externos además
+        por el suyo."""
+        if who.name == caller.LOCAL_NAME:
+            return
+        own = sum(c.who.name == who.name for c in self._pending.values())
+        if len(self._pending) >= self.max_pending or (
+            who.external and own >= MAX_PENDING_PER_CLIENT
+        ):
+            raise TooManyPending
 
     def resolve(self, confirmation_id: str, approved: bool, by: str = "usuario") -> bool:
         """Respuesta del usuario. False si el id no existe o ya se resolvió/caducó."""
         confirmation = self._pending.get(str(confirmation_id))
         if confirmation is None or confirmation.future.done():
             return False
+        # Un «sí» para un token que ya no vale es un «no»: nada se ejecuta
+        approved = bool(approved) and confirmation.who.still_valid()
         loop = confirmation.future.get_loop()
         if in_loop(loop):
-            confirmation.future.set_result(bool(approved))
+            confirmation.future.set_result(approved)
         else:  # Desde una ruta `def` (otro hilo): el futuro se resuelve en su bucle
-            loop.call_soon_threadsafe(_settle, confirmation.future, bool(approved))
-        self._finish(confirmation.id, bool(approved), by)
+            loop.call_soon_threadsafe(_settle, confirmation.future, approved)
+        self._finish(confirmation.id, approved, by)
         return True
 
     def _finish(self, confirmation_id: str, approved: bool, by: str):

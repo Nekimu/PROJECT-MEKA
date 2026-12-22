@@ -52,20 +52,21 @@ class Limits:
 
 
 class RateLimiter:
-    """Ventana deslizante por alcance (completo/remoto). Devuelve los segundos a esperar."""
+    """Ventana deslizante por alcance (completo/remoto) o por cliente. Devuelve los segundos a
+    esperar."""
 
     def __init__(self, limits: Limits, clock=time.monotonic):
         self.limits = limits
         self.clock = clock
         self.hits: dict[str, deque[float]] = {}
 
-    def check(self, scope: str) -> float:
+    def check(self, scope: str, limit: int | None = None) -> float:
         """0 si la petición cabe; si no, segundos hasta que quepa."""
         now = self.clock()
         hits = self.hits.setdefault(scope, deque())
         while hits and now - hits[0] >= WINDOW:
             hits.popleft()
-        limit = self.limits.rate_full if scope == FULL else self.limits.rate_remote
+        limit = limit or (self.limits.rate_full if scope == FULL else self.limits.rate_remote)
         if len(hits) >= limit:
             return max(0.1, WINDOW - (now - hits[0]))
         hits.append(now)
@@ -74,9 +75,13 @@ class RateLimiter:
 
 def rate_limit(request: Request, scope: str = Depends(require_token)) -> str:
     """Dependencia de las rutas protegidas: cuenta solo las peticiones de escritura (el chat
-    también lo es). 429 con `Retry-After` al superar el límite del alcance."""
+    también lo es). 429 con `Retry-After` al superar el límite del alcance; cada cliente
+    externo lleva su propia cuenta y su `requests_per_min` (si no, el del remoto)."""
     if request.method in WRITE_METHODS:
-        wait = request.app.state.limiter.check(scope)
+        who, key, limit = request.state.caller, scope, None
+        if who.external:
+            key, limit = f"client:{who.name}", who.requests_per_min
+        wait = request.app.state.limiter.check(key, limit)
         if wait:
             raise HTTPException(
                 status.HTTP_429_TOO_MANY_REQUESTS,

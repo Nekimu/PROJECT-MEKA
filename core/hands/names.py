@@ -5,9 +5,15 @@
 - Nombres reservados (`CON`, `NUL`, `COM1`...), con o sin extensión: abren dispositivos.
 - Componentes terminados en punto o espacio: Windows los recorta y apunta a otro nombre.
 - Extensiones ejecutables o de script: avisar (`danger`) o rechazar (`block_executables`).
+- Caracteres de dirección (bidi), de ancho cero y separadores de línea: disfrazan el nombre
+  en el diálogo de permiso. No se crean; los que ya existen se muestran escapados.
 """
 
+import re
 from pathlib import PurePosixPath
+
+# U+200D y los selectores de variación NO: forman emojis legítimos
+HIDDEN = re.compile("[\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060\u2066-\u2069\ufeff]")
 
 RESERVED = frozenset(
     {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
@@ -39,3 +45,8 @@ def problem(parts) -> str | None:
 
 def is_executable(relative: str | PurePosixPath) -> bool:
     return PurePosixPath(str(relative)).suffix.lower() in EXECUTABLE_EXTENSIONS
+
+
+def visible(text: str) -> str:
+    """El texto con esos caracteres a la vista («\\u202e»), sin aplicarlos."""
+    return HIDDEN.sub(lambda m: f"\\u{ord(m[0]):04x}", text)

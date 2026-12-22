@@ -60,7 +60,8 @@ def identify(app, supplied: str) -> caller.Caller | None:
 
     def still_valid() -> bool:
         found = store.find(supplied)
-        return found is not None and found.name == client.name
+        # Perder cualquier scope anula lo que estaba en marcha (ante la duda, no)
+        return found is not None and found.name == client.name and client.scopes <= found.scopes
 
     return caller.Caller(
         client.name,

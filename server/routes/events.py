@@ -32,6 +32,9 @@ logger = setup_logger("Server")
 
 router = APIRouter(prefix="/v1", tags=["eventos"])
 
+# Cada cuánto se revisa que un WebSocket callado siga teniendo acceso (la isla no se revisa)
+REVALIDATE_SECONDS = 5.0
+
 
 @router.post("/events", dependencies=AUTH, status_code=status.HTTP_202_ACCEPTED)
 def publish(body: EventRequest, request: Request, scope: str = Depends(require_token)):
@@ -73,6 +76,12 @@ class ClientSession:
             with contextlib.suppress(asyncio.QueueEmpty):
                 self.queue.get_nowait()
         self.queue.put_nowait(message)
+
+    def revoked(self) -> bool:
+        """El heredado o un cliente que perdió el token o `avisos` con el socket abierto."""
+        if self.who.name == caller.LOCAL_NAME:
+            return False
+        return not (self.who.still_valid() and self.who.has(WS_SCOPE))
 
     async def handle(self, type_: str, data: dict):
         if self.scope != FULL and type_ != "client.hello":
@@ -160,10 +169,20 @@ class ClientSession:
                     await self.websocket.send_json(event(type_, **data))
 
             async def pump():
+                idle = None if self.who.name == caller.LOCAL_NAME else REVALIDATE_SECONDS
                 while True:
-                    message = await queue.get()
-                    if self.scope != FULL:  # Token remoto: lista blanca (server/remote_view.py)
-                        message = remote_view(message)
+                    try:
+                        message = await asyncio.wait_for(queue.get(), idle)
+                    except TimeoutError:
+                        message = None
+                    if self.revoked():  # Antes de cada envío, y cada poco si no hay ninguno
+                        logger.warning(f"{self.name}: WebSocket cerrado (acceso retirado)")
+                        self.engine.bus.unsubscribe(queue)
+                        await self.websocket.close(code=1008)
+                        return
+                    if self.scope != FULL and message is not None:
+                        # Lista blanca (server/remote_view.py), con los permisos de cada envío
+                        message = remote_view(message, tasks=self.who.has("tareas:leer"))
                     if message is not None:
                         await self.websocket.send_json(message)
 
