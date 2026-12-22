@@ -6,11 +6,17 @@ un modelo local de Ollama y se guarda en la misma base SQLite. Nada sale del equ
 
 Los vectores se calculan sin prisa: al buscar se indexan los recuerdos que aún no
 tienen (nuevos, migrados del JSON o de un modelo de embeddings anterior).
+
+Si el Ollama de los embeddings no es de este equipo (ver ai/providers/ollama.py), los recuerdos
+privados no se le envían (quedan sin vector; se encuentran por palabras) y las preguntas de
+conversaciones privadas tampoco. `memory.semantic.local: true` lo declara de confianza.
 """
 
 import asyncio
 from typing import Protocol
 
+from ai import privacy
+from ai.providers.base import is_cloud_model, is_local_url
 from core.logger import setup_logger
 from core.memory import MemoryStore
 
@@ -30,7 +36,9 @@ class OllamaEmbedder:
 
     def __init__(self, settings: dict, client=None):
         self.model = settings.get("model", "embeddinggemma")
-        self.host = settings.get("base_url", "http://127.0.0.1:11434")
+        self.host = settings.get("base_url") or "http://127.0.0.1:11434"
+        own_host = bool(settings.get("local", is_local_url(self.host)))
+        self.local = own_host and not is_cloud_model(self.model)
         self.keep_alive = settings.get("keep_alive", "2m")
         if client is None:
             from ai.providers.ollama import shared_client
@@ -78,7 +86,10 @@ class SemanticMemory:
         if not semantic.get("enabled", False):
             return None
         ollama = (config.get("ai", {}).get("providers") or {}).get("ollama") or {}
-        settings = {"base_url": ollama.get("base_url", "http://127.0.0.1:11434"), **semantic}
+        inherited = {"base_url": ollama.get("base_url", "http://127.0.0.1:11434")}
+        if "base_url" not in semantic and "local" in ollama:  # Mismo servidor, misma confianza
+            inherited["local"] = ollama["local"]
+        settings = {**inherited, **semantic}
         return cls(
             store,
             OllamaEmbedder(settings),
@@ -93,6 +104,10 @@ class SemanticMemory:
     def check_health(self) -> bool:
         return self.embedder.check_health()
 
+    @property
+    def local(self) -> bool:
+        return getattr(self.embedder, "local", True)
+
     async def _embed(self, texts: list[str]) -> list[list[float]]:
         # La llamada a Ollama es bloqueante: en un hilo aparte
         return await asyncio.to_thread(self.embedder.embed, texts)
@@ -100,7 +115,9 @@ class SemanticMemory:
     async def index(self, user_id) -> int:
         """Calcula los vectores que falten para los recuerdos del usuario."""
         done = 0
-        while pending := self.store.facts_without_vectors(user_id, self.model, self.batch_size):
+        while pending := self.store.facts_without_vectors(
+            user_id, self.model, self.batch_size, include_private=self.local
+        ):
             vectors = await self._embed([self.document_prefix + fact for _, fact in pending])
             self.store.set_vectors(
                 self.model,
@@ -112,9 +129,18 @@ class SemanticMemory:
         return done
 
     async def search(
-        self, user_id, query: str, limit: int = 5, *, include_private: bool = True
+        self,
+        user_id,
+        query: str,
+        limit: int = 5,
+        *,
+        include_private: bool = True,
+        private_query: bool = False,
     ) -> list[tuple[str, float]]:
-        """Recuerdos por significado con su similitud (0 a 1). Vacío si Ollama no responde."""
+        """Recuerdos por significado con su similitud (0 a 1). Vacío si Ollama no responde.
+        `private_query`: la pregunta es privada y no puede ir a un embedder remoto."""
+        if not self.local and (private_query or privacy.detect(query)):
+            return []
         if not self.store.has_facts(user_id):
             return []  # Sin recuerdos no hace falta llamar al modelo
         try:

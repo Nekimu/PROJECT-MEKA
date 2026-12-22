@@ -232,11 +232,15 @@ class MekaEngine(MediaMixin, AgendaMixin):
         """Responde a un mensaje de texto. Con `audio`, sintetiza las frases marcadas con [AUDIO].
         Con `private`, solo responden proveedores locales (ai/routing.py). Con `remote`, la
         respuesta sale del equipo (Telegram, MCP): ni tareas ni recuerdos privados en el prompt."""
+        epoch, private = self._ticket(session, private)
         async with self._busy(), self.lock:
             parsed, answer = await self._answer_with_agenda(
-                session, user, text, private=private, use_memory=use_memory, remote=remote
+                session, user, text, private=private, use_memory=use_memory, remote=remote,
+                epoch=epoch,
+            )  # fmt: skip
+            replies = await self._build_replies(
+                parsed, with_audio=audio, private=answer.private, local_voice=answer.local_voice
             )
-            replies = await self._build_replies(parsed, with_audio=audio, private=answer.private)
         self._say(replies, "happy" if answer.ok else "error")
         return replies
 

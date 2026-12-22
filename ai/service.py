@@ -84,7 +84,7 @@ class AIService(MultimodalMixin):
         """Verifica los proveedores de la conversación y de la visión."""
         return all(self.providers[name].check_health() for name in self.router.health_targets())
 
-    def _privacy(self, chat_id, text: str, requested: bool) -> bool:
+    def _privacy(self, chat_id, text: str, requested: bool, epoch: int | None = None) -> bool:
         """¿Esta petición es privada? Lo es si se pide, si la conversación ya lo era o si
         el texto contiene datos sensibles. Una vez privada, lo sigue siendo hasta el reset."""
         if not (requested or self.history.is_private(chat_id)):
@@ -92,7 +92,7 @@ class AIService(MultimodalMixin):
             if reason is None:
                 return False
             logger.warning(f"Dato sensible detectado ({reason}): la conversación pasa a privada")
-        self.history.mark_private(chat_id)
+        self.history.mark_private(chat_id, epoch=epoch)
         return True
 
     def _log(self, role: str, message: str, *, private: bool = False):
@@ -104,7 +104,9 @@ class AIService(MultimodalMixin):
         """Anota la llamada en el registro de ejecución. Nunca guarda el texto."""
         if reply is not None and self.budget is not None and not self.providers[name].local:
             try:
-                self.budget.record(name, reply.input_tokens, reply.output_tokens)
+                billable = reply.billable_input_tokens
+                entry = reply.input_tokens if billable is None else round(billable)
+                self.budget.record(name, entry, reply.output_tokens)
             except Exception as e:  # El presupuesto nunca debe impedir responder
                 logger.warning(f"No se pudo anotar el consumo de {name}: {e}")
         if self.runs is None:
@@ -166,7 +168,9 @@ class AIService(MultimodalMixin):
             try:
                 reply = await self.providers[name].chat(system, messages, vision=vision)
             except ProviderError as e:
-                self._record(task, name, int((time.perf_counter() - start) * 1000), error=e)
+                elapsed = int((time.perf_counter() - start) * 1000)
+                used = getattr(e, "usage", None)  # Un rechazo facturado también cuenta
+                self._record(task, name, elapsed, used, error=e)
                 if index == len(order) - 1:
                     raise
                 logger.warning(f"{e}. Se prueba con '{order[index + 1]}'")
@@ -176,9 +180,11 @@ class AIService(MultimodalMixin):
             return reply, latency_ms, name
         raise ProviderError("Ningún proveedor respondió")  # pragma: no cover
 
-    def decide_privacy(self, chat_id, text: str, requested: bool = False) -> bool:
+    def decide_privacy(
+        self, chat_id, text: str, requested: bool = False, *, epoch: int | None = None
+    ) -> bool:
         """¿Será privada esta petición? (la decisión que tomará `answer`; queda anotada)."""
-        return self._privacy(chat_id, text, requested)
+        return self._privacy(chat_id, text, requested, epoch)
 
     def stays_local(self, task: str, private: bool) -> bool:
         return self._stays_local(task, private)
@@ -211,11 +217,15 @@ class AIService(MultimodalMixin):
         private: bool = False,
         extra_context: str = "",
         remote: bool = False,
+        epoch: int | None = None,
     ) -> Answer:
         """Genera una respuesta dividida en varios mensajes, con su resultado.
-        `extra_context`: datos reales que el cerebro debe conocer (la agenda, core/tasks/)."""
+        `extra_context`: datos reales que el cerebro debe conocer (la agenda, core/tasks/).
+        `epoch`: generación de la conversación cuando llegó la petición; si se reinició
+        entretanto, no se guarda."""
+        epoch = self.history.epoch(chat_id) if epoch is None else epoch
         requested = private or (task == "document" and self.private_documents)
-        private = self._privacy(chat_id, user_text, requested)
+        private = self._privacy(chat_id, user_text, requested, epoch)
         self._log("User", user_text, private=private)  # Tras detectar lo sensible, no antes
         context = (
             await self.recaller.context(
@@ -228,6 +238,7 @@ class AIService(MultimodalMixin):
             if use_memory
             else ""
         )
+        local_voice = self.recaller.has_private(user_id, context)
         messages = [*self.history.get(chat_id), {"role": "user", "content": user_text}]
 
         try:
@@ -242,14 +253,16 @@ class AIService(MultimodalMixin):
             return Answer([self.persona.line("empty_reply")], False, used, private=private)
 
         # Solo se guarda en el historial si la llamada tuvo éxito
-        self.history.add_exchange(chat_id, user_text, reply.text)
+        self.history.add_exchange(chat_id, user_text, reply.text, epoch=epoch)
         bot_messages = split_into_messages(reply.text)
 
         logger.info(f"Respuesta generada en {latency_ms}ms | {used}")
         self._log(
             self.persona.name, f"({latency_ms}ms) " + " | ".join(bot_messages), private=private
         )
-        return Answer(bot_messages, True, used, self.providers[used].model, latency_ms, private)
+        return Answer(
+            bot_messages, True, used, self.providers[used].model, latency_ms, private, local_voice
+        )
 
     # Compatibilidad: devuelven solo los mensajes
     async def generate_response(self, chat_id, user_id, user_text, *, use_memory=True) -> list[str]:

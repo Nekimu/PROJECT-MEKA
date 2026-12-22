@@ -62,6 +62,7 @@ class Budget:
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(str(db_path), check_same_thread=False)
         self._lock = threading.Lock()
+        self._unpriced: set[str] = set()  # Proveedores sin precio ya avisados
         with self._lock, self._db:
             self._db.executescript(SCHEMA)
 
@@ -122,6 +123,12 @@ class Budget:
 
     def record(self, provider: str, input_tokens: int | None, output_tokens: int | None):
         """Suma una llamada a la nube y avisa (`budget.low`) si cruza un umbral."""
+        if not self.prices.get(provider) and provider not in self._unpriced:
+            self._unpriced.add(provider)
+            logger.warning(
+                f"'{provider}' está en la nube sin precio en cloud.budget.prices: su gasto "
+                "cuenta como 0 USD y el límite mensual no lo frena"
+            )
         month = self.month()
         with self._lock, self._db:
             self._db.execute(

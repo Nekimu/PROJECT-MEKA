@@ -45,7 +45,13 @@ class Recall:
         self.auto_recall = float(semantic_config.get("auto_recall_similarity", 0.6))
 
     async def search(
-        self, user_id, query: str, *, asked: bool = True, include_private: bool = True
+        self,
+        user_id,
+        query: str,
+        *,
+        asked: bool = True,
+        include_private: bool = True,
+        private_query: bool = False,
     ) -> list[str]:
         """Recuerdos relevantes: primero por significado, después por palabras."""
         found: list[str] = []
@@ -53,8 +59,9 @@ class Recall:
             threshold = self.min_similarity if asked else self.auto_recall
             if threshold > 0:
                 hits = await self.semantic.search(
-                    user_id, query, self.limit, include_private=include_private
-                )
+                    user_id, query, self.limit,
+                    include_private=include_private, private_query=private_query,
+                )  # fmt: skip
                 found = [fact for fact, similarity in hits if similarity >= threshold]
         if asked:
             for fact in self.memory.search(
@@ -63,6 +70,13 @@ class Recall:
                 if fact not in found:
                     found.append(fact)
         return found[: self.limit]
+
+    def has_private(self, user_id, context: str) -> bool:
+        """¿Lleva este contexto algún recuerdo privado?"""
+        if not context:
+            return False
+        public = set(self.memory.get_facts(user_id, include_private=False))
+        return any(f"- {f}" in context for f in self.memory.get_facts(user_id) if f not in public)
 
     async def context(self, user_id, user_text: str, *, private: bool, local: bool) -> str:
         """Texto para el prompt (o vacío). `private`: la conversación es privada; `local`:
@@ -82,7 +96,9 @@ class Recall:
                 return ""
             if not self.memory.has_facts(user_id):
                 return ""
-        memories = await self.search(user_id, user_text, asked=asked, include_private=local)
+        memories = await self.search(
+            user_id, user_text, asked=asked, include_private=local, private_query=private
+        )
         if not memories:
             return ""
         return MEMORY_CONTEXT_TEMPLATE.format(memories="\n".join(f"- {m}" for m in memories))

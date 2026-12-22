@@ -1,9 +1,27 @@
-"""Ollama: modelos locales. Nada sale del equipo."""
+"""Ollama: modelos locales.
+
+Privacidad: solo cuenta como local (puede recibir lo privado) si `base_url` es de este equipo
+(loopback) y el modelo no es de nube (`:cloud` / `-cloud`, que Ollama ejecuta en ollama.com).
+Si usas a propósito otra máquina tuya (otro PC de tu red, host.docker.internal), decláralo:
+
+    ai:
+      providers:
+        ollama:
+          base_url: "http://192.168.1.20:11434"
+          local: true    # Esa máquina es mía: puede recibir lo privado
+
+`local: true` no convierte en local un modelo de nube.
+"""
 
 import asyncio
 import functools
 
-from ai.providers.base import ProviderError, ProviderReply
+from ai.providers.base import (
+    ProviderError,
+    ProviderReply,
+    is_cloud_model,
+    is_local_url,
+)
 from core.logger import setup_logger
 
 logger = setup_logger("Ollama")
@@ -40,14 +58,14 @@ def shared_client(host: str):
 
 class OllamaProvider:
     name = "ollama"
-    local = True
     # Ollama aún no pasa audio a los modelos de forma fiable (ni siquiera a Gemma 4) ni lee PDF.
     # La visión depende del modelo (gemma3:270m no ve): corrígelo con `capabilities` si hace falta.
     capabilities = frozenset({"text", "vision"})
 
     def __init__(self, settings: dict, client=None):
         self.model = settings.get("model", "gemma3:12b")
-        self.host = settings.get("base_url", "http://127.0.0.1:11434")
+        self.host = settings.get("base_url") or "http://127.0.0.1:11434"
+        self._own_host = bool(settings.get("local", is_local_url(self.host)))
         # keep_alive=0 libera la RAM inmediatamente después de responder
         self.keep_alive = settings.get("keep_alive", 0)
         self.options = {
@@ -63,6 +81,15 @@ class OllamaProvider:
         if str(self.model).lower() == "auto":
             self._choose_for_hardware(settings)
         logger.info(f"Ollama configurado en {self.host} con el modelo {self.model}")
+        if not self.local:
+            logger.warning(
+                "Ollama no cuenta como local (otra máquina o modelo de nube): no recibirá nada "
+                "privado. Si el servidor es tuyo, pon `local: true` en su configuración"
+            )
+
+    @property
+    def local(self) -> bool:
+        return self._own_host and not is_cloud_model(self.model)
 
     def _choose_for_hardware(self, settings: dict):
         """Elige por hardware sin preguntar a Ollama (arranque rápido aunque esté apagado);

@@ -29,7 +29,7 @@ VOICE_NOTE = (
 
 
 class MultimodalMixin:
-    async def _native(self, chat_id, messages, *, system, task, need, private, history_text):
+    async def _native(self, chat_id, messages, *, system, task, need, private, history_text, epoch):
         """Llama a la ruta nativa. None si no hay cerebro capaz o si falla (habrá respaldo)."""
         try:
             reply, latency_ms, used = await self._chat(
@@ -40,7 +40,7 @@ class MultimodalMixin:
             return None
         if not reply.text:
             return None
-        self.history.add_exchange(chat_id, history_text, reply.text)
+        self.history.add_exchange(chat_id, history_text, reply.text, epoch=epoch)
         logger.info(f"Respuesta con {need} nativo en {latency_ms}ms | {used}")
         self._log(f"{self.persona.name} ({need})", f"({latency_ms}ms) {reply.text}")
         return Answer(
@@ -52,9 +52,12 @@ class MultimodalMixin:
         """¿Puede ir la nota de voz tal cual al cerebro de la conversación?"""
         return self.router.can("chat", "audio", private=private, local_only=not self.audio_to_cloud)
 
-    async def answer_audio(self, chat_id, user_id, audio_path, *, private=False) -> Answer | None:
+    async def answer_audio(
+        self, chat_id, user_id, audio_path, *, private=False, epoch=None
+    ) -> Answer | None:
         """Responde a una nota de voz sin transcribirla. None = usa faster-whisper."""
-        private = self._privacy(chat_id, "", private)
+        epoch = self.history.epoch(chat_id) if epoch is None else epoch
+        private = self._privacy(chat_id, "", private, epoch)
         if not self.hears_natively(private=private):
             return None
         self._log("User (voz)", "[Nota de voz enviada al cerebro tal cual]")
@@ -64,12 +67,13 @@ class MultimodalMixin:
         ]
         return await self._native(
             chat_id, messages, system=self.system_prompt, task="chat", need="audio",
-            private=private, history_text="[Te envié una nota de voz]",
+            private=private, history_text="[Te envié una nota de voz]", epoch=epoch,
         )  # fmt: skip
 
-    async def answer_pdf(self, chat_id, user_id, pdf_path, request, *, private=False):
+    async def answer_pdf(self, chat_id, user_id, pdf_path, request, *, private=False, epoch=None):
         """Analiza un PDF entero (tablas y maquetación incluidas). None = extraer el texto."""
-        private = self._privacy(chat_id, request, private or self.private_documents)
+        epoch = self.history.epoch(chat_id) if epoch is None else epoch
+        private = self._privacy(chat_id, request, private or self.private_documents, epoch)
         if not self.router.can("document", "pdf", private=private):
             return None
         self._log("User (PDF)", f"{request} [PDF]")
@@ -79,13 +83,16 @@ class MultimodalMixin:
         ]
         return await self._native(
             chat_id, messages, system=self.system_prompt, task="document", need="pdf",
-            private=private, history_text=f"[Te envié un PDF] {request}",
+            private=private, history_text=f"[Te envié un PDF] {request}", epoch=epoch,
         )  # fmt: skip
 
-    async def answer_image(self, chat_id, user_text: str, image_path, *, private=False) -> Answer:
+    async def answer_image(
+        self, chat_id, user_text: str, image_path, *, private=False, epoch=None
+    ) -> Answer:
         """Analiza una imagen con el cerebro de visión."""
         self._log("User (Multimodal)", f"{user_text} [Imagen]")
-        private = self._privacy(chat_id, user_text, private)
+        epoch = self.history.epoch(chat_id) if epoch is None else epoch
+        private = self._privacy(chat_id, user_text, private, epoch)
         messages = [{"role": "user", "content": user_text, "images": [str(image_path)]}]
         try:
             logger.info("Enviando imagen al modelo para análisis...")
@@ -98,7 +105,8 @@ class MultimodalMixin:
 
         # El archivo de la imagen se borra tras procesarse: en el historial guardamos solo
         # texto. Guardar la ruta hacía fallar todas las respuestas posteriores del chat.
-        self.history.add_exchange(chat_id, f"[Te envié una imagen] {user_text}", reply.text)
+        history_text = f"[Te envié una imagen] {user_text}"
+        self.history.add_exchange(chat_id, history_text, reply.text, epoch=epoch)
         logger.info(f"Análisis multimodal completado en {latency_ms}ms | {used}")
         self._log(f"{self.persona.name} (visión)", f"({latency_ms}ms) {reply.text}")
         paragraphs = split_paragraphs(reply.text)

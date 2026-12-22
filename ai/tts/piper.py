@@ -13,6 +13,7 @@ logger = setup_logger("TTS_Service")
 
 class PiperEngine:
     name = "piper"
+    local = True
 
     def __init__(self, settings: dict):
         piper = settings.get("piper") or {}

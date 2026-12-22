@@ -16,7 +16,7 @@ from core.events import EventBus
 from core.logger import setup_logger
 from core.tasks.intents import best_match, understand
 from core.tasks.store import Task, TaskStore
-from core.tasks.when import numbers_as_digits, parse_when
+from core.tasks.when import numbers_as_digits, parse_when, valid_ts
 
 __all__ = ["Agenda", "Task", "TaskService", "TaskStore", "describe_when"]
 
@@ -40,8 +40,9 @@ ACTIONS = ("done", "reopen", "snooze", "delete")
 
 
 def describe_when(ts: float | None, now: datetime | None = None, *, deadline=False) -> str:
-    """«hoy a las 17:00», «mañana», «vie 20 nov a las 10:30»."""
-    if ts is None:
+    """«hoy a las 17:00», «mañana», «vie 20 nov a las 10:30». Vacío si no hay fecha o es
+    absurda (una fila vieja de la base no puede romper la lista ni los avisos)."""
+    if not valid_ts(ts):
         return ""
     now = now or datetime.now().astimezone()
     moment = datetime.fromtimestamp(ts).astimezone(now.tzinfo)
@@ -69,6 +70,7 @@ class Agenda:
 
     replies: list[str] = field(default_factory=list)
     context: str = ""
+    private: bool = False  # Las frases o el contexto llevan alguna tarea privada
 
 
 class TaskService:
@@ -108,6 +110,7 @@ class TaskService:
         notes = []
         for title, when in request.add:
             task = self.add(user, title, when=when, private=private)
+            agenda.private |= task.private
             agenda.replies.append(self.line("task_added", title=task.title, when=self._when(task)))
             notes.append(f"Se acaba de apuntar «{task.title}»{self._when(task)}.")
         if request.done:
@@ -117,10 +120,12 @@ class TaskService:
                 agenda.replies.append(self.line("task_done_unknown"))
             else:
                 task = self.complete(task_id)
+                agenda.private |= task.private
                 agenda.replies.append(self.line("task_done", title=task.title))
                 notes.append(f"Se marcó como hecha «{task.title}».")
         if request.show:
             pending = self.store.list(user, include_private=show_private)
+            agenda.private |= any(t.private for t in pending)
             agenda.replies.append(self.summary(pending, now))
             notes.append(
                 "Agenda real del usuario (no inventes otras tareas): "
@@ -160,6 +165,9 @@ class TaskService:
         if when is not None and when.found:
             due_at = when.due.timestamp()
             remind_at = when.remind.timestamp() if when.remind else None
+        for name, ts in (("due_at", due_at), ("remind_at", remind_at)):
+            if ts is not None and not valid_ts(ts):
+                raise ValueError(f"Fecha fuera de rango en {name} (entre 2000 y 2100)")
         if due_at is not None and remind_at is None and due_at > time.time():
             remind_at = due_at  # Con fecha y sin aviso propio: se avisa al vencer
         task = self.store.add(user, title, due_at=due_at, remind_at=remind_at, private=private,

@@ -138,3 +138,18 @@ def monitor_tracker():
     from core.system.replacement import ReplacementTracker
 
     return ReplacementTracker()
+
+
+def test_replacement_beyond_the_cap_still_withdraws_the_old_one():
+    """El reemplazo hereda la hora antigua: si cae fuera de `max_items`, la vieja no puede
+    quedarse como fantasma en los clientes."""
+    monitor, source, events, _ = make_replacing(
+        note(1, time=10.0), note(2, app="Otra", body="x", time=20.0), max_items=2
+    )
+    source.items = [i for i in source.items if i["id"] != 1]
+    source.items += [note(3, time=50.0), note(4, app="Otra", body="y", time=30.0)]
+    added, removed = asyncio.run(monitor.refresh_notifications())
+    assert (added, removed) == ([4], [1])
+    events = drain(events)
+    assert {"type": "system.notification_removed", "data": {"id": 1}} in events
+    assert [n["id"] for n in monitor.notifications()] == [4, 2]

@@ -9,6 +9,7 @@ Reglas para saber cuándo avisar:
 - «Antes del 15»: vence al empezar el 15 y se avisa la mañana anterior.
 """
 
+import math
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -29,6 +30,16 @@ NUMBER_WORDS = {
     "veintisiete": 27, "veintiocho": 28, "veintinueve": 29, "treinta": 30,
     "treinta y uno": 31, "treinta y una": 31,
 }  # fmt: skip
+
+# Fechas que la agenda acepta (2000 a 2100). Fuera de aquí son un error del cliente, y en
+# Windows convertirlas a fecha puede lanzar OSError u OverflowError
+MIN_TS, MAX_TS = 946_684_800, 4_102_444_800
+
+
+def valid_ts(ts, *, low: float = MIN_TS) -> bool:
+    """¿Es `ts` un epoch que se puede mostrar y guardar?"""
+    return isinstance(ts, int | float) and math.isfinite(ts) and low <= ts < MAX_TS
+
 
 _ACCENTS = str.maketrans("áéíóúüñÁÉÍÓÚÜÑ", "aeiouunAEIOUUN")
 
@@ -109,7 +120,19 @@ _HALF_HOUR = re.compile(r"\ben\s+media\s+hora\b")
 
 
 def parse_when(text: str, now: datetime, *, morning_hour: int = 9) -> When:
-    """Busca una fecha u hora en `text` (ya con números en cifras). `now` con zona horaria."""
+    """Busca una fecha u hora en `text` (ya con números en cifras). `now` con zona horaria.
+    Una fecha absurda («en 999999999 días», «de 1890») cuenta como que no dijo ninguna."""
+    try:
+        when = _parse_when(text, now, morning_hour=morning_hour)
+        if when.found and not valid_ts(when.due.timestamp()):
+            return When()
+    except (OverflowError, ValueError, OSError) as e:
+        logger.debug(f"Fecha fuera de rango: {type(e).__name__}")
+        return When()
+    return when
+
+
+def _parse_when(text: str, now: datetime, *, morning_hour: int) -> When:
     folded = fold(text)
     when = When()
 

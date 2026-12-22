@@ -64,7 +64,9 @@ class InboxMixin:
         # Nueva = no estaba en Windows antes (no una antigua que entra al quitar otra del tope);
         # quitada = ya no está en Windows (no la que sale del tope al llegar una nueva)
         added = [i for i in added if i in current]
-        removed = [i for i in removed if i not in replaced.values()]
+        # Si el reemplazo cae fuera del tope no se anuncia, así que la vieja sí se retira
+        silently = {replaced[i] for i in added if i in replaced}
+        removed = [i for i in removed if i not in silently]
         for notification_id in sorted(added, key=lambda i: current[i]["time"]):
             data = present(current[notification_id], hide_codes=self.hide_codes)
             if notification_id in replaced:
