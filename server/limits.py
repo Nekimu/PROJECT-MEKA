@@ -9,8 +9,8 @@ from collections import deque
 from dataclasses import dataclass
 
 from fastapi import Depends, HTTPException, Request, status
-from fastapi.responses import JSONResponse
 
+from server.errors import error_response
 from server.security import FULL, require_token
 
 UPLOAD_PATHS = frozenset({"/v1/voice", "/v1/files"})  # Multipart: tope `server.max_upload_mb`
@@ -116,7 +116,7 @@ class BodyLimit:
             await self.app(scope, receive, send)
             return
         declared = dict(scope.get("headers") or []).get(b"content-length", b"")
-        too_big = JSONResponse({"detail": "Cuerpo demasiado grande"}, status_code=413)
+        too_big = error_response(413, "Cuerpo demasiado grande")
         if declared.isdigit() and int(declared) > limit:
             await too_big(scope, receive, send)
             return

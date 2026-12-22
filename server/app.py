@@ -13,22 +13,20 @@ Documentación interactiva de la API: http://127.0.0.1:8765/docs
 import asyncio
 import contextlib
 import logging
-import math
 import threading
 import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.encoders import jsonable_encoder
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 
 from core.config import default_user
 from core.engine import MekaEngine
 from core.free_games import FreeGamesRadar
 from core.logger import setup_logger
 from server import logfilter
+from server.errors import install_error_handlers
 from server.limits import BodyLimit, Limits, RateLimiter
+from server.openapi import install_openapi
 from server.origins import add_browser_access
 from server.routes import ROUTERS
 from server.security import ConfigError, server_token, server_tokens
@@ -38,14 +36,6 @@ __all__ = ["API_VERSION", "ConfigError", "build_server", "create_app", "server_t
 logger = setup_logger("Server")
 
 API_VERSION = "1"
-
-
-async def validation_error(request, exc: RequestValidationError) -> JSONResponse:
-    """El 422 de siempre, sin Infinity/NaN en el `input` devuelto (JSON no los admite y la
-    respuesta acababa en un 500)."""
-    finite = {float: lambda v: v if math.isfinite(v) else str(v)}
-    detail = jsonable_encoder(exc.errors(), custom_encoder=finite)
-    return JSONResponse({"detail": detail}, status_code=422)
 
 
 def create_app(
@@ -130,9 +120,10 @@ def create_app(
         BodyLimit, max_upload=app.state.max_upload, max_json=app.state.limits.max_json_bytes
     )
     add_browser_access(app, server)
-    app.add_exception_handler(RequestValidationError, validation_error)
+    install_error_handlers(app)
     for router in ROUTERS:
         app.include_router(router)
+    install_openapi(app)
     return app
 
 

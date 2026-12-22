@@ -3,10 +3,9 @@
 import os
 import re
 
-from fastapi.responses import JSONResponse
-
 from core.config import is_loopback
 from core.logger import setup_logger
+from server.errors import error_response
 
 logger = setup_logger("Server")
 
@@ -119,7 +118,7 @@ class OriginGuard:
                 if scope["type"] == "websocket":
                     await send({"type": "websocket.close", "code": 1008})
                     return
-                response = JSONResponse({"detail": "Origen no permitido"}, status_code=403)
+                response = error_response(403, "Origen no permitido")
                 await response(scope, receive, send)
                 return
         await self.app(scope, receive, send)
