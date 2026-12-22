@@ -188,7 +188,7 @@ ALLOWED_USER_IDS=123456789
 | Que recuerde algo | *«recuerda esto: mi color favorito es el azul»* |
 | Preguntarle | *«¿te acuerdas de mi color favorito?»* |
 | Ver sus recuerdos | `/recuerdos` |
-| Borrar tus recuerdos | `/olvidar` |
+| Borrar tus recuerdos (lo apruebas en la isla) | `/olvidar` |
 | Empezar de cero | `/reset` (olvida la conversación, no los recuerdos) |
 
 ## 🔌 Canales y API
@@ -479,7 +479,7 @@ Se generan al ejecutar o son personales (ignorados por git): `data/` (la base de
 
 - 🔑 Los **tokens** viven en `.env`, excluido de git, o en `data/` (también fuera de git). Nunca los subas al repositorio.
 - 🏠 **MEKA Core solo escucha en este equipo** (`127.0.0.1`) y **siempre exige token**: el de `.env` o uno generado en `data/api_token` (fuera de git).
-- 🔐 **Dos alcances**: el token completo (la isla) ve lo privado y responde a los permisos de las manos; el token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`, usado por MCP y Telegram) nunca recibe datos privados —el servidor ignora `include_private=true`— ni puede aprobar permisos (403). Un agente con shell sigue pudiendo leer `data/` si corre con tu mismo usuario de Windows: el límite real es el aislamiento de las manos.
+- 🔐 **Dos alcances, decididos por el servidor**: el token completo (la isla) ve lo privado y responde a los permisos. El token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`, usado por MCP y Telegram) solo abre lo que usan esos canales (`server/access.py`; el resto, 403): sus peticiones son siempre `remote`, solo toca las conversaciones `telegram:*`, `remote:*` y la de MCP (`mcp.session`), las tareas privadas no existen para él (404), borrar la memoria pide permiso en la isla, no lee notificaciones, sistema, concentración ni proactividad, publica solo estado, emoción y `radar.alert` sin enlace libre, y por el WebSocket recibe únicamente `reminder.due` y `nudge` aptos para salir del equipo. Telegram y MCP comparten ese token: quien lo tenga puede usar las conversaciones de ambos. Un agente con shell sigue pudiendo leer `data/` si corre con tu mismo usuario de Windows: el límite real es el aislamiento de las manos.
 - 🌐 El servidor **rechaza webs ajenas** (cabecera Origin): una página cualquiera no puede usar tu MEKA desde el navegador. Solo el Core, la mascota, `tauri://localhost` y los orígenes de `server.allowed_origins`; `server.strict_origins: true` cierra además el «cualquier puerto local» transitorio.
 - 👤 **`ALLOWED_USER_IDS`** decide quién puede hablar con el bot.
 - 🧱 El **historial** se separa por chat y los **recuerdos** por usuario: nadie puede leer lo que otra persona le contó al asistente.

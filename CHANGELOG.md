@@ -4,6 +4,17 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Seguridad y privacidad (paquete G, T-106 y T-107; contrato 1.16)
+- **El servidor decide el alcance del token remoto** (Telegram, MCP), no el cliente: `server/access.py` cierra toda ruta que no esté decidida. Ya no lee notificaciones, sistema, tareas privadas ni conversaciones de la isla, y por el WebSocket solo recibe `reminder.due` y `nudge` aptos para salir.
+- **`/olvidar` desde Telegram** pide permiso en la isla. El token remoto no puede publicar `message` ni alertas con enlaces libres.
+- **Voz**: lo privado (o las respuestas con datos privados) solo se sintetiza con un motor local; sin él, llega como texto. Antes iba a edge-tts.
+- **Agenda**: fechas entre 2000 y 2100; una fecha absurda ya guardada no rompe la lista ni bloquea los demás avisos.
+- **Reinicio**: una respuesta en curso al reiniciar la conversación no se guarda en la nueva.
+- **Ollama** solo cuenta como local en este equipo y con modelos que no sean de nube; `local: true` para otra máquina tuya.
+- **Presupuesto**: suma los tokens de caché de Claude, los rechazos facturados y el razonamiento de Gemini; avisa si un proveedor no tiene precio.
+- Tope de cuerpo en todas las escrituras, mejor detección de contraseñas y `github_pat_`, y retirada de notificaciones cuyo reemplazo cae fuera del tope.
+- `scripts/tareas.py` reintenta si Windows bloquea un instante el archivo del tablero.
+
 ### Seguridad (paquete D, cierra T-092)
 - **Orígenes estrictos activados**: solo la isla (`127.0.0.1:8766`/`localhost:8766`, o `MEKA_UI_PORT`) y el propio Core; `server.strict_origins: true`.
 - **Token del WebSocket fuera de la URL**: subprotocolo `meka.token.<token>` o cabecera; `?token=` queda obsoleto (`server.allow_query_token`) y los logs lo redactan.
