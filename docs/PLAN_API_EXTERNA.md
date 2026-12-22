@@ -1,6 +1,6 @@
 # Paquete H: abrir la API de MEKA a otros servicios del mismo equipo
 
-Estado: **diseño, pendiente de aprobación**. Se apoya en G1 (acceso remoto decidido por el
+Estado: **olas 1 a 3 implementadas** (T-108 a T-112, contrato 1.18); olas 4 y 5 sin aprobar. Se apoya en G1 (acceso remoto decidido por el
 servidor: `server/access.py`, `event_rules.py`, `remote_view.py`, `security.py`, `limits.py`).
 G1 estaba sin cerrar al redactarlo: antes de empezar, revisar que sus conceptos sigan igual.
 

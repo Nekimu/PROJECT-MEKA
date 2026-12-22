@@ -224,6 +224,16 @@ gemini mcp add -s project meka /ruta/a/PROJECT-MEKA/venv/Scripts/python.exe /rut
 
 Comprueba la conexión con `claude mcp list` o `gemini mcp list` (debe decir *Connected*). Las herramientas que tocan la mascota o la memoria necesitan MEKA Core en marcha; si está apagado, responden con un error claro en lugar de romper la conexión.
 
+**Dale su propio token a cada agente.** Así solo tiene los permisos que elijas, el diálogo de permiso puede decir quién pregunta y puedes revocarlo sin afectar a los demás:
+
+```bash
+python scripts/clientes.py crear claude --preset claude   # muestra el token una sola vez
+python scripts/clientes.py limites claude --tope-usd 2    # tope mensual de nube (opcional)
+python scripts/clientes.py revocar claude
+```
+
+Pásalo al servidor MCP en la variable de entorno `MEKA_CLIENT_TOKEN` (Telegram usa `MEKA_TELEGRAM_TOKEN` en `.env`). Sin ella se usa el token remoto compartido. Esto no aísla a un agente con terminal que corra con tu mismo usuario: podría leer `data/api_token`.
+
 | Herramienta | Qué hace |
 |---|---|
 | `pet_status` | Avisa a la mascota de que el agente empieza (`working`), termina (`done`) o falla (`error`) una tarea |

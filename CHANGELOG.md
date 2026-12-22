@@ -4,6 +4,16 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### API para otros servicios (paquete H, olas 1 a 3: T-108 a T-112; contrato 1.18)
+- **Un token por servicio** con permisos propios: `scripts/clientes.py` lo crea (se muestra una vez), lo limita, lo rota y lo revoca. Los permisos solo restan a lo que ya permite el token remoto; ninguno abre notificaciones ni datos privados.
+- **Identidad**: la fija el token, no lo que diga el servicio. Cada uno solo entra en sus conversaciones. `GET /v1/client/me` dice quién es y qué puede hacer.
+- **Diálogo de permiso**: campo `client` con el servicio que lo pide. Máximo de permisos pendientes por servicio (2; 5 para el token remoto heredado, también en las manos).
+- **Revocar** cierra su WebSocket y anula lo que tuviera esperando permiso.
+- **Gasto**: uso de nube por servicio y tope mensual opcional; agotado, solo modelos locales, y sin ninguno capaz, 429 `client_budget_exhausted`.
+- **Chat sin permisos de memoria o tareas**: no guarda, no consulta ni apunta nada, y lo dice.
+- **Errores con código** (`code` junto a `detail`) y autenticación documentada en OpenAPI.
+- **Manos**: no se crean nombres con caracteres invisibles o que invierten el texto; los que ya existen se muestran escapados en el diálogo.
+
 ### Seguridad y privacidad (paquete G, T-106 y T-107; contrato 1.16)
 - **El servidor decide el alcance del token remoto** (Telegram, MCP), no el cliente: `server/access.py` cierra toda ruta que no esté decidida. Ya no lee notificaciones, sistema, tareas privadas ni conversaciones de la isla, y por el WebSocket solo recibe `reminder.due` y `nudge` aptos para salir.
 - **`/olvidar` desde Telegram** pide permiso en la isla. El token remoto no puede publicar `message` ni alertas con enlaces libres.
