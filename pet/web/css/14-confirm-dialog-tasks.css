@@ -88,6 +88,37 @@ html[data-theme="light"] .confirm-danger-badge {
   border-color: rgba(220, 38, 38, 0.45);
 }
 
+/* T-113: servicio solicitante (client), contador de cola FIFO y rutas completas */
+.confirm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-inline-size: 0; }
+.confirm-meta[hidden], .confirm-client-badge[hidden], .confirm-queue-badge[hidden],
+.confirm-paths[hidden], .confirm-danger-badge[hidden], .confirm-preview[hidden] { display: none !important; }
+.confirm-client-badge {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; line-height: 1.25; max-inline-size: 100%; overflow-wrap: anywhere;
+  color: #e2e8f0; background: rgba(148, 163, 184, 0.16); border: 1px solid rgba(148, 163, 184, 0.34);
+}
+.confirm-client-badge[data-external="true"] {
+  color: #bae6fd; background: rgba(14, 165, 233, 0.22); border-color: rgba(56, 189, 248, 0.52);
+}
+.confirm-queue-badge {
+  margin-inline-start: auto; display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: #f3e8ff; background: rgba(139, 92, 246, 0.26); border: 1px solid rgba(192, 132, 252, 0.52);
+}
+.confirm-paths {
+  padding: 5px 8px; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px; line-height: 1.38; color: rgba(226, 232, 240, 0.94);
+  background: rgba(15, 23, 42, 0.44); border: 1px solid rgba(255, 255, 255, 0.12);
+  max-block-size: 64px; overflow-y: auto; overflow-x: hidden;
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; scrollbar-width: none; -ms-overflow-style: none;
+}
+.confirm-paths::-webkit-scrollbar { display: none; }
+#agentReplyDock .bubble__btn:disabled { opacity: 0.58; cursor: wait; pointer-events: none; }
+html[data-theme="light"] .confirm-client-badge { color: #1e293b; background: rgba(15, 23, 42, 0.08); border-color: rgba(15, 23, 42, 0.24); }
+html[data-theme="light"] .confirm-client-badge[data-external="true"] { color: #0369a1; background: rgba(14, 165, 233, 0.14); border-color: rgba(2, 132, 199, 0.45); }
+html[data-theme="light"] .confirm-queue-badge { color: #5b21b6; background: rgba(139, 92, 246, 0.15); border-color: rgba(109, 40, 217, 0.45); }
+html[data-theme="light"] .confirm-paths { color: #0f172a; background: rgba(241, 245, 249, 0.90); border-color: rgba(15, 23, 42, 0.16); }
+
 #stageNotifCard[data-notif-section="tasks"] #taskQuickForm:not([hidden]) {
   animation: notif-section-in 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

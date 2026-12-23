@@ -149,8 +149,13 @@
             <div class="agent-dock__head"><span class="agent-dock__speaker"><span class="agent-dock__dot" aria-hidden="true"></span><span id="agentDockSpeaker">Hana</span></span><span class="agent-dock__badge" id="agentDockBadge">En reposo</span><span class="brief-stack__counter" id="agentStackCounter" hidden>1/1</span><span class="agent-dock__meta" id="agentDockMeta"></span></div>
             <div class="brief-stack-wrap" id="agentStackWrap"><div class="brief-stack brief-stack--hanna" id="agentMessageStack" tabindex="0" role="region" aria-label="Últimos mensajes de Hana"></div></div>
             <div class="agent-dock__body" id="agentDockBody"><p class="agent-dock__text" id="agentDockText">Lista por aquí. Escríbeme o usa el micrófono cuando quieras.</p></div>
-            <span class="bubble__tag" id="bubbleTag" hidden>Autorización</span>
+            <div class="confirm-meta" id="confirmMetaRow" hidden>
+              <span class="bubble__tag" id="bubbleTag" hidden>Autorización</span>
+              <span class="confirm-client-badge" id="confirmClientBadge" hidden></span>
+              <span class="confirm-queue-badge" id="confirmQueueBadge" hidden></span>
+            </div>
             <span class="confirm-danger-badge" id="confirmDangerBadge" hidden>Acción sensible</span>
+            <div class="confirm-paths" id="confirmPaths" hidden></div>
             <pre class="confirm-preview" id="confirmPreview" hidden></pre>
             <div class="bubble__confirm" id="confirmBar" hidden><button type="button" class="bubble__btn bubble__btn--approve" id="confirmApprove">Permitir</button><button type="button" class="bubble__btn bubble__btn--reject" id="confirmReject">Cancelar</button></div>
           </div>

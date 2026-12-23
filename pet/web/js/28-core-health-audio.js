@@ -33,10 +33,10 @@
       }
       const data = await res.json();
       const list = Array.isArray(data.pending) ? data.pending : [];
-      if (list.length > 0) {
-        const oldest = list[0];
-        F.logActivity("confirm.pending", `${oldest.id}: ${oldest.action}`);
-        F.handleEvent({ type: "agent.confirm", data: oldest });
+      for (const item of list) {
+        if (!item || typeof item !== "object") continue;
+        F.logActivity("confirm.pending", `${item.id || "?"}: ${item.action || ""}`);
+        F.handleEvent({ type: "agent.confirm", data: item });
       }
     } catch (err) {
       F.reportCoreFetchError("GET /v1/confirmations", err);

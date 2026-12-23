@@ -167,68 +167,8 @@
         pulseState: "error",
       });
     },
-    "agent.confirm": (d) => {
-      const confirmId = d.id || `confirm-${Date.now()}`;
-      // Calcular duración precisa a partir de expires_at o timeout del Core
-      let durationMs = 120_000;
-      if (d.expires_at) {
-        const remainingSeconds = d.expires_at - (Date.now() / 1000);
-        durationMs = Math.max(2000, Math.round(remainingSeconds * 1000));
-      } else if (d.timeout) {
-        durationMs = Math.max(2000, d.timeout * 1000);
-      }
-      const details = d?.details && typeof d.details === "object" ? d.details : {};
-      const confirmDanger = Boolean(details.danger);
-      const confirmPreview = typeof details.preview === "string" ? details.preview : "";
-      F.play(
-        "thinking",
-        `¿Autorizas ${d.action || "ejecutar esta acción"}?`,
-        {
-          confirmId,
-          confirmPreview,
-          confirmDanger,
-          duration: durationMs,
-          pulseState: "surprise",
-          pulseText: `${confirmDanger ? "⚠️" : "🔐"} Autorizar: ${d.action || "acción"}`,
-        }
-      );
-    },
-    "agent.confirmed": (d) => {
-      // Cierra el diálogo de confirmación si se resolvió en otro cliente (ej. Telegram), API o timeout
-      if (S.pendingConfirmId && (!d.id || S.pendingConfirmId === d.id)) {
-        const hadQueued = S.pendingDockQueue.length > 0;
-        clearTimeout(S.bubbleTimer);
-        S.pendingConfirmId = null;
-        if (els.confirmBar) els.confirmBar.hidden = true;
-        if (els.bubbleTag) els.bubbleTag.hidden = true;
-        F.setConfirmDetailsUI("", false);
-        if (els.agentReplyDock) {
-          delete els.agentReplyDock.dataset.confirmPending;
-        }
-        F.ensureBubbleAlwaysHidden();
-        if (d.approved) {
-          F.play("celebrate", `Autorizado por ${d.by || "usuario"} ✨`, {
-            directToDock: true,
-            dockTone: "reply",
-            dockBadge: "✅ Autorizado",
-          });
-        } else {
-          F.play("idle", d.by === "timeout" ? "Tiempo de espera de autorización agotado." : "Acción cancelada.", {
-            directToDock: true,
-            dockTone: "idle",
-            dockBadge: "✕ Cancelado",
-          });
-        }
-        if (hadQueued) {
-          const seqAfterResolve = S.dockUpdateSeq;
-          setTimeout(() => {
-            if (!S.pendingConfirmId && S.dockUpdateSeq === seqAfterResolve) {
-              F.flushPendingDockQueue();
-            }
-          }, 1600);
-        }
-      }
-    },
+    "agent.confirm": (d) => F.enqueueConfirmation?.(d),
+    "agent.confirmed": (d) => F.handleConfirmationResolved?.(d),
     message: (d) => {
       const st = F.normalizeEmotion(d.emotion, d.text) || "happy";
       const avatarName = F.getCleanAvatarName(F.skin());
@@ -396,6 +336,12 @@
     if (els.proactiveBanner && !S.activeProactiveAlert) els.proactiveBanner.hidden = true;
     if (els.confirmBar && !S.pendingConfirmId) els.confirmBar.hidden = true;
     if (els.bubbleTag && !S.pendingConfirmId) els.bubbleTag.hidden = true;
+    if (!S.pendingConfirmId) {
+      if (els.confirmMetaRow) els.confirmMetaRow.hidden = true;
+      if (els.confirmClientBadge) els.confirmClientBadge.hidden = true;
+      if (els.confirmQueueBadge) els.confirmQueueBadge.hidden = true;
+      if (els.confirmPaths) els.confirmPaths.hidden = true;
+    }
     F.setStageView(F.briefToStageView(S.activeBrief));
     if (els.miniMusicBar) els.miniMusicBar.hidden = true;
     if (els.hudBatteryChip) els.hudBatteryChip.hidden = true;
