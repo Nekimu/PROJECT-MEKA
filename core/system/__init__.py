@@ -126,7 +126,10 @@ class SystemMonitor(InboxMixin):
             logger.warning("El sistema tardó en responder; los datos llegarán en unos segundos")
             return
         for error in (r for r in results if isinstance(r, Exception)):
-            logger.warning(f"Primera lectura del sistema fallida: {error}")
+            logger.warning(
+                f"Primera lectura del sistema fallida: {error}",
+                extra={"file_msg": f"Primera lectura del sistema fallida: {type(error).__name__}"},
+            )
         notifications = "—" if self._inbox is None else len(self._inbox)
         logger.info(
             f"Sistema: música={_seen(self.state['media'], 'title')} · "

@@ -154,7 +154,7 @@ def websocket_identity(websocket: WebSocket) -> tuple[caller.Caller | None, str 
             who = identify(app, protocol[len(TOKEN_SUBPROTOCOL) :])
             if who:
                 return who, protocol  # El navegador exige que se devuelva el mismo
-    if getattr(app.state, "allow_query_token", True):
+    if getattr(app.state, "allow_query_token", False):
         supplied = websocket.query_params.get("token")
         if supplied:
             who = identify(app, supplied)

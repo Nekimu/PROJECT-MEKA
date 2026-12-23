@@ -214,7 +214,8 @@ async def sticker_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Responde a stickers y registra su file_id para poder añadirlo a `telegram.stickers`."""
     sticker = update.effective_message.sticker
     logger.info(
-        f"Sticker recibido. file_id para config.yml -> telegram.stickers: {sticker.file_id}"
+        f"Sticker recibido. file_id para config.yml -> telegram.stickers: {sticker.file_id}",
+        extra={"file_msg": "Sticker recibido"},
     )
     stickers = _settings(context).stickers
     if stickers:
@@ -266,7 +267,8 @@ async def unauthorized_handler(update: Update, context: ContextTypes.DEFAULT_TYP
     user = update.effective_user
     if user:
         logger.warning(
-            f"Mensaje ignorado de usuario no autorizado: id={user.id} (@{user.username})"
+            f"Mensaje ignorado de usuario no autorizado: id={user.id} (@{user.username})",
+            extra={"file_msg": "Mensaje ignorado de usuario no autorizado"},
         )
     if not context.application.bot_data.get("allowed_ids") and update.effective_message:
         with contextlib.suppress(Exception):

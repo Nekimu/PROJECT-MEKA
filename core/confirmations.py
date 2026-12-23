@@ -85,7 +85,9 @@ class ConfirmationRegistry:
         )
         self._pending[confirmation.id] = confirmation
         self.bus.publish("agent.confirm", **confirmation.public())
-        logger.info(f"Pidiendo permiso ({confirmation.id}): {confirmation.action}")
+        asked = f"Pidiendo permiso ({confirmation.id})"
+        # La acción puede nombrar archivos o contenido: solo a la consola, nunca al archivo
+        logger.info(f"{asked}: {confirmation.action}", extra={"file_msg": asked})
         try:
             approved = await asyncio.wait_for(asyncio.shield(confirmation.future), timeout)
         except TimeoutError:

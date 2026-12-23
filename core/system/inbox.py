@@ -12,9 +12,21 @@ conservan la hora original y las acciones sobre la ID vieja siguen valiendo.
 
 import asyncio
 import contextlib
+import time
 
+from core.logger import setup_logger
 from core.system.notifications import NOTIFICATION_ACTIONS, allowed, present
 from core.system.replacement import ReplacementTracker
+
+logger = setup_logger("System")
+
+
+def _trace(change: str, item: dict, created: float, replaces: int | None = None):
+    """Traza DEBUG solo con metadatos: el título y el cuerpo nunca se registran."""
+    logger.debug(
+        f"Notificación {change} id={item['id']} app={item['app']} replaces={replaces} "
+        f"silent={replaces is not None} age_s={time.time() - created:.0f}"
+    )
 
 
 class InboxMixin:
@@ -55,6 +67,7 @@ class InboxMixin:
         everything = {n["id"] for n in visible}
         added = [n["id"] for n in visible if n["id"] not in seen]
         removed = [i for i in previous if i not in everything]
+        created = {n["id"]: n["time"] for n in visible}  # creation_time: el reemplazo la cambia
         replaced = {} if first_read else self._match_replacements(visible, added, previous, removed)
         current = {n["id"]: n for n in visible[: self.max_notifications]}
         self._inbox, self._seen = current, everything
@@ -71,10 +84,14 @@ class InboxMixin:
             data = present(current[notification_id], hide_codes=self.hide_codes)
             if notification_id in replaced:
                 data.update(replaces=replaced[notification_id], silent=True)
+            old = replaced.get(notification_id)
+            change = "nueva" if old is None else "reemplazo"
+            _trace(change, current[notification_id], created[notification_id], old)
             self.bus.publish(
                 "system.notification", **{k: v for k, v in data.items() if v is not None}
             )
         for notification_id in removed:
+            _trace("quitada", previous[notification_id], previous[notification_id]["time"])
             self.bus.publish("system.notification_removed", id=notification_id)
         return added, removed
 

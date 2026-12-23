@@ -67,11 +67,11 @@ def test_websocket_remoto_es_de_solo_lectura(tmp_path):
     resueltos = []
     engine.confirmations.resolve = lambda *a, **k: resueltos.append(a) or True
     with make_client(engine, token="secreto") as client:
-        with client.websocket_connect("/v1/events?token=remoto") as ws:
+        with client.websocket_connect("/v1/events", subprotocols=["meka.token.remoto"]) as ws:
             ws.send_json({"type": "user.confirm", "data": {"id": "x", "approved": True}})
             engine.bus.publish("reminder.due", id=1, title="x", text="x", remote=True)
             assert ws.receive_json()["type"] == "reminder.due"
-        with client.websocket_connect("/v1/events?token=secreto") as ws:
+        with client.websocket_connect("/v1/events", headers=AUTH) as ws:
             ws.send_json({"type": "user.confirm", "data": {"id": "y", "approved": True}})
             client.post("/v1/events", json={"type": "budget.low"}, headers=AUTH)
             assert ws.receive_json()["type"] == "budget.low"

@@ -26,7 +26,7 @@ def rest_routes() -> list[dict]:
                 for method in sorted(route.methods - {"HEAD"}):
                     routes.append({"method": method, "path": route.path, "auth": auth})
             elif isinstance(route, APIWebSocketRoute):
-                # Token por ?token= o Authorization (server/security.py)
+                # Token por subprotocolo o Authorization (server/security.py)
                 routes.append({"method": "WEBSOCKET", "path": route.path, "auth": True})
     return sorted(routes, key=lambda r: (r["path"], r["method"]))
 

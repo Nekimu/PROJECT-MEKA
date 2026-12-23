@@ -19,6 +19,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from core import logfile
 from core.clients import ClientStore
 from core.config import default_user
 from core.engine import MekaEngine
@@ -123,8 +124,8 @@ def create_app(
     app.state.mcp_session = str((config.get("mcp") or {}).get("session") or "mcp")
     app.state.limits = Limits.from_config(server)
     app.state.limiter = RateLimiter(app.state.limits)
-    # Transitorio: el token por ?token= en la URL del WebSocket (obsoleto; queda en logs)
-    app.state.allow_query_token = bool(server.get("allow_query_token", True))
+    # Obsoleto y apagado: el token por ?token= en la URL del WebSocket (queda en logs)
+    app.state.allow_query_token = bool(server.get("allow_query_token", False))
 
     app.add_middleware(
         BodyLimit, max_upload=app.state.max_upload, max_json=app.state.limits.max_json_bytes
@@ -169,4 +170,5 @@ def build_server(config: dict, engine: MekaEngine | None = None):
     if not any(isinstance(f, QuietPolling) for f in access.filters):
         access.addFilter(QuietPolling())
     logfilter.install()  # El token (?token=) nunca llega a los registros
+    logfile.attach("uvicorn")  # Errores del servidor al archivo (sin el registro de accesos)
     return uvicorn.Server(uvicorn_config)

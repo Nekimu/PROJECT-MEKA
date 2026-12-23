@@ -276,7 +276,7 @@ def test_websocket_requires_token(tmp_path):
     with make_client(make_engine(tmp_path), token="secreto") as client:
         with pytest.raises(WebSocketDisconnect), client.websocket_connect("/v1/events") as ws:
             ws.receive_json()
-        with client.websocket_connect("/v1/events?token=secreto") as ws:
+        with client.websocket_connect("/v1/events", subprotocols=["meka.token.secreto"]) as ws:
             client.post("/v1/events", json={"type": "budget.low"}, headers=AUTH)
             assert ws.receive_json()["type"] == "budget.low"
 

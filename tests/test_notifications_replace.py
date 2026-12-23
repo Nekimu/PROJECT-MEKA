@@ -1,6 +1,9 @@
 """Reemplazo de notificaciones (T-102): WhatsApp cambia su toast por otro con otra ID."""
 
 import asyncio
+import logging
+import re
+import time
 
 from core import contract
 from tests.test_notifications import drain, make_inbox, note
@@ -153,3 +156,56 @@ def test_replacement_beyond_the_cap_still_withdraws_the_old_one():
     events = drain(events)
     assert {"type": "system.notification_removed", "data": {"id": 1}} in events
     assert [n["id"] for n in monitor.notifications()] == [4, 2]
+
+
+# ---------------------------------------------------------------- refrescos tras una ausencia
+
+
+def test_old_toast_reposted_after_long_absence_is_silent():
+    monitor, source, events, clock = make_replacing(note(1, time=10.0))
+    source.items = []
+    asyncio.run(monitor.refresh_notifications())
+    drain(events)
+    clock.now += 3600
+    source.items = [note(2, time=10.0)]  # Mismo contenido y la misma creation_time: es el de antes
+    asyncio.run(monitor.refresh_notifications())
+    (event,) = drain(events)
+    assert event["data"]["replaces"] == 1 and event["data"]["silent"] is True
+
+
+def test_identical_but_newer_message_after_absence_still_sounds():
+    monitor, source, events, clock = make_replacing(note(1, time=10.0))
+    source.items = []
+    asyncio.run(monitor.refresh_notifications())
+    drain(events)
+    clock.now += 3600
+    source.items = [note(2, time=10.5)]
+    asyncio.run(monitor.refresh_notifications())
+    (event,) = drain(events)
+    assert event["data"]["id"] == 2 and "silent" not in event["data"]
+
+
+def test_traces_carry_only_metadata(caplog):
+    logger = logging.getLogger("meka.System")
+    logger.addHandler(caplog.handler)
+    level = logger.level
+    logger.setLevel(logging.DEBUG)
+    try:
+        now = time.time()
+        monitor, source, _, _ = make_replacing(note(1, title="Ana", body="secreto", time=now))
+        source.items.append(note(2, title="Beto", body="privado", time=now - 120))
+        asyncio.run(monitor.refresh_notifications())
+        swap(source, 1, 3, title="Ana", body="secreto", time=now)
+        asyncio.run(monitor.refresh_notifications())
+        source.items = []
+        asyncio.run(monitor.refresh_notifications())
+    finally:
+        logger.removeHandler(caplog.handler)
+        logger.setLevel(level)
+    lines = [r.getMessage() for r in caplog.records if r.levelno == logging.DEBUG]
+    text = "\n".join(lines)
+    assert re.search(r"nueva id=2 app=WhatsApp replaces=None silent=False age_s=12\d", text)
+    assert re.search(r"reemplazo id=3 app=WhatsApp replaces=1 silent=True age_s=\d", text)
+    assert re.search(r"quitada id=3 app=WhatsApp", text)
+    for content in ("Ana", "Beto", "secreto", "privado"):
+        assert content not in text

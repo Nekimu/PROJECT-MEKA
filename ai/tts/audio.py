@@ -34,7 +34,10 @@ async def to_ogg_opus(path: Path) -> Path:
         return path
 
     if process.returncode != 0:
-        logger.warning(f"FFmpeg no pudo convertir el audio: {stderr.decode(errors='ignore')}")
+        logger.warning(
+            f"FFmpeg no pudo convertir el audio: {stderr.decode(errors='ignore')}",
+            extra={"file_msg": "FFmpeg no pudo convertir el audio"},
+        )
         ogg_path.unlink(missing_ok=True)
         return path
     path.unlink(missing_ok=True)

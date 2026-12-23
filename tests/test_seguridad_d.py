@@ -60,13 +60,11 @@ def test_origenes_transitorios_siguen_permitiendo_cualquier_puerto(tmp_path):
 # ---------------------------------------------------------------------- token del WebSocket
 
 
-def test_token_por_subprotocolo_cabecera_y_query(tmp_path):
+def test_token_por_subprotocolo_y_cabecera(tmp_path):
     with make_client(make_engine(tmp_path), token="secreto") as client:
         with client.websocket_connect("/v1/events", subprotocols=["meka.token.secreto"]) as ws:
             assert ws.accepted_subprotocol == "meka.token.secreto"
         with client.websocket_connect("/v1/events", headers=AUTH) as ws:
-            assert ws.accepted_subprotocol is None
-        with client.websocket_connect("/v1/events?token=secreto") as ws:  # Obsoleto
             assert ws.accepted_subprotocol is None
         for malo in (["meka.token.otro"], ["meka.v1"]):
             with (
@@ -85,6 +83,24 @@ def test_el_token_remoto_por_subprotocolo_es_solo_lectura(tmp_path):
         ws.send_json({"type": "user.message", "data": {"text": "hola"}})
     llamadas = engine.ai.providers["ollama"].client.calls
     assert not [c for c in llamadas if c["messages"]]  # (el único aviso es la descarga al cerrar)
+
+
+def test_query_token_desactivado_por_defecto(tmp_path):
+    with (
+        make_client(make_engine(tmp_path), token="secreto") as client,
+        pytest.raises(WebSocketDisconnect),
+        client.websocket_connect("/v1/events?token=secreto"),
+    ):
+        pass
+
+
+def test_query_token_activado_sigue_funcionando(tmp_path):
+    engine = make_engine(tmp_path)
+    with (
+        make_client(engine, token="secreto", allow_query_token=True) as client,
+        client.websocket_connect("/v1/events?token=secreto") as ws,
+    ):
+        assert ws.accepted_subprotocol is None
 
 
 def test_query_token_se_puede_desactivar(tmp_path):

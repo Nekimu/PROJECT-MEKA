@@ -56,7 +56,10 @@ class PiperEngine:
             return None
 
         if process.returncode != 0:
-            logger.error(f"Error en Piper: {stderr.decode(errors='ignore')}")
+            logger.error(
+                f"Error en Piper: {stderr.decode(errors='ignore')}",  # Puede repetir el texto
+                extra={"file_msg": "Error en Piper (detalle solo en la consola)"},
+            )
             output_path.unlink(missing_ok=True)
             return None
         return output_path

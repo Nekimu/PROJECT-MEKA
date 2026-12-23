@@ -5,6 +5,10 @@ app:
   name: "Project MEKA"
   log_level: "INFO"          # DEBUG | INFO | WARNING | ERROR
   log_conversations: true    # Imprime la conversación en la consola
+  log_file:                  # Registro del Core en data/logs/core.log: nunca conversaciones ni contenido
+    enabled: true
+    max_mb: 2                # Tamaño de cada archivo antes de rotar
+    backups: 3               # Copias antiguas que se conservan (core.log.1, .2, .3)
 
 # MEKA Core: servidor local (REST + WebSocket) al que se conectan todos los canales
 server:
@@ -15,7 +19,7 @@ server:
   # generados en data/api_token y data/api_token_remote. La API siempre exige token.
   allowed_origins: []        # Webs extra que pueden conectarse (p. ej. https://app.example.invalid); el Core y tauri://localhost ya lo tienen
   strict_origins: true       # true = solo el Core, la isla (127.0.0.1/localhost:8766, o MEKA_UI_PORT), tauri y allowed_origins. false (TRANSITORIO) = cualquier puerto local
-  allow_query_token: true    # TRANSITORIO/OBSOLETO: acepta el token en la URL del WebSocket (?token=), que queda en logs. Usa el subprotocolo «meka.token.<token>» o Authorization; pon false al migrar la isla
+  allow_query_token: false   # OBSOLETO: true acepta el token en la URL del WebSocket (?token=), que queda en logs. Usa el subprotocolo «meka.token.<token>» o Authorization
   allowed_hosts: []          # Con host local, solo se aceptan peticiones a 127.0.0.1/localhost (evita el «DNS rebinding»); añade aquí otros nombres de este equipo
   max_upload_mb: 20          # Tamaño máximo de notas de voz, imágenes y documentos (se corta antes de leerlo entero: 413)
   limits:                    # Protección contra abuso (en memoria; 413 cuerpo grande, 429 demasiado)

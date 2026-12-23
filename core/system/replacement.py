@@ -8,6 +8,10 @@ nunca se escribe en disco ni en el log) dentro de una ventana de tiempo:
     mensajería (WhatsApp, Telegram, Teams...)  600 s   (90 s si el cuerpo es muy corto)
     el resto                                     15 s
 
+Fuera de la ventana solo es reemplazo si su hora de creación no es posterior a la de la quitada
+(la app repone, tras una ausencia, un aviso que ya sonó): un mensaje nuevo, aunque repita el
+texto, se crea después y siempre suena.
+
 Un descarte del usuario suprime la misma huella (mensajería 30 min, 5 min si es corto; resto 15 s).
 """
 
@@ -78,10 +82,13 @@ class ReplacementTracker:
             self._prune(self._removed, lambda v: v["at"])
 
     def take_replaced(self, item: dict) -> dict | None:
-        """Si `item` es el reemplazo de una quitada hace poco, la devuelve (y la consume)."""
+        """Si `item` es el reemplazo de una quitada, la devuelve (y la consume)."""
         fp = self.fingerprint(item)
         old = self._removed.get(fp) if fp else None
-        if old is None or self.clock() - old["at"] > self.replace_window(item):
+        if old is None:
+            return None
+        expired = self.clock() - old["at"] > self.replace_window(item)
+        if expired and item["time"] > old["time"]:  # Creada después: es un mensaje nuevo
             return None
         del self._removed[fp]
         return old

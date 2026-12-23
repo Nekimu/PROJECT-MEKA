@@ -144,7 +144,8 @@ class ClientSession:
             if not self.engine.confirmations.resolve(
                 str(data["id"]), bool(data.get("approved")), by=self.name
             ):
-                logger.info(f"user.confirm para un permiso que ya no está pendiente: {data['id']}")
+                stale = "user.confirm para un permiso que ya no está pendiente"
+                logger.info(f"{stale}: {data['id']}", extra={"file_msg": stale})
         else:
             logger.debug(f"Mensaje de cliente sin manejar: {type_}")
 
