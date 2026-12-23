@@ -30,14 +30,17 @@ func TestWebHandlerServesPixelArtAndManifest(t *testing.T) {
 	defer ts.Close()
 
 	cases := []struct {
-		path        string
-		contentType string
+		path         string
+		contentType  string
+		cacheControl string
 	}{
-		{"/healthz", "application/json"},
-		{"/index.html", "text/html"},
-		{"/skins/manifest.js", "application/javascript"},
-		{"/skins/hana/idle.webp", "image/webp"},
-		{"/skins/2b/idle.webp", "image/webp"},
+		{"/healthz", "application/json", ""},
+		{"/index.html", "text/html", "no-cache"},
+		{"/pet.css", "text/css", "no-cache"},
+		{"/favicon.ico", "image/x-icon", "max-age=3600"},
+		{"/skins/manifest.js", "application/javascript", "no-cache"},
+		{"/skins/hana/idle.webp", "image/webp", "max-age=3600"},
+		{"/skins/2b/idle.webp", "image/webp", "max-age=3600"},
 	}
 
 	for _, tc := range cases {
@@ -58,17 +61,55 @@ func TestWebHandlerServesPixelArtAndManifest(t *testing.T) {
 		if !strings.Contains(ct, tc.contentType) {
 			t.Errorf("GET %s Content-Type = %q; se esperaba que contuviera %q", tc.path, ct, tc.contentType)
 		}
+		if tc.cacheControl != "" {
+			cc := resp.Header.Get("Cache-Control")
+			if !strings.Contains(cc, tc.cacheControl) {
+				t.Errorf("GET %s Cache-Control = %q; se esperaba que contuviera %q", tc.path, cc, tc.cacheControl)
+			}
+		}
 	}
 }
 
 func TestBuildCompanionURL(t *testing.T) {
 	cfg := Config{
-		CoreURL: "ws://127.0.0.1:8765/v1/events",
+		CoreURL: "ws://127.0.0.1:8765/v1/events?token=leaked-core-tok&keep=1",
+		Token:   "secret-api-token-123",
 		Skin:    "hana",
 	}
-	got := buildCompanionURL("127.0.0.1:54321", cfg)
+	got := buildCompanionURL("127.0.0.1:8766", cfg)
 	if !strings.Contains(got, "desktop=1") || !strings.Contains(got, "skin=hana") {
 		t.Fatalf("URL generada inesperada: %s", got)
+	}
+	if strings.Contains(got, "token=") || strings.Contains(got, "secret-api-token-123") || strings.Contains(got, "leaked-core-tok") {
+		t.Fatalf("la URL companion nunca debe contener token en query: %s", got)
+	}
+	if !strings.Contains(got, "keep%3D1") {
+		t.Fatalf("parámetros no secretos de core deben preservarse: %s", got)
+	}
+}
+
+func TestBuildWebViewInitScript(t *testing.T) {
+	emptyScript := buildWebViewInitScript("   ")
+	if strings.Contains(emptyScript, "__MEKA_API_TOKEN__") {
+		t.Fatalf("token vacío no debe inyectar __MEKA_API_TOKEN__: %s", emptyScript)
+	}
+	if !strings.Contains(emptyScript, "window.MEKA_NATIVE = true") {
+		t.Fatalf("debe conservar flag MEKA_NATIVE: %s", emptyScript)
+	}
+
+	tok := "tok_abc-123"
+	script := buildWebViewInitScript(tok)
+	if !strings.Contains(script, `Object.defineProperty(window, "__MEKA_API_TOKEN__", { value: "tok_abc-123"`) {
+		t.Fatalf("script init inesperado: %s", script)
+	}
+
+	tricky := "a\"b\\c\n</script><script>alert(1)</script>"
+	safeScript := buildWebViewInitScript(tricky)
+	if strings.Contains(safeScript, "</script>") || strings.Contains(safeScript, "\n") {
+		t.Fatalf("caracteres peligrosos no fueron escapados por json.Marshal: %s", safeScript)
+	}
+	if !strings.Contains(safeScript, `\u003c/script\u003e`) {
+		t.Fatalf("esperaba escape HTML-safe de </script>: %s", safeScript)
 	}
 }
 
@@ -423,5 +464,34 @@ func TestLoadProjectDotEnvAndBackfillConfig(t *testing.T) {
 	}
 	if cfg.RadarSheetURL == "" {
 		t.Fatalf("RadarSheetURL backfill vacío")
+	}
+}
+
+func TestNewWebHandlerETagAndNotModified(t *testing.T) {
+	t.Parallel()
+
+	tmpDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tmpDir, "app.js"), []byte("console.log('ok');"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	h := newWebHandler(tmpDir)
+
+	req1 := httptest.NewRequest(http.MethodGet, "/app.js", nil)
+	rec1 := httptest.NewRecorder()
+	h.ServeHTTP(rec1, req1)
+	if rec1.Code != http.StatusOK {
+		t.Fatalf("primer GET /app.js = %d, want 200", rec1.Code)
+	}
+	etag := rec1.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("esperaba ETag en respuesta estática")
+	}
+
+	req2 := httptest.NewRequest(http.MethodGet, "/app.js", nil)
+	req2.Header.Set("If-None-Match", etag)
+	rec2 := httptest.NewRecorder()
+	h.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusNotModified {
+		t.Fatalf("GET con If-None-Match = %d, want 304", rec2.Code)
 	}
 }

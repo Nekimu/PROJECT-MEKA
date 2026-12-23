@@ -4,7 +4,9 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestWindowTransparencyStyles(t *testing.T) {
@@ -148,5 +150,91 @@ func TestIsDisallowedRadarSpreadsheetURL(t *testing.T) {
 		if isDisallowedRadarSpreadsheetURL(raw) {
 			t.Errorf("isDisallowedRadarSpreadsheetURL(%q) = true; esperado false", raw)
 		}
+	}
+}
+
+func TestComputeWebViewCacheStampRecursive(t *testing.T) {
+	webDir := t.TempDir()
+	for _, sub := range []string{"css", "js", "skins"} {
+		if err := os.MkdirAll(filepath.Join(webDir, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write := func(rel, content string) {
+		p := filepath.Join(webDir, rel)
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("index.html", "<html></html>")
+	write("css/01-base.css", "body{}")
+	write("js/00-core.js", "console.log(1)")
+	write("skins/manifest.js", "window.SKINS=[]")
+
+	stamp1 := computeWebViewCacheStamp(webDir)
+	if stamp1 == "" {
+		t.Fatal("computeWebViewCacheStamp devolvió cadena vacía")
+	}
+
+	// Cambiar un módulo CSS en subcarpeta debe invalidar el stamp automáticamente
+	write("css/01-base.css", "body{color:red}")
+	stamp2 := computeWebViewCacheStamp(webDir)
+	if stamp2 == stamp1 {
+		t.Fatalf("el stamp debe cambiar al modificar css/01-base.css (%s == %s)", stamp1, stamp2)
+	}
+
+	// Cambiar un módulo JS en subcarpeta también debe invalidar el stamp
+	write("js/00-core.js", "console.log(222)")
+	stamp3 := computeWebViewCacheStamp(webDir)
+	if stamp3 == stamp2 {
+		t.Fatalf("el stamp debe cambiar al modificar js/00-core.js (%s == %s)", stamp2, stamp3)
+	}
+}
+
+func TestAdaptiveSnippingPollInterval(t *testing.T) {
+	t.Parallel()
+	if got := nextSnippingPollInterval(false, false, false, 0); got != 2500*time.Millisecond {
+		t.Fatalf("hidden = %v, want 2500ms", got)
+	}
+	if got := nextSnippingPollInterval(true, true, false, 20); got != 650*time.Millisecond {
+		t.Fatalf("active = %v, want 650ms", got)
+	}
+	if got := nextSnippingPollInterval(true, false, false, 12); got != 2000*time.Millisecond {
+		t.Fatalf("steady idle = %v, want 2000ms", got)
+	}
+}
+
+func TestComputeIslandRegionBoundsClientScaleAndHalo(t *testing.T) {
+	t.Parallel()
+	pill := rectF{Left: 82, Top: 8, Right: 318, Bottom: 54}
+
+	// 1. Si el área cliente es 400x600 (escala 1.0 real), debe ignorar un dpiScale=1.5 erróneo
+	l, top, r, b, ell, ok := computeIslandRegionBounds(pill, FixedWindowWidth, FixedWindowHeight, 1.5)
+	if !ok {
+		t.Fatalf("computeIslandRegionBounds devolvió ok=false")
+	}
+	if l != 70 || top != 0 || r != 330 || b != 68 {
+		t.Fatalf("límites 1.0x inesperados: (%d,%d)-(%d,%d), esperado (70,0)-(330,68)", l, top, r, b)
+	}
+	if ell != 62 {
+		t.Fatalf("elipse 1.0x = %d, esperado 62", ell)
+	}
+
+	// 2. A 150% real (cliente 600x900), debe escalar a 1.5x dentro de 600x900
+	l2, top2, r2, b2, ell2, ok2 := computeIslandRegionBounds(pill, 600, 900, 1.0)
+	if !ok2 {
+		t.Fatalf("computeIslandRegionBounds 1.5x devolvió ok=false")
+	}
+	if l2 != 105 || top2 != 0 || r2 != 495 || b2 != 102 {
+		t.Fatalf("límites 1.5x inesperados: (%d,%d)-(%d,%d), esperado (105,0)-(495,102)", l2, top2, r2, b2)
+	}
+	if ell2 != 93 {
+		t.Fatalf("elipse 1.5x = %d, esperado 93", ell2)
+	}
+
+	// 3. Respaldo a dpiScale cuando clientW == 0
+	l3, _, r3, _, _, ok3 := computeIslandRegionBounds(pill, 0, 0, 1.0)
+	if !ok3 || l3 != 70 || r3 != 330 {
+		t.Fatalf("respaldo dpiScale inesperado: (%d..%d), ok=%v", l3, r3, ok3)
 	}
 }
