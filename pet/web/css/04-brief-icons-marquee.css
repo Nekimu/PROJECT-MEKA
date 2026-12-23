@@ -1,0 +1,328 @@
+/* Card Icons */
+.brief-card__icon {
+  display: inline-grid;
+  place-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  flex: none;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.brief-card__icon--music {
+  background: color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 18%, rgba(255, 255, 255, 0.06));
+  border-color: color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 42%, rgba(255, 255, 255, 0.16));
+  color: var(--media-accent, var(--island-illum-1, #38bdf8));
+  transition:
+    background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brief-card__icon--music svg,
+.hud-media__device-icon svg {
+  inline-size: 13px;
+  block-size: 13px;
+  display: block;
+}
+
+.brief-card__icon--notif {
+  background: rgba(12, 15, 24, 0.88);
+  border-color: color-mix(in oklab, var(--brand-color, var(--notif-brand-color, #38bdf8)) 36%, rgba(255, 255, 255, 0.16));
+  color: var(--brand-color, var(--notif-brand-color, #38bdf8));
+  position: relative;
+  overflow: hidden;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.brief-card__icon--notif.has-brand {
+  border-radius: 7.5px;
+  background: linear-gradient(155deg, rgba(16, 20, 30, 0.96), rgba(9, 11, 18, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 10px color-mix(in srgb, var(--brand-color, #c084fc) 26%, transparent);
+}
+
+.brief-notif-brand,
+.notif-item__brand {
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  color: var(--brand-color, #c084fc);
+  line-height: 1;
+}
+
+.brief-notif-brand {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.brief-notif-brand svg,
+.notif-item__brand svg {
+  display: block;
+  inline-size: 13px;
+  block-size: 13px;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--brand-color, #c084fc) 36%, transparent));
+}
+
+.notif-item__brand,
+.brief-notif-brand,
+.compact-notif__brand,
+.radar-banner__icon {
+  overflow: hidden;
+}
+
+.brand-logo-img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+
+.brand-logo-img--contain {
+  object-fit: contain;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.particle .brand-logo-img {
+  border-radius: 4px;
+}
+
+.notif-item__brand {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 7px;
+  background: linear-gradient(155deg, rgba(14, 17, 26, 0.96), rgba(8, 10, 16, 0.98));
+  border: 1px solid color-mix(in srgb, var(--brand-color, #c084fc) 38%, rgba(255, 255, 255, 0.14));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.notif-brand-icon[data-brand="whatsapp"],
+.brief-card__icon--notif[data-brand="whatsapp"],
+.notif-item__brand[data-brand="whatsapp"] { --brand-color: #25d366; }
+
+.notif-brand-icon[data-brand="telegram"],
+.brief-card__icon--notif[data-brand="telegram"],
+.notif-item__brand[data-brand="telegram"] { --brand-color: #38bdf8; }
+
+.notif-brand-icon[data-brand="discord"],
+.brief-card__icon--notif[data-brand="discord"],
+.notif-item__brand[data-brand="discord"] { --brand-color: #818cf8; }
+
+.notif-brand-icon[data-brand="spotify"],
+.brief-card__icon--notif[data-brand="spotify"],
+.notif-item__brand[data-brand="spotify"] { --brand-color: #1ed760; }
+
+.notif-brand-icon[data-brand="slack"],
+.brief-card__icon--notif[data-brand="slack"],
+.notif-item__brand[data-brand="slack"] { --brand-color: #c084fc; }
+
+.notif-brand-icon[data-brand="mail"],
+.brief-card__icon--notif[data-brand="mail"],
+.notif-item__brand[data-brand="mail"] { --brand-color: #fb7185; }
+
+.notif-brand-icon[data-brand="security"],
+.brief-card__icon--notif[data-brand="security"],
+.notif-item__brand[data-brand="security"] { --brand-color: #fbbf24; }
+
+.notif-brand-icon[data-brand="calendar"],
+.brief-card__icon--notif[data-brand="calendar"],
+.notif-item__brand[data-brand="calendar"] { --brand-color: #f472b6; }
+
+.notif-brand-icon[data-brand="terminal"],
+.brief-card__icon--notif[data-brand="terminal"],
+.notif-item__brand[data-brand="terminal"] { --brand-color: #e2e8f0; }
+
+.notif-brand-icon[data-brand="browser"],
+.brief-card__icon--notif[data-brand="browser"],
+.notif-item__brand[data-brand="browser"] { --brand-color: #60a5fa; }
+
+.notif-brand-icon[data-brand="files"],
+.brief-card__icon--notif[data-brand="files"],
+.notif-item__brand[data-brand="files"] { --brand-color: #a78bfa; }
+
+.notif-brand-icon[data-brand="system"],
+.brief-card__icon--notif[data-brand="system"],
+.notif-item__brand[data-brand="system"] { --brand-color: #c084fc; }
+
+.notif-brand-icon[data-brand="antigravity"],
+.brief-card__icon--notif[data-brand="antigravity"],
+.notif-item__brand[data-brand="antigravity"] { --brand-color: #60a5fa; }
+
+.notif-brand-icon[data-brand="claude"],
+.brief-card__icon--notif[data-brand="claude"],
+.notif-item__brand[data-brand="claude"] { --brand-color: #d97757; }
+
+.notif-brand-icon[data-brand="gemini"],
+.brief-card__icon--notif[data-brand="gemini"],
+.notif-item__brand[data-brand="gemini"] { --brand-color: #60a5fa; }
+
+.notif-brand-icon[data-brand="vscode"],
+.brief-card__icon--notif[data-brand="vscode"],
+.notif-item__brand[data-brand="vscode"] { --brand-color: #38bdf8; }
+
+.notif-brand-icon[data-brand="github"],
+.brief-card__icon--notif[data-brand="github"],
+.notif-item__brand[data-brand="github"] { --brand-color: #e2e8f0; }
+
+.notif-brand-icon[data-brand="youtube"],
+.brief-card__icon--notif[data-brand="youtube"],
+.notif-item__brand[data-brand="youtube"] { --brand-color: #ff453a; }
+
+.notif-brand-icon[data-brand="teams"],
+.brief-card__icon--notif[data-brand="teams"],
+.notif-item__brand[data-brand="teams"] { --brand-color: #7b83eb; }
+
+.notif-brand-icon[data-brand="agent_confirm"],
+.brief-card__icon--notif[data-brand="agent_confirm"],
+.notif-item__brand[data-brand="agent_confirm"] { --brand-color: #fbbf24; }
+
+.notif-brand-icon[data-brand="agent_task"],
+.brief-card__icon--notif[data-brand="agent_task"],
+.notif-item__brand[data-brand="agent_task"] { --brand-color: #34d399; }
+
+.notif-brand-icon[data-brand="agent_proactive"],
+.brief-card__icon--notif[data-brand="agent_proactive"],
+.notif-item__brand[data-brand="agent_proactive"] { --brand-color: #38bdf8; }
+
+.notif-brand-icon[data-brand="focus"],
+.brief-card__icon--notif[data-brand="focus"],
+.notif-item__brand[data-brand="focus"] { --brand-color: #38bdf8; }
+
+.notif-brand-icon[data-brand="battery"],
+.brief-card__icon--notif[data-brand="battery"],
+.notif-item__brand[data-brand="battery"] { --brand-color: #34d399; }
+
+.notif-brand-icon[data-brand="battery_low"],
+.brief-card__icon--notif[data-brand="battery_low"],
+.notif-item__brand[data-brand="battery_low"] { --brand-color: #f59e0b; }
+
+.notif-brand-icon[data-brand="radar_novedades"],
+.brief-card__icon--notif[data-brand="radar_novedades"],
+.notif-item__brand[data-brand="radar_novedades"],
+.compact-notif__brand[data-brand="radar_novedades"],
+.notif-brand-icon[data-brand="radar"],
+.brief-card__icon--notif[data-brand="radar"],
+.notif-item__brand[data-brand="radar"],
+.compact-notif__brand[data-brand="radar"] { --brand-color: #22d3ee; }
+
+.brief-notif-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.brief-notif-brand[hidden],
+.brief-notif-emoji[hidden] {
+  display: none !important;
+}
+
+.brief-card__icon--notif:has(#briefNotifBrand:not([hidden])) .brief-notif-svg,
+.brief-card__icon--notif:has(#briefNotifBrand:not([hidden])) .brief-notif-emoji,
+.brief-card__icon--notif.has-brand .brief-notif-svg,
+.brief-card__icon--notif.has-brand .brief-notif-emoji,
+.brief-card__icon--notif:has(#briefNotifEmoji:not([hidden])) .brief-notif-svg,
+.brief-card__icon--notif.has-emoji .brief-notif-svg {
+  display: none !important;
+}
+
+.brief-notif-svg {
+  display: block;
+}
+
+.brief-card__badge-dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--notif-brand-color, #38bdf8);
+  box-shadow: 0 0 6px var(--notif-brand-color, #38bdf8);
+  flex: none;
+  transition:
+    background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: oneui-pulse-dot 2.2s ease-in-out infinite;
+}
+
+@keyframes oneui-pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.28); opacity: 1; }
+}
+
+/* ------------------------------------------------------------------ Marquee Horizontal Scrolling (One UI 9) */
+.marquee-wrapper {
+  position: relative;
+  overflow: hidden;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  flex: 0 1 auto;
+}
+
+.brief-card__center > .marquee-wrapper:first-child {
+  flex: 1 1 auto;
+}
+
+.brief-card__center > .marquee-wrapper:last-child {
+  flex: 0 1 auto;
+}
+
+.marquee-content {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+/* Soft edge gradient masking so long text fades gently at the edges */
+.marquee-wrapper.is-marquee,
+.is-marquee.marquee-wrapper,
+.marquee-wrapper:has(> .marquee-content.is-marquee),
+.marquee-wrapper:has(> .is-marquee) {
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0px,
+    #000 6px,
+    #000 calc(100% - 10px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0px,
+    #000 6px,
+    #000 calc(100% - 10px),
+    transparent 100%
+  );
+}
+
+.marquee-wrapper.is-marquee .marquee-content,
+.marquee-content.is-marquee,
+.is-marquee > .marquee-content,
+.brief-card__title.is-marquee,
+.brief-card__subtitle.is-marquee {
+  overflow: visible;
+  text-overflow: clip;
+  animation: marquee-scroll var(--marquee-duration, 7.5s) ease-in-out 1.2s infinite alternate;
+}
+
+@keyframes marquee-scroll {
+  0%, 20% {
+    transform: translateX(0%);
+  }
+  80%, 100% {
+    transform: translateX(var(--marquee-scroll-x, var(--marquee-distance, -48%)));
+  }
+}
+

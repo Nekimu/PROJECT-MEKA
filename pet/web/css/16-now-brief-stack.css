@@ -1,0 +1,429 @@
+/* ------------------------------------------------------------------ Samsung One UI 9 Now Brief Coupled Stacked Cards */
+.brief-stack__counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: rgba(226, 232, 240, 0.90);
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  white-space: nowrap;
+  flex: none;
+}
+
+.brief-stack__counter[hidden],
+.notif-hanna-section[hidden],
+.notif-brief-header[hidden] {
+  display: none !important;
+}
+
+.notif-hanna-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-block-end: 8px;
+}
+
+.notif-section__head,
+.notif-brief-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-inline: 2px;
+}
+
+.notif-brief-header {
+  margin-block-end: 5px;
+}
+
+.notif-section__title {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.notif-brief-header__right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.notif-brief-mode-btn {
+  font: inherit;
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(192, 132, 252, 0.34);
+  background: rgba(168, 85, 247, 0.16);
+  color: #e9d5ff;
+  cursor: pointer;
+  line-height: 1.25;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.notif-brief-mode-btn:hover {
+  background: rgba(168, 85, 247, 0.30);
+  border-color: rgba(216, 180, 254, 0.65);
+  color: #ffffff;
+}
+
+.notif-brief-mode-btn:focus-visible {
+  outline: 2px solid #c084fc;
+  outline-offset: 1px;
+}
+
+.brief-stack-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+  position: relative;
+}
+
+.brief-stack-wrap:has(.brief-stack:empty) {
+  display: none;
+}
+
+.brief-stack {
+  --stack-peek-pad: 0px;
+  position: relative;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  isolation: isolate;
+  outline: none;
+  touch-action: pan-x;
+  user-select: none;
+  overflow-x: clip;
+  overflow-y: visible;
+  block-size: auto;
+  min-block-size: 0;
+  padding-block-end: var(--stack-peek-pad);
+  transition:
+    padding-block-end 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brief-stack:has(.brief-stack__card[data-stack-pos="1"]) {
+  --stack-peek-pad: 7px;
+  padding-block-end: 7px;
+  block-size: auto;
+}
+
+.brief-stack:has(.brief-stack__card[data-stack-pos="2"]) {
+  --stack-peek-pad: 13px;
+  padding-block-end: 13px;
+  block-size: auto;
+}
+
+.brief-stack:has(.brief-stack__card[data-stack-pos="3"]) {
+  --stack-peek-pad: 18px;
+  padding-block-end: 18px;
+  block-size: auto;
+}
+
+.brief-stack:focus-visible,
+#stageNotifList.is-stacked:focus-visible {
+  outline: 1.5px solid rgba(192, 132, 252, 0.72);
+  outline-offset: 2px;
+  border-radius: 13px;
+}
+
+.brief-stack__card {
+  --card-accent: #c084fc;
+  --stack-y: 0px;
+  --stack-scale: 1;
+  --stack-opacity: 1;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgba(24, 29, 48, 0.97), rgba(14, 17, 30, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-block-start-color: rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 20px rgba(0, 0, 0, 0.28);
+  box-sizing: border-box;
+  overflow-x: clip;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
+}
+
+.brief-stack__card[data-tone="reply"] { --card-accent: #c084fc; }
+.brief-stack__card[data-tone="working"] { --card-accent: #38bdf8; }
+.brief-stack__card[data-tone="reminder"],
+.brief-stack__card[data-tone="nudge"] { --card-accent: #f472b6; }
+.brief-stack__card[data-tone="error"] { --card-accent: #f87171; }
+.brief-stack__card[data-tone="idle"] { --card-accent: #94a3b8; }
+
+.brief-stack__card[data-stack-pos="0"] {
+  --stack-y: 0px;
+  --stack-scale: 1;
+  --stack-opacity: 1;
+  position: relative;
+  inset: auto;
+  block-size: auto;
+  z-index: 6;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+  border-color: color-mix(in srgb, var(--card-accent, #c084fc) 34%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    0 8px 20px rgba(0, 0, 0, 0.30),
+    0 0 12px color-mix(in srgb, var(--card-accent, #c084fc) 18%, transparent);
+}
+
+.brief-stack__card:not([data-stack-pos="0"]) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: calc(100% - var(--stack-peek-pad, 0px));
+  max-block-size: calc(100% - var(--stack-peek-pad, 0px));
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.brief-stack__card[data-stack-pos="1"] {
+  --stack-y: 6px;
+  --stack-scale: 0.955;
+  --stack-opacity: 0.78;
+  z-index: 5;
+  opacity: 0.78;
+  background: linear-gradient(155deg, rgba(20, 24, 42, 0.95), rgba(12, 15, 26, 0.96));
+  transform: translate3d(0, 6px, 0) scale(0.955);
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 6px 14px rgba(0, 0, 0, 0.22);
+}
+
+.brief-stack__card[data-stack-pos="2"] {
+  --stack-y: 12px;
+  --stack-scale: 0.91;
+  --stack-opacity: 0.5;
+  z-index: 4;
+  opacity: 0.5;
+  background: linear-gradient(155deg, rgba(16, 20, 36, 0.94), rgba(10, 12, 22, 0.95));
+  transform: translate3d(0, 12px, 0) scale(0.91);
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+}
+
+.brief-stack__card[data-stack-pos="3"] {
+  --stack-y: 17px;
+  --stack-scale: 0.865;
+  --stack-opacity: 0.24;
+  z-index: 3;
+  opacity: 0.24;
+  background: linear-gradient(155deg, rgba(12, 15, 28, 0.92), rgba(8, 10, 18, 0.94));
+  transform: translate3d(0, 17px, 0) scale(0.865);
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.brief-stack__card[data-stack-pos="4"],
+.brief-stack__card:not([data-stack-pos="0"]):not([data-stack-pos="1"]):not([data-stack-pos="2"]):not([data-stack-pos="3"]):not([data-stack-pos="4"]) {
+  --stack-y: 21px;
+  --stack-scale: 0.825;
+  --stack-opacity: 0;
+  z-index: 2;
+  opacity: 0;
+  transform: translate3d(0, 21px, 0) scale(0.825);
+  pointer-events: none;
+}
+
+.brief-stack__card:not([data-stack-pos="0"]) > * {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.brief-stack__card:not([data-stack-pos="0"]) :is(button, a, input) {
+  pointer-events: none;
+}
+
+.brief-stack__card[data-stack-pos="0"]:hover {
+  border-color: color-mix(in srgb, var(--card-accent, #c084fc) 58%, rgba(255, 255, 255, 0.26));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 10px 24px rgba(0, 0, 0, 0.34),
+    0 0 16px color-mix(in srgb, var(--card-accent, #c084fc) 26%, transparent);
+}
+
+.brief-stack__card[data-stack-pos="1"]:hover,
+.brief-stack__card[data-stack-pos="2"]:hover,
+.brief-stack__card[data-stack-pos="3"]:hover {
+  opacity: calc(var(--stack-opacity) + 0.12);
+  transform: translate3d(0, calc(var(--stack-y) - 1.5px), 0) scale(calc(var(--stack-scale) + 0.008));
+  border-color: color-mix(in srgb, var(--card-accent, #c084fc) 44%, rgba(255, 255, 255, 0.22));
+}
+
+.brief-stack__card-head,
+.brief-stack__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.brief-stack__card-speaker,
+.brief-stack__speaker {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(248, 250, 252, 0.92);
+  white-space: nowrap;
+}
+
+.brief-stack__card-badge,
+.brief-stack__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 8.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #f1f5f9;
+  background: color-mix(in srgb, var(--card-accent, #c084fc) 20%, rgba(255, 255, 255, 0.06));
+  border: 1px solid color-mix(in srgb, var(--card-accent, #c084fc) 36%, rgba(255, 255, 255, 0.14));
+  white-space: nowrap;
+  max-inline-size: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brief-stack__card-time,
+.brief-stack__time {
+  margin-inline-start: auto;
+  font-size: 8.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.50);
+  white-space: nowrap;
+  flex: none;
+}
+
+.brief-stack__card-body,
+.brief-stack__body {
+  min-inline-size: 0;
+}
+
+.brief-stack__card-text,
+.brief-stack__text,
+.brief-stack__card p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.38;
+  color: rgba(248, 250, 252, 0.94);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  max-block-size: 128px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.brief-stack__card-text::-webkit-scrollbar,
+.brief-stack__text::-webkit-scrollbar,
+.brief-stack__card p::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.brief-stack--notif-hanna .brief-stack__card-text,
+.brief-stack--notif-hanna .brief-stack__text,
+.brief-stack--notif-hanna .brief-stack__card p {
+  font-size: 10.5px;
+  max-block-size: 128px;
+}
+
+.brief-stack__card[data-tone="idle"] .brief-stack__card-text,
+.brief-stack__card[data-tone="idle"] .brief-stack__text,
+.brief-stack__card[data-tone="idle"] p {
+  color: rgba(226, 232, 240, 0.80);
+}
+
+/* Brand accent propagation for stacked notification cards */
+.notif-item:has([data-brand="whatsapp"]) { --brand-color: #25d366; }
+.notif-item:has([data-brand="telegram"]) { --brand-color: #38bdf8; }
+.notif-item:has([data-brand="discord"]) { --brand-color: #818cf8; }
+.notif-item:has([data-brand="spotify"]) { --brand-color: #1ed760; }
+.notif-item:has([data-brand="slack"]) { --brand-color: #c084fc; }
+.notif-item:has([data-brand="mail"]) { --brand-color: #fb7185; }
+.notif-item:has([data-brand="security"]) { --brand-color: #fbbf24; }
+.notif-item:has([data-brand="calendar"]) { --brand-color: #f472b6; }
+.notif-item:has([data-brand="terminal"]) { --brand-color: #e2e8f0; }
+.notif-item:has([data-brand="browser"]) { --brand-color: #60a5fa; }
+.notif-item:has([data-brand="files"]) { --brand-color: #a78bfa; }
+.notif-item:has([data-brand="system"]) { --brand-color: #c084fc; }
+.notif-item:has([data-brand="antigravity"]) { --brand-color: #60a5fa; }
+.notif-item:has([data-brand="claude"]) { --brand-color: #d97757; }
+.notif-item:has([data-brand="gemini"]) { --brand-color: #60a5fa; }
+.notif-item:has([data-brand="vscode"]) { --brand-color: #38bdf8; }
+.notif-item:has([data-brand="github"]) { --brand-color: #e2e8f0; }
+.notif-item:has([data-brand="youtube"]) { --brand-color: #ff453a; }
+.notif-item:has([data-brand="teams"]) { --brand-color: #7b83eb; }
+.notif-item:has([data-brand="outlook"]) { --brand-color: #38bdf8; }
+.notif-item:has([data-brand="zoom"]) { --brand-color: #2d8cff; }
+.notif-item:has([data-brand="meet"]) { --brand-color: #34d399; }
+.notif-item:has([data-brand="copilot"]) { --brand-color: #60a5fa; }
+.notif-item:has([data-brand="chatgpt"]) { --brand-color: #10a37f; }
+.notif-item:has([data-brand="cursor"]) { --brand-color: #e2e8f0; }
+.notif-item:has([data-brand="notion"]) { --brand-color: #f8fafc; }
+.notif-item:has([data-brand="jira"]) { --brand-color: #3b82f6; }
+.notif-item:has([data-brand="figma"]) { --brand-color: #a78bfa; }
+.notif-item:has([data-brand="gitlab"]) { --brand-color: #fc6d26; }
+.notif-item:has([data-brand="postman"]) { --brand-color: #ff6c37; }
+.notif-item:has([data-brand="steam"]) { --brand-color: #66c0f4; }
+.notif-item:has([data-brand="onedrive"]) { --brand-color: #38bdf8; }
+.notif-item:has([data-brand="phone_link"]) { --brand-color: #38bdf8; }
+.notif-item:has([data-brand="office"]) { --brand-color: #f97316; }
+.notif-item:has([data-brand="linkedin"]) { --brand-color: #0a66c2; }
+.notif-item:has([data-brand="twitch"]) { --brand-color: #a855f7; }
+.notif-item:has([data-brand="social"]) { --brand-color: #f472b6; }
+.notif-item:has([data-brand="store"]) { --brand-color: #60a5fa; }
+.notif-item:has([data-brand="chat"]) { --brand-color: #38bdf8; }
+.notif-item:has([data-brand="agent_confirm"]) { --brand-color: #fbbf24; }
+.notif-item:has([data-brand="agent_task"]) { --brand-color: #34d399; }
+.notif-item:has([data-brand="agent_proactive"]) { --brand-color: #38bdf8; }
+.notif-item:has([data-brand="focus"]) { --brand-color: #38bdf8; }
+.notif-item:has([data-brand="battery"]) { --brand-color: #34d399; }
+.notif-item:has([data-brand="battery_low"]) { --brand-color: #f59e0b; }
+

@@ -1,0 +1,444 @@
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__device-pill,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__bar,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__device-pill,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__bar {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.24);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__artwork,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__artwork {
+  border-color: rgba(15, 23, 42, 0.28);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-quick-form,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-quick-form {
+  border-block-end-color: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-quick-form__input,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__core-form input,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-quick-form__input,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__core-form input {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(15, 23, 42, 0.30);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-quick-form__input::placeholder,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-quick-form__input::placeholder {
+  color: rgba(51, 65, 85, 0.70);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-quick-form__input:focus,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-quick-form__input:focus-visible,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-quick-form__input:focus,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-quick-form__input:focus-visible {
+  background: #ffffff;
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.24);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-quick-form__btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-quick-form__btn {
+  background: rgba(124, 58, 237, 0.14);
+  border-color: rgba(109, 40, 217, 0.44);
+  color: #5b21b6;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-quick-form__btn:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-quick-form__btn:hover {
+  background: rgba(124, 58, 237, 0.24);
+  border-color: rgba(109, 40, 217, 0.68);
+  color: #4c1d95;
+}
+
+html[data-theme="light"][data-glass="liquid"] .prompt input,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .prompt input {
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .prompt input::placeholder,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .prompt input::placeholder {
+  color: rgba(15, 23, 42, 0.62);
+}
+
+html[data-theme="light"][data-glass="liquid"] .bubble,
+html[data-theme="light"][data-glass="liquid"] .menu {
+  background: rgba(248, 250, 255, 0.94);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+/* Modo Normal Oscuro Sólido (data-glass="normal") */
+html[data-glass="normal"] .stage,
+html[data-glass="normal"] .stage.is-expanded,
+.stage[data-glass="normal"],
+.stage[data-glass="normal"].is-expanded {
+  background: #000000;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid color-mix(in oklab, var(--island-illum-1, #38bdf8) 42%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.20),
+    inset 0 0 24px color-mix(in oklab, var(--island-illum-1, #38bdf8) 20%, transparent),
+    0 8px 28px color-mix(in oklab, var(--island-illum-2, #0284c7) 25%, rgba(0, 0, 0, 0.40)),
+    0 0 1px color-mix(in oklab, var(--island-illum-1, #38bdf8) 40%, transparent);
+}
+
+html[data-glass="normal"] .stage__hero,
+html[data-glass="normal"] .stage__notif-card,
+html[data-glass="normal"] .stage__skins-card,
+html[data-glass="normal"] .stage__focus-card,
+html[data-glass="normal"] .hud-media.nowbar-player {
+  background: #0d0e14;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-glass="normal"] .hud-media.nowbar-player {
+  background:
+    radial-gradient(circle at 14% 10%, color-mix(in srgb, var(--media-accent) 14%, transparent), transparent 58%),
+    #0d0e14;
+}
+
+html[data-glass="normal"] .notif-item,
+html[data-glass="normal"] .task-item {
+  background: #141620;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html[data-glass="normal"] .task-item.is-overdue {
+  background: #23141a;
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+html[data-glass="normal"] .proactive-banner {
+  background: #171426;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(192, 132, 252, 0.32);
+}
+
+html[data-glass="normal"] .prompt {
+  background: #161720;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+html[data-glass="normal"] .bubble,
+html[data-glass="normal"] .menu {
+  background: #14141b;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-theme="light"][data-glass="normal"] .bubble,
+html[data-theme="light"][data-glass="normal"] .menu {
+  background: #ffffff;
+  color: #1d1d1f;
+}
+
+/* Accesibilidad: preferencia del sistema de transparencia reducida */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-glass="liquid"] .stage,
+  html[data-glass="liquid"] .stage:not(.is-expanded),
+  html[data-glass="liquid"] .stage.is-expanded,
+  .stage[data-glass="liquid"],
+  .stage[data-glass="liquid"]:not(.is-expanded),
+  .stage[data-glass="liquid"].is-expanded {
+    background: #141826;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-glass="liquid"] .stage__hero,
+  html[data-glass="liquid"] .stage__notif-card,
+  html[data-glass="liquid"] .stage__skins-card,
+  html[data-glass="liquid"] .stage__focus-card,
+  html[data-glass="liquid"] .stage__settings-card,
+  html[data-glass="liquid"] .hud-media.nowbar-player,
+  html[data-glass="liquid"] .agent-dock,
+  html[data-glass="liquid"] .notif-item,
+  html[data-glass="liquid"] .task-item,
+  html[data-glass="liquid"] .proactive-banner,
+  html[data-glass="liquid"] .prompt,
+  html[data-glass="liquid"] .bubble,
+  html[data-glass="liquid"] .menu {
+    background: #1b2033;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded,
+  html[data-theme="light"] .stage[data-glass="liquid"].is-expanded {
+    background: #f6f8ff;
+  }
+
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__hero,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__notif-card,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__skins-card,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__focus-card,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__settings-card,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media.nowbar-player,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .agent-dock,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-item,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .proactive-banner,
+  html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .prompt {
+    background: #ffffff;
+  }
+}
+
+/* Samsung One UI 9 Now Brief Coupled Stacked Cards: Variantes Liquid, Normal, Light y Accesibilidad */
+html[data-glass="liquid"] .brief-stack__card,
+html[data-glass="liquid"] #stageNotifList.is-stacked .notif-item {
+  background: linear-gradient(155deg, rgba(24, 30, 52, 0.94), rgba(14, 18, 32, 0.96));
+  border-color: rgba(255, 255, 255, 0.34);
+  border-block-start-color: rgba(255, 255, 255, 0.50);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-glass="liquid"] .brief-stack__card[data-stack-pos="0"],
+html[data-glass="liquid"] #stageNotifList.is-stacked .notif-item[data-stack-pos="0"] {
+  border-color: color-mix(in srgb, var(--brand-color, var(--card-accent, #c084fc)) 48%, rgba(255, 255, 255, 0.34));
+}
+
+html[data-glass="liquid"] .brief-stack__counter {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #f8fafc;
+}
+
+html[data-glass="liquid"] .notif-section__title {
+  color: rgba(226, 232, 240, 0.86);
+}
+
+html[data-glass="liquid"] .notif-brief-mode-btn {
+  background: rgba(168, 85, 247, 0.24);
+  border-color: rgba(216, 180, 254, 0.44);
+  color: #f3e8ff;
+}
+
+html[data-glass="normal"] .brief-stack__card,
+html[data-glass="normal"] #stageNotifList.is-stacked .notif-item {
+  background: #171a26;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: rgba(255, 255, 255, 0.12);
+  border-block-start-color: rgba(255, 255, 255, 0.18);
+}
+
+html[data-glass="normal"] .brief-stack__card[data-stack-pos="0"],
+html[data-glass="normal"] #stageNotifList.is-stacked .notif-item[data-stack-pos="0"] {
+  border-color: color-mix(in srgb, var(--brand-color, var(--card-accent, #c084fc)) 38%, rgba(255, 255, 255, 0.14));
+}
+
+html[data-glass="normal"] .task-quick-form__input {
+  background: #141620;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+html[data-glass="normal"] .task-quick-form__input:focus,
+html[data-glass="normal"] .task-quick-form__input:focus-visible {
+  background: #1b1e2c;
+  border-color: rgba(192, 132, 252, 0.82);
+  box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.28);
+}
+
+html[data-theme="light"] .brief-stack__counter,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-stack__counter,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-stack__counter,
+html[data-theme="light"][data-glass="normal"] .brief-stack__counter {
+  color: #334155;
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.20);
+}
+
+html[data-theme="light"] .notif-section__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-section__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-section__title,
+html[data-theme="light"][data-glass="normal"] .notif-section__title {
+  color: #334155;
+}
+
+html[data-theme="light"] .notif-brief-mode-btn,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-brief-mode-btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-brief-mode-btn,
+html[data-theme="light"][data-glass="normal"] .notif-brief-mode-btn {
+  color: #5b21b6;
+  background: rgba(124, 58, 237, 0.12);
+  border-color: rgba(109, 40, 217, 0.34);
+}
+
+html[data-theme="light"] .notif-brief-mode-btn:hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-brief-mode-btn:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-brief-mode-btn:hover,
+html[data-theme="light"][data-glass="normal"] .notif-brief-mode-btn:hover {
+  color: #4c1d95;
+  background: rgba(124, 58, 237, 0.22);
+  border-color: rgba(109, 40, 217, 0.56);
+}
+
+html[data-theme="light"] .brief-stack__card,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-stack__card,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-stack__card,
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #stageNotifList.is-stacked .notif-item,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #stageNotifList.is-stacked .notif-item {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.97), rgba(242, 246, 255, 0.95));
+  border-color: rgba(15, 23, 42, 0.18);
+  border-block-start-color: rgba(255, 255, 255, 0.98);
+  color: #0f172a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 16px rgba(15, 23, 42, 0.10);
+}
+
+html[data-theme="light"][data-glass="normal"] .brief-stack__card,
+html[data-theme="light"][data-glass="normal"] #stageNotifList.is-stacked .notif-item {
+  background: #ffffff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10);
+}
+
+html[data-theme="light"] .brief-stack__card[data-stack-pos="0"],
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-stack__card[data-stack-pos="0"],
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-stack__card[data-stack-pos="0"],
+html[data-theme="light"][data-glass="normal"] .brief-stack__card[data-stack-pos="0"],
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item[data-stack-pos="0"],
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #stageNotifList.is-stacked .notif-item[data-stack-pos="0"],
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #stageNotifList.is-stacked .notif-item[data-stack-pos="0"],
+html[data-theme="light"][data-glass="normal"] #stageNotifList.is-stacked .notif-item[data-stack-pos="0"] {
+  border-color: color-mix(in srgb, var(--brand-color, var(--card-accent, #7c3aed)) 46%, rgba(15, 23, 42, 0.22));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 18px rgba(15, 23, 42, 0.12),
+    0 0 12px color-mix(in srgb, var(--brand-color, var(--card-accent, #7c3aed)) 18%, transparent);
+}
+
+html[data-theme="light"] .brief-stack__card[data-stack-pos="0"]:hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-stack__card[data-stack-pos="0"]:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-stack__card[data-stack-pos="0"]:hover,
+html[data-theme="light"][data-glass="normal"] .brief-stack__card[data-stack-pos="0"]:hover,
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item[data-stack-pos="0"]:hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #stageNotifList.is-stacked .notif-item[data-stack-pos="0"]:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #stageNotifList.is-stacked .notif-item[data-stack-pos="0"]:hover,
+html[data-theme="light"][data-glass="normal"] #stageNotifList.is-stacked .notif-item[data-stack-pos="0"]:hover {
+  border-color: color-mix(in srgb, var(--brand-color, var(--card-accent, #7c3aed)) 64%, rgba(15, 23, 42, 0.28));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 22px rgba(15, 23, 42, 0.14),
+    0 0 16px color-mix(in srgb, var(--brand-color, var(--card-accent, #7c3aed)) 24%, transparent);
+}
+
+html[data-theme="light"] .brief-stack__card[data-stack-pos="1"],
+html[data-theme="light"] .brief-stack__card[data-stack-pos="2"],
+html[data-theme="light"] .brief-stack__card[data-stack-pos="3"],
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item[data-stack-pos="1"],
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item[data-stack-pos="2"],
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item[data-stack-pos="3"] {
+  filter: brightness(0.97);
+}
+
+html[data-theme="light"] .brief-stack__card-speaker,
+html[data-theme="light"] .brief-stack__speaker,
+html[data-theme="light"] .brief-stack__card-text,
+html[data-theme="light"] .brief-stack__text,
+html[data-theme="light"] .brief-stack__card p,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-stack__card-speaker,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-stack__speaker,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-stack__card-text,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-stack__text,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-stack__card p,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-stack__card-text,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-stack__text,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-stack__card p {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .brief-stack__card[data-tone="idle"] .brief-stack__card-text,
+html[data-theme="light"] .brief-stack__card[data-tone="idle"] .brief-stack__text,
+html[data-theme="light"] .brief-stack__card[data-tone="idle"] p,
+html[data-theme="light"] .brief-stack__card-time,
+html[data-theme="light"] .brief-stack__time {
+  color: #475569;
+}
+
+html[data-theme="light"] .brief-stack__card-badge,
+html[data-theme="light"] .brief-stack__badge {
+  color: #5b21b6;
+  background: color-mix(in srgb, var(--card-accent, #7c3aed) 14%, rgba(255, 255, 255, 0.90));
+  border-color: color-mix(in srgb, var(--card-accent, #7c3aed) 36%, rgba(15, 23, 42, 0.16));
+}
+
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item__title {
+  color: #0f172a;
+}
+
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item__body,
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item__time {
+  color: #334155;
+}
+
+html[data-theme="light"] #stageNotifList.is-stacked .notif-item__app,
+html[data-theme="light"] #stageNotifList.is-stacked .notif-btn--open {
+  color: #5b21b6;
+}
+
+html[data-theme="light"] #stageNotifList.is-stacked .notif-btn--open {
+  background: rgba(124, 58, 237, 0.12);
+  border-color: rgba(109, 40, 217, 0.34);
+}
+
+html[data-theme="light"] #stageNotifList.is-stacked .notif-btn--open:hover {
+  background: rgba(124, 58, 237, 0.22);
+  color: #4c1d95;
+}
+
+html[data-theme="light"] #stageNotifList.is-stacked .notif-btn--dismiss {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.24);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="normal"] .task-quick-form {
+  border-block-end-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"][data-glass="normal"] .task-quick-form__input {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.24);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="normal"] .task-quick-form__input:focus,
+html[data-theme="light"][data-glass="normal"] .task-quick-form__input:focus-visible {
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.22);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .brief-stack__card,
+  #stageNotifList.is-stacked .notif-item {
+    background: #1b2033;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-theme="light"] .brief-stack__card,
+  html[data-theme="light"] #stageNotifList.is-stacked .notif-item {
+    background: #ffffff;
+  }
+}
+

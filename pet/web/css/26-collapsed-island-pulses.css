@@ -1,0 +1,441 @@
+/* ------------------------------------------------------------------ Dynamic Island Colapsada: Pulsos sutiles, Mini-Avatar proactivo y Partículas */
+
+/* Garantiza que #bubble nunca flote encima del avatar bajo ningún tema o estado */
+.bubble,
+#bubble {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Permite que las micro-partículas (#miniParticles) floten sin recortes dentro y sobre el borde de la cápsula */
+.stage:not(.is-expanded):not(.is-spring-active):not(.is-springing) {
+  overflow: visible;
+}
+
+.stage:not(.is-expanded) .stage__badge,
+.stage:not(.is-expanded) .brief-viewport,
+.stage:not(.is-expanded) .brief-card--avatar {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.stage:not(.is-expanded) .stage__island-left {
+  overflow: visible;
+  position: relative;
+}
+
+/* Capa de iluminación ambiental continua y destello orgánico no intrusivo en la Dynamic Island colapsada */
+.stage:not(.is-expanded)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.62;
+  background:
+    radial-gradient(
+      ellipse 76% 110% at 18% 50%,
+      color-mix(in oklab, var(--island-illum-1, #38bdf8) 24%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 76% 110% at 84% 50%,
+      color-mix(in oklab, var(--island-illum-2, #0284c7) 20%, transparent) 0%,
+      transparent 74%
+    ),
+    linear-gradient(
+      115deg,
+      transparent 18%,
+      color-mix(in oklab, var(--island-illum-1, #38bdf8) 20%, rgba(255, 255, 255, 0.08)) 50%,
+      transparent 82%
+    );
+  background-size: 100% 100%, 100% 100%, 100% 100%;
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage:not(.is-expanded):is(:hover, .is-island-pulsing)::after {
+  will-change: transform, opacity;
+}
+
+/* Regla base dinámica para bordes y sombra de la píldora colapsada (sobrescribe rgba fijos en Liquid/Normal Glass) */
+html .stage:not(.is-expanded),
+.stage[data-glass]:not(.is-expanded) {
+  border-color: color-mix(in oklab, var(--island-illum-1, #38bdf8) 46%, rgba(255, 255, 255, 0.20));
+  border-block-start-color: color-mix(in oklab, var(--island-illum-1, #38bdf8) 54%, rgba(255, 255, 255, 0.36));
+  border-inline-start-color: color-mix(in oklab, var(--island-illum-1, #38bdf8) 48%, rgba(255, 255, 255, 0.26));
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
+    inset 0 0 18px color-mix(in oklab, var(--island-illum-1, #38bdf8) 20%, transparent),
+    inset 0 0 26px color-mix(in oklab, var(--island-illum-2, #0284c7) 14%, transparent),
+    0 10px 28px color-mix(in oklab, var(--island-illum-1, #38bdf8) 24%, rgba(0, 0, 0, 0.42)),
+    0 0 1px color-mix(in oklab, var(--island-illum-1, #38bdf8) 46%, transparent);
+}
+
+/* Variables de estado para la píldora colapsada y pulso por evento */
+html .stage:not(.is-expanded):is([data-state="idle"], [data-island-pulse="idle"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="idle"], [data-island-pulse="idle"]),
+html .stage:not(.is-expanded):is([data-state="standby"], [data-island-pulse="standby"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="standby"], [data-island-pulse="standby"]) {
+  --island-pulse-glow: rgba(56, 189, 248, 0.32);
+  --island-pulse-border: rgba(56, 189, 248, 0.56);
+  --island-pulse-sheen: rgba(56, 189, 248, 0.22);
+}
+
+html .stage:not(.is-expanded):is([data-state="sleeping"], [data-island-pulse="sleeping"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="sleeping"], [data-island-pulse="sleeping"]) {
+  --island-pulse-glow: rgba(139, 92, 246, 0.32);
+  --island-pulse-border: rgba(167, 139, 250, 0.44);
+  --island-pulse-sheen: rgba(167, 139, 250, 0.16);
+}
+
+html .stage:not(.is-expanded):is([data-state="love"], [data-island-pulse="love"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="love"], [data-island-pulse="love"]) {
+  --island-pulse-glow: rgba(251, 113, 133, 0.40);
+  --island-pulse-border: rgba(251, 113, 133, 0.62);
+  --island-pulse-sheen: rgba(244, 114, 182, 0.26);
+}
+
+html .stage:not(.is-expanded):is([data-state="happy"], [data-island-pulse="happy"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="happy"], [data-island-pulse="happy"]) {
+  --island-pulse-glow: rgba(255, 55, 95, 0.36);
+  --island-pulse-border: rgba(251, 146, 60, 0.56);
+  --island-pulse-sheen: rgba(253, 164, 175, 0.24);
+}
+
+html .stage:not(.is-expanded):is([data-state="greet"], [data-island-pulse="greet"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="greet"], [data-island-pulse="greet"]) {
+  --island-pulse-glow: rgba(244, 114, 182, 0.36);
+  --island-pulse-border: rgba(244, 114, 182, 0.56);
+  --island-pulse-sheen: rgba(249, 168, 212, 0.24);
+}
+
+html .stage:not(.is-expanded):is([data-state="surprise"], [data-island-pulse="surprise"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="surprise"], [data-island-pulse="surprise"]) {
+  --island-pulse-glow: rgba(251, 191, 36, 0.40);
+  --island-pulse-border: rgba(252, 211, 77, 0.64);
+  --island-pulse-sheen: rgba(253, 224, 71, 0.26);
+}
+
+html .stage:not(.is-expanded):is([data-state="celebrate"], [data-island-pulse="celebrate"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="celebrate"], [data-island-pulse="celebrate"]) {
+  --island-pulse-glow: rgba(250, 204, 21, 0.40);
+  --island-pulse-border: rgba(253, 224, 71, 0.62);
+  --island-pulse-sheen: rgba(250, 204, 21, 0.26);
+}
+
+html .stage:not(.is-expanded):is([data-state="working"], [data-island-pulse="working"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="working"], [data-island-pulse="working"]) {
+  --island-pulse-glow: rgba(10, 132, 255, 0.38);
+  --island-pulse-border: rgba(96, 165, 250, 0.58);
+  --island-pulse-sheen: rgba(56, 189, 248, 0.24);
+}
+
+html .stage:not(.is-expanded):is([data-state="thinking"], [data-island-pulse="thinking"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="thinking"], [data-island-pulse="thinking"]) {
+  --island-pulse-glow: rgba(100, 210, 255, 0.34);
+  --island-pulse-border: rgba(125, 211, 252, 0.54);
+  --island-pulse-sheen: rgba(186, 230, 253, 0.22);
+}
+
+html .stage:not(.is-expanded):is([data-state="error"], [data-island-pulse="error"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="error"], [data-island-pulse="error"]) {
+  --island-pulse-glow: rgba(255, 69, 58, 0.42);
+  --island-pulse-border: rgba(248, 113, 113, 0.68);
+  --island-pulse-sheen: rgba(252, 165, 165, 0.26);
+}
+
+html .stage:not(.is-expanded):is([data-state="dance"], [data-island-pulse="dance"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="dance"], [data-island-pulse="dance"]) {
+  --island-pulse-glow: rgba(192, 132, 252, 0.38);
+  --island-pulse-border: rgba(216, 180, 254, 0.60);
+  --island-pulse-sheen: rgba(216, 180, 254, 0.24);
+}
+
+html .stage:not(.is-expanded):is([data-state="sad"], [data-island-pulse="sad"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="sad"], [data-island-pulse="sad"]) {
+  --island-pulse-glow: rgba(148, 163, 184, 0.28);
+  --island-pulse-border: rgba(148, 163, 184, 0.42);
+  --island-pulse-sheen: rgba(148, 163, 184, 0.16);
+}
+
+html .stage:not(.is-expanded):is([data-state="sigh"], [data-island-pulse="sigh"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="sigh"], [data-island-pulse="sigh"]) {
+  --island-pulse-glow: rgba(148, 163, 184, 0.30);
+  --island-pulse-border: rgba(148, 163, 184, 0.46);
+  --island-pulse-sheen: rgba(203, 213, 225, 0.18);
+}
+
+html .stage:not(.is-expanded):is([data-state="excited"], [data-island-pulse="excited"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="excited"], [data-island-pulse="excited"]) {
+  --island-pulse-glow: rgba(245, 158, 11, 0.42);
+  --island-pulse-border: rgba(251, 191, 36, 0.66);
+  --island-pulse-sheen: rgba(253, 224, 71, 0.28);
+}
+
+html .stage:not(.is-expanded):is([data-state="shy"], [data-island-pulse="shy"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="shy"], [data-island-pulse="shy"]) {
+  --island-pulse-glow: rgba(249, 168, 212, 0.36);
+  --island-pulse-border: rgba(249, 168, 212, 0.58);
+  --island-pulse-sheen: rgba(251, 207, 232, 0.24);
+}
+
+html .stage:not(.is-expanded):is([data-state="chill"], [data-island-pulse="chill"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="chill"], [data-island-pulse="chill"]) {
+  --island-pulse-glow: rgba(45, 212, 191, 0.32);
+  --island-pulse-border: rgba(94, 234, 212, 0.50);
+  --island-pulse-sheen: rgba(94, 234, 212, 0.20);
+}
+
+html .stage:not(.is-expanded):is([data-state="curious"], [data-island-pulse="curious"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="curious"], [data-island-pulse="curious"]) {
+  --island-pulse-glow: rgba(56, 189, 248, 0.36);
+  --island-pulse-border: rgba(125, 211, 252, 0.56);
+  --island-pulse-sheen: rgba(125, 211, 252, 0.22);
+}
+
+html .stage:not(.is-expanded):is([data-state="proud"], [data-island-pulse="proud"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="proud"], [data-island-pulse="proud"]) {
+  --island-pulse-glow: rgba(234, 179, 8, 0.38);
+  --island-pulse-border: rgba(250, 204, 21, 0.62);
+  --island-pulse-sheen: rgba(253, 224, 71, 0.26);
+}
+
+html .stage:not(.is-expanded):is([data-state="yawn"], [data-island-pulse="yawn"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="yawn"], [data-island-pulse="yawn"]) {
+  --island-pulse-glow: rgba(167, 139, 250, 0.34);
+  --island-pulse-border: rgba(196, 181, 253, 0.56);
+  --island-pulse-sheen: rgba(167, 139, 250, 0.22);
+}
+
+html .stage:not(.is-expanded):is([data-state="charging"], [data-island-pulse="charging"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="charging"], [data-island-pulse="charging"]) {
+  --island-pulse-glow: rgba(74, 222, 128, 0.40);
+  --island-pulse-border: rgba(250, 204, 21, 0.60);
+  --island-pulse-sheen: rgba(74, 222, 128, 0.28);
+}
+
+html .stage:not(.is-expanded):is([data-state="gaming"], [data-island-pulse="gaming"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="gaming"], [data-island-pulse="gaming"]) {
+  --island-pulse-glow: rgba(129, 140, 248, 0.42);
+  --island-pulse-border: rgba(165, 180, 252, 0.66);
+  --island-pulse-sheen: rgba(192, 132, 252, 0.28);
+}
+
+html .stage:not(.is-expanded):is([data-state="focus"], [data-island-pulse="focus"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="focus"], [data-island-pulse="focus"]) {
+  --island-pulse-glow: rgba(56, 189, 248, 0.36);
+  --island-pulse-border: rgba(125, 211, 252, 0.58);
+  --island-pulse-sheen: rgba(56, 189, 248, 0.24);
+}
+
+html .stage:not(.is-expanded):is([data-state="dizzy"], [data-island-pulse="dizzy"]),
+.stage[data-glass]:not(.is-expanded):is([data-state="dizzy"], [data-island-pulse="dizzy"]) {
+  --island-pulse-glow: rgba(245, 158, 11, 0.36);
+  --island-pulse-border: rgba(251, 191, 36, 0.56);
+  --island-pulse-sheen: rgba(148, 163, 184, 0.24);
+}
+
+html .stage:not(.is-expanded)[data-island-pulse="notif"],
+.stage[data-glass]:not(.is-expanded)[data-island-pulse="notif"] {
+  --island-pulse-glow: color-mix(in oklab, var(--notif-brand-color, #38bdf8) 38%, transparent);
+  --island-pulse-border: color-mix(in oklab, var(--notif-brand-color, #38bdf8) 64%, rgba(255, 255, 255, 0.24));
+  --island-pulse-sheen: color-mix(in oklab, var(--notif-brand-color, #38bdf8) 24%, transparent);
+}
+
+/* Iluminación de fondo tenue ambiental mientras suena música y destello al cambiar de pista (aislada estrictamente a [data-active-brief="media"]) */
+html .stage:not(.is-expanded)[data-active-brief="media"].is-playing-media,
+.stage[data-glass]:not(.is-expanded)[data-active-brief="media"].is-playing-media {
+  border-color: color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 48%, rgba(255, 255, 255, 0.24));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.26),
+    inset 0 0 18px color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 20%, transparent),
+    inset 0 0 26px color-mix(in oklab, var(--media-accent-2, var(--island-illum-2, #0ea5e9)) 16%, transparent),
+    0 8px 24px color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 24%, rgba(0, 0, 0, 0.38));
+}
+
+html .stage:not(.is-expanded)[data-active-brief="media"].is-playing-media::after,
+.stage[data-glass]:not(.is-expanded)[data-active-brief="media"].is-playing-media::after {
+  opacity: 0.68;
+  background:
+    radial-gradient(
+      ellipse 72% 110% at 16% 50%,
+      color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 24%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 72% 110% at 84% 50%,
+      color-mix(in oklab, var(--media-accent-2, var(--island-illum-2, #0ea5e9)) 20%, transparent) 0%,
+      transparent 72%
+    ),
+    linear-gradient(
+      115deg,
+      transparent 18%,
+      color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 14%, rgba(255, 255, 255, 0.06)) 50%,
+      transparent 82%
+    );
+  background-size: 100% 100%, 100% 100%, 220% 100%;
+}
+
+html .stage:not(.is-expanded)[data-active-brief="media"]:is(.is-media-glow, [data-island-pulse="media"]),
+.stage[data-glass]:not(.is-expanded)[data-active-brief="media"]:is(.is-media-glow, [data-island-pulse="media"]) {
+  --island-pulse-glow: color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 38%, transparent);
+  --island-pulse-border: color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 64%, rgba(255, 255, 255, 0.28));
+  --island-pulse-sheen: color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 28%, transparent);
+  border-color: color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 60%, rgba(255, 255, 255, 0.32));
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
+    inset 0 0 26px color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 32%, transparent),
+    inset 0 0 32px color-mix(in oklab, var(--media-accent-2, var(--island-illum-2, #0ea5e9)) 22%, transparent),
+    0 10px 30px color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 34%, rgba(0, 0, 0, 0.36));
+}
+
+html .stage:not(.is-expanded)[data-active-brief="media"]:is(.is-media-glow, [data-island-pulse="media"])::after,
+.stage[data-glass]:not(.is-expanded)[data-active-brief="media"]:is(.is-media-glow, [data-island-pulse="media"])::after {
+  opacity: 1;
+  background:
+    radial-gradient(
+      ellipse 85% 115% at 20% 50%,
+      color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 34%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 85% 115% at 82% 50%,
+      color-mix(in oklab, var(--media-accent-2, var(--island-illum-2, #0ea5e9)) 28%, transparent) 0%,
+      transparent 74%
+    ),
+    linear-gradient(
+      115deg,
+      transparent 16%,
+      color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 24%, rgba(255, 255, 255, 0.14)) 50%,
+      transparent 84%
+    );
+  background-size: 100% 100%, 100% 100%, 220% 100%;
+  animation: island-media-ambient-bloom 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes island-media-ambient-bloom {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(-4px, 0, 0) scale(0.985);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.01);
+  }
+  72% {
+    opacity: 0.78;
+    transform: translate3d(3px, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0.50;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Estados continuos suaves cuando la píldora está colapsada en el brief del avatar */
+html .stage:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="sleeping"],
+.stage[data-glass]:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="sleeping"] {
+  border-color: color-mix(in oklab, var(--island-illum-1, #8b5cf6) 48%, rgba(255, 255, 255, 0.20));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 0 18px color-mix(in oklab, var(--island-illum-1, #8b5cf6) 24%, transparent),
+    0 8px 24px color-mix(in oklab, var(--island-illum-2, #6366f1) 26%, rgba(0, 0, 0, 0.36));
+}
+
+html .stage:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="sleeping"]::after {
+  opacity: 0.55;
+  animation: island-sleep-breath 5.6s ease-in-out infinite;
+}
+
+html .stage:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="love"],
+.stage[data-glass]:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="love"] {
+  border-color: color-mix(in oklab, var(--island-illum-1, #fb7185) 54%, rgba(255, 255, 255, 0.22));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.30),
+    inset 0 0 18px color-mix(in oklab, var(--island-illum-1, #fb7185) 20%, transparent),
+    0 10px 26px color-mix(in oklab, var(--island-illum-2, #f43f5e) 26%, rgba(0, 0, 0, 0.36));
+}
+
+html .stage:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="love"]::after {
+  opacity: 0.45;
+  animation: island-love-glow 2.8s ease-in-out infinite;
+}
+
+html .stage:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="working"],
+.stage[data-glass]:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="working"] {
+  border-color: color-mix(in oklab, var(--island-illum-1, #0a84ff) 52%, rgba(255, 255, 255, 0.22));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.30),
+    inset 0 0 16px color-mix(in oklab, var(--island-illum-1, #0a84ff) 22%, transparent),
+    0 10px 26px color-mix(in oklab, var(--island-illum-2, #38bdf8) 24%, rgba(0, 0, 0, 0.36));
+}
+
+html .stage:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="working"]::after {
+  opacity: 0.65;
+  animation: island-organic-sheen 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+html .stage:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="gaming"],
+.stage[data-glass]:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="gaming"] {
+  border-color: color-mix(in oklab, var(--island-illum-1, #818cf8) 56%, rgba(255, 255, 255, 0.24));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.30),
+    inset 0 0 18px color-mix(in oklab, var(--island-illum-1, #818cf8) 24%, transparent),
+    0 10px 26px color-mix(in oklab, var(--island-illum-2, #a855f7) 26%, rgba(0, 0, 0, 0.36));
+}
+
+html .stage:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="focus"],
+.stage[data-glass]:not(.is-expanded):not([data-active-brief="media"]):not([data-active-brief="notif"])[data-state="focus"] {
+  border-color: color-mix(in oklab, var(--island-illum-1, #38bdf8) 54%, rgba(255, 255, 255, 0.22));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
+    inset 0 0 16px color-mix(in oklab, var(--island-illum-1, #38bdf8) 20%, transparent),
+    0 10px 26px color-mix(in oklab, var(--island-illum-2, #0284c7) 24%, rgba(0, 0, 0, 0.36));
+}
+
+/* Pulso sutil por evento en la píldora colapsada (.is-island-pulsing) */
+html .stage:not(.is-expanded).is-island-pulsing,
+.stage[data-glass]:not(.is-expanded).is-island-pulsing {
+  border-color: var(--island-pulse-border, color-mix(in oklab, var(--island-illum-1, #38bdf8) 65%, rgba(255, 255, 255, 0.28)));
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
+    inset 0 0 22px var(--island-pulse-glow, color-mix(in oklab, var(--island-illum-1, #38bdf8) 36%, transparent)),
+    0 0 0 1px var(--island-pulse-glow, color-mix(in oklab, var(--island-illum-1, #38bdf8) 24%, transparent)),
+    0 10px 28px var(--island-pulse-glow, color-mix(in oklab, var(--island-illum-2, #0284c7) 34%, transparent));
+}
+
+html .stage:not(.is-expanded).is-island-pulsing:not(:hover) {
+  animation: island-subtle-breathe 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+html .stage:not(.is-expanded).is-island-pulsing::after {
+  opacity: 1;
+  animation: island-organic-sheen 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Barrido suave de transición de iluminación entre briefs/estados */
+html .stage:not(.is-expanded).is-illum-transitioning::after,
+.stage[data-glass]:not(.is-expanded).is-illum-transitioning::after {
+  opacity: 0.96;
+  animation: island-illum-morph-wave 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes island-illum-morph-wave {
+  0% {
+    opacity: 0.45;
+    transform: translate3d(-6px, 0, 0);
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(2px, 0, 0);
+  }
+  100% {
+    opacity: 0.62;
+    transform: translate3d(0, 0, 0);
+  }
+}
+

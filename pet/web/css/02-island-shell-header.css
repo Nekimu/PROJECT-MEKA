@@ -1,0 +1,444 @@
+/* Iluminación adaptativa tenue que proviene del fondo dentro de la Dynamic Island */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 85% 65% at 50% -10%,
+    color-mix(in oklab, var(--island-illum-1, #38bdf8) 36%, transparent) 0%,
+    color-mix(in oklab, var(--island-illum-2, #0284c7) 18%, transparent) 50%,
+    transparent 85%
+  );
+  z-index: 0;
+  pointer-events: none;
+  animation: notch-ambient-pulse 4.2s ease-in-out infinite;
+  transition: opacity 0.45s ease, background 0.65s ease;
+}
+
+@keyframes notch-ambient-pulse {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+
+/* En reposo sin hover, música ni pulso, pausar halo infinito para ahorrar GPU en WebView2 */
+.stage:not(.is-expanded):not(:hover):not(.is-island-pulsing):not([data-media-playing="true"])::before {
+  animation-play-state: paused;
+  opacity: 0.84;
+}
+
+/* Al pasar el cursor sobre el notch colapsado: NO se despliega, ilumina el interior e intensifica micro-animaciones */
+.stage:not(.is-expanded):hover {
+  border-color: color-mix(in oklab, var(--island-illum-1, #38bdf8) 68%, rgba(255, 255, 255, 0.35));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.38),
+    inset 0 0 24px color-mix(in oklab, var(--island-illum-1, #38bdf8) 38%, transparent),
+    inset 0 0 32px color-mix(in oklab, var(--island-illum-2, #0284c7) 22%, transparent),
+    0 6px 24px color-mix(in oklab, var(--island-illum-1, #38bdf8) 38%, rgba(0, 0, 0, 0.32)),
+    0 0 1px color-mix(in oklab, var(--island-illum-1, #38bdf8) 75%, transparent);
+  transform: translateY(0.5px) scale(1.015);
+}
+
+.stage:not(.is-expanded):hover::before {
+  opacity: 1;
+  background: radial-gradient(
+    ellipse 95% 75% at 50% -10%,
+    color-mix(in oklab, var(--island-illum-1, #38bdf8) 54%, transparent) 0%,
+    color-mix(in oklab, var(--island-illum-2, #0284c7) 32%, transparent) 45%,
+    transparent 85%
+  );
+  animation: notch-hover-radiance 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes notch-hover-radiance {
+  0% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Animación juguetona del mini avatar al pasar el cursor (salvo en reposo o bostezo) */
+.stage:not(.is-expanded):hover .stage__mini-thumb:not([data-mini-state="sleeping"]):not([data-mini-state="yawn"]) {
+  animation: notch-mini-bounce 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+@keyframes notch-mini-bounce {
+  0%, 100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-2px) scale(1.14) rotate(-3deg);
+  }
+  65% {
+    transform: translateY(-0.5px) scale(1.06) rotate(2deg);
+  }
+}
+
+/* Estado Expandido: estética Samsung Brief / DynamicWin HUD con curvatura squircle continua y altura auto-ajustada al contenido */
+.stage.is-expanded {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  block-size: auto;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+  overflow-y: hidden;
+  max-block-size: min(var(--island-max-expanded-h), calc(100dvh - var(--island-viewport-margin)));
+  padding-block-end: var(--island-pad-bottom);
+  border-radius: 28px;
+  cursor: default;
+  background: #000000;
+  border: 1px solid color-mix(in oklab, var(--island-illum-1, #38bdf8) 38%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.20),
+    inset 0 0 24px color-mix(in oklab, var(--island-illum-1, #38bdf8) 20%, transparent),
+    0 8px 28px color-mix(in oklab, var(--island-illum-2, #0284c7) 25%, rgba(0, 0, 0, 0.40)),
+    0 0 1px color-mix(in oklab, var(--island-illum-1, #38bdf8) 40%, transparent);
+}
+
+.stage.is-expanded::before {
+  opacity: 0.7;
+  background: radial-gradient(
+    ellipse 100% 45% at 50% 0%,
+    color-mix(in oklab, var(--island-illum-1, #38bdf8) 26%, transparent) 0%,
+    color-mix(in oklab, var(--island-illum-2, #0284c7) 12%, transparent) 45%,
+    transparent 80%
+  );
+}
+
+/* Modo captura limpia de pantalla */
+.stage.is-screenshot-hidden {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-20px) !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+
+/* Cápsula superior estilo Dynamic Island */
+.stage__top {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 8px;
+  gap: 6px;
+  z-index: 5;
+  transition: block-size 0.3s ease;
+}
+
+.stage.is-expanded .stage__top {
+  position: relative;
+  flex: 0 0 46px;
+  block-size: 46px;
+  inline-size: 100%;
+  padding-inline: 10px;
+  gap: 4px;
+}
+
+/* Top right actions capsule in header */
+.stage__top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* Discreet Focus countdown pill in #stageTop (T-051) */
+.stage__focus-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 9999px;
+  background: rgba(168, 85, 247, 0.22);
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  color: #e9d5ff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  user-select: none;
+  flex: none;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 8px rgba(168, 85, 247, 0.25);
+}
+
+.stage__focus-badge:hover {
+  background: rgba(168, 85, 247, 0.35);
+  border-color: rgba(216, 180, 254, 0.7);
+  color: #ffffff;
+}
+
+.stage__focus-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 12px;
+  block-size: 12px;
+  flex: none;
+  line-height: 1;
+}
+
+.stage__focus-badge-icon svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+.stage__focus-badge-text {
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Discreet Battery indicator in #stageTop */
+.stage__header-battery {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  user-select: none;
+  flex: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.stage__header-battery:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.stage__header-battery-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 15px;
+  block-size: 15px;
+  flex: none;
+  line-height: 1;
+}
+
+.stage__header-battery-icon svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+.ui-inline-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 13px;
+  block-size: 13px;
+  flex: none;
+  vertical-align: middle;
+}
+
+.ui-inline-icon svg,
+.stage__header-battery-icon svg,
+.stage__focus-badge-icon svg,
+.proactive-banner__icon svg,
+.notif-card__badge-icon svg,
+.hud-chip__icon svg,
+.hud-action-btn__icon svg,
+.notif-empty__icon svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+.stage__icon-btn[data-ui-icon],
+.proactive-banner__close[data-ui-icon],
+.stage__skins-close[data-ui-icon],
+.settings-card__close[data-ui-icon],
+.task-quick-form__btn[data-ui-icon],
+.prompt__send[data-ui-icon],
+.notif-btn--dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage__icon-btn[data-ui-icon] > svg,
+.proactive-banner__close[data-ui-icon] > svg,
+.stage__skins-close[data-ui-icon] > svg,
+.settings-card__close[data-ui-icon] > svg,
+.task-quick-form__btn[data-ui-icon] > svg,
+.prompt__send[data-ui-icon] > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  display: block;
+  flex: none;
+}
+
+.notif-btn--dismiss > svg {
+  inline-size: 12px;
+  block-size: 12px;
+  display: block;
+  flex: none;
+}
+
+.proactive-banner__btn,
+.settings-action-btn,
+.notif-card__ask-btn,
+.tasks-section__title,
+.notif-section__title,
+.stage__settings-disclosure summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stage__settings-disclosure summary {
+  display: flex;
+}
+
+.proactive-banner__icon,
+.notif-card__badge-icon,
+.hud-chip__icon,
+.hud-action-btn__icon,
+.notif-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.proactive-banner__icon,
+.notif-card__badge-icon {
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+.hud-chip__icon,
+.hud-action-btn__icon {
+  inline-size: 13px;
+  block-size: 13px;
+}
+
+.notif-empty__icon {
+  inline-size: 20px;
+  block-size: 20px;
+  color: rgba(192, 132, 252, 0.82);
+}
+
+.stage__header-battery-text {
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* En modo notch colapsado, los botones de acción y la batería del header quedan discretamente ocultos (el pill #focusBadge sí se muestra cuando está activo) */
+.stage:not(.is-expanded) .stage__icon-btn,
+.stage:not(.is-expanded) .stage__close-app-btn,
+.stage:not(.is-expanded) .stage__header-battery,
+.stage:not(.is-expanded) #headerBattery {
+  display: none !important;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.7);
+  inline-size: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+}
+
+/* Cápsula de contenido unificada de la Dynamic Island (Samsung Brief Container) */
+.stage__badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  block-size: 100%;
+  padding-inline: 6px;
+  gap: 0;
+  background: transparent;
+  border: none;
+  color: #f5f5f7;
+  font-size: 11.5px;
+  margin: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+  user-select: none;
+  overflow: hidden;
+}
+
+/* Samsung Brief Viewport & Slider Track */
+.brief-viewport {
+  flex: 1;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+  overflow-y: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.brief-track {
+  display: flex;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 100%;
+  box-sizing: border-box;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.brief-card {
+  flex: 0 0 100%;
+  inline-size: 100%;
+  min-inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 2px 4px;
+  box-sizing: border-box;
+  overflow-x: clip;
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.965);
+  transform-origin: center center;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+/* Active card state */
+.brief-card.is-active,
+#skinBadge[data-active-brief="avatar"] #briefAvatar,
+#skinBadge[data-active-brief="media"] #briefMedia,
+#skinBadge[data-active-brief="notif"] #briefNotif,
+#skinBadge:has(#briefAvatar.is-active) #briefAvatar,
+#skinBadge:has(#briefMedia.is-active) #briefMedia,
+#skinBadge:has(#briefNotif.is-active) #briefNotif {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+}
+
