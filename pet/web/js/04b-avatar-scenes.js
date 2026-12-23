@@ -399,11 +399,7 @@
       S.headSwapTimer = setTimeout(() => els.petHead?.classList.remove("is-head-swapping"), 420);
     }
     const resolvedKey = nextId || (typeof F.getActiveHeadKey === "function" ? F.getActiveHeadKey() : "default");
-    if (els.miniThumb && typeof F.miniThumbSrcFor === "function") {
-      const thumbSrc = F.miniThumbSrcFor(S.current);
-      if (thumbSrc && els.miniThumb.getAttribute("src") !== thumbSrc) els.miniThumb.src = thumbSrc;
-      els.miniThumb.dataset.headVariant = resolvedKey;
-    }
+    F.syncMiniThumb?.();
     const hfx = M.cfg?.HEAD_FX?.[resolvedKey];
     if (hfx?.particle) { F.spawnParticles?.(hfx.particle, 3); F.spawnMiniParticles?.(hfx.miniParticle || hfx.particle, 2); }
     F.syncAvatarParticlesForState?.(S.current || "idle");

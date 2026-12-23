@@ -382,12 +382,12 @@ html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #briefAvatar #s
 
 .stage__mini-thumb {
   display: block;
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: 7px;
-  object-fit: contain;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  object-fit: cover;
   object-position: center;
-  padding: 1px;
+  padding: 0;
   background: rgba(255, 255, 255, 0.08);
   image-rendering: auto;
   border: 1px solid rgba(255, 255, 255, 0.22);

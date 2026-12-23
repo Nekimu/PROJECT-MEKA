@@ -110,6 +110,7 @@
       F.syncMediaTickerState();
       F.syncParticleTimers?.();
       F.syncAvatarScene?.();
+      F.syncMiniThumb?.();
       F.startSpring();
 
       if (typeof window.mekaSetNotchExpanded === "function") {
@@ -204,6 +205,7 @@
 
     // Auto-colapso suave al salir el cursor o trackpad del área extendida
     els.stage.addEventListener("mouseleave", () => {
+      if (!S.notchExpanded) F.syncMiniThumb?.();
       if (S.compactNotifActive) {
         F.resumeCompactNotifAutoHide();
         return;
@@ -228,6 +230,7 @@
     // Al pasar el cursor solo mantiene la isla abierta si ya estaba desplegada; nunca auto-despliega
     els.stage.addEventListener("mouseenter", () => {
       clearTimeout(S.notchCollapseTimer);
+      if (!S.notchExpanded) F.syncMiniThumb?.();
       if (S.compactNotifActive) {
         F.pauseCompactNotifAutoHide();
       }

@@ -140,10 +140,26 @@
     F.showElement(els.menu);
     try { els.menu.showPopover?.(); } catch (_) {}
     const stage = els.stage.getBoundingClientRect();
-    const left = Math.min(Math.max(clientX - stage.left, 8), stage.width - els.menu.offsetWidth - 8);
-    const top = Math.min(Math.max(clientY - stage.top, 8), stage.height - els.menu.offsetHeight - 8);
-    els.menu.style.insetInlineStart = `${Math.max(8, left)}px`;
-    els.menu.style.insetBlockStart = `${Math.max(8, top)}px`;
+    const isTopLayer = typeof els.menu.matches === "function" && els.menu.matches(":popover-open");
+    const menuW = els.menu.offsetWidth || 184;
+    const menuH = els.menu.offsetHeight || 220;
+    let left;
+    let top;
+    if (isTopLayer) {
+      const minL = Math.max(8, stage.left + 8);
+      const maxL = Math.max(minL, Math.min((window.innerWidth || stage.right) - menuW - 8, stage.right - menuW - 8));
+      const minT = Math.max(8, stage.top + 8);
+      const maxT = Math.max(minT, Math.min((window.innerHeight || stage.bottom) - menuH - 8, stage.bottom - menuH - 8));
+      left = Math.min(Math.max(clientX, minL), maxL);
+      top = Math.min(Math.max(clientY, minT), maxT);
+    } else {
+      left = Math.max(8, Math.min(Math.max(clientX - stage.left, 8), stage.width - menuW - 8));
+      top = Math.max(8, Math.min(Math.max(clientY - stage.top, 8), stage.height - menuH - 8));
+    }
+    els.menu.style.insetInlineStart = `${left}px`;
+    els.menu.style.insetBlockStart = `${top}px`;
+    els.menu.style.insetInlineEnd = "auto";
+    els.menu.style.insetBlockEnd = "auto";
     els.menu.querySelector("button")?.focus();
     if (typeof window.mekaSetInteractiveOverlay === "function") {
       window.mekaSetInteractiveOverlay(true);
@@ -159,6 +175,18 @@
   }
 
   Object.assign(F, { hideTemporarilyForScreenshot, restoreFromNativeTempHide, restoreScreenshotHidden, hideToSystemTray, centerNotch, toggleDodge, closeMekaApplication, menuItems, openMenu, closeMenu, startWindowDrag, endPress });
+
+  if (els.menu && !els.menu.dataset?.popoverBound) {
+    if (els.menu.dataset) els.menu.dataset.popoverBound = "1";
+    els.menu.addEventListener?.("toggle", (event) => {
+      if (event?.newState === "closed" && !els.menu.hidden) {
+        F.hideElement(els.menu);
+        if (typeof window.mekaSetInteractiveOverlay === "function") {
+          window.mekaSetInteractiveOverlay(false);
+        }
+      }
+    });
+  }
 
   document.addEventListener("pointerdown", (event) => {
     if (!els.menu.hidden && !els.menu.contains(event.target)) F.closeMenu();

@@ -365,6 +365,7 @@
     if (sync) {
       F.syncIslandIllumination({ animate: false });
     }
+    F.syncMiniThumb?.();
   }
 
   function clearIslandMediaGlow() {
@@ -421,6 +422,7 @@
     }
     els.stage.dataset.islandPulse = pulseDataset;
     els.stage.classList.add("is-island-pulsing");
+    F.syncMiniThumb?.();
 
     const miniKind =
       particleKind ||
@@ -464,6 +466,7 @@
       }
       F.updateStageBadges();
       F.syncIslandIllumination({ animate: false });
+      F.syncMiniThumb?.();
     }, 2600);
   }
 

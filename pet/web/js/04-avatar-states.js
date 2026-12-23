@@ -68,13 +68,22 @@
     return fallbackSrc || F.skin()?.sprites?.idle || "";
   }
 
-  function setSprite(src) {
+  function syncMiniThumb(fallbackSrc = "") {
     const miniEl = els.miniThumb || F.$("miniThumb");
-    const miniSrc = miniThumbSrcFor(S.current, src);
-    if (miniEl) {
-      miniEl.dataset.headVariant = resolveMiniThumbHeadKey(S.current);
-      if (miniSrc && miniEl.getAttribute("src") !== miniSrc) miniEl.src = miniSrc;
-    }
+    if (!miniEl) return;
+    const skinId = S.pet?.skin || "hana";
+    const headKey = resolveMiniThumbHeadKey(S.current);
+    const miniSrc = miniThumbSrcFor(S.current, fallbackSrc);
+    miniEl.dataset.skin = skinId;
+    miniEl.dataset.headVariant = headKey;
+    miniEl.dataset.miniFramed = miniSrc.endsWith("/mini_static.webp")
+      ? "tight"
+      : (miniSrc.includes("/heads/") ? "full" : "legacy");
+    if (miniSrc && miniEl.getAttribute("src") !== miniSrc) miniEl.src = miniSrc;
+  }
+
+  function setSprite(src) {
+    syncMiniThumb(src);
     const imgEl = els.img || F.$("petImg") || F.$("sprite");
     if (imgEl && imgEl.getAttribute("src") !== src) imgEl.src = src;
     else F.renderPixel();
@@ -110,7 +119,7 @@
     }
   }
 
-  Object.assign(F, { spriteFor, miniThumbSrcFor, setSprite, preload, renderPixel, setStateLabelContent, computeMoodSpec, computeMoodLabel, updateStageBadges, triggerTransientAvatarReaction, clearTempBodyMotion, triggerTempBodyMotion, syncAvatarParticlesForState, getActiveHeadKey, getActiveHeadFx, show, play, setBase, setState, sleep, wake });
+  Object.assign(F, { spriteFor, miniThumbSrcFor, syncMiniThumb, setSprite, preload, renderPixel, setStateLabelContent, computeMoodSpec, computeMoodLabel, updateStageBadges, triggerTransientAvatarReaction, clearTempBodyMotion, triggerTempBodyMotion, syncAvatarParticlesForState, getActiveHeadKey, getActiveHeadFx, show, play, setBase, setState, sleep, wake });
 
   els.img?.addEventListener("load", F.renderPixel);
 
