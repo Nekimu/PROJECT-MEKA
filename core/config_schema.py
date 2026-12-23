@@ -12,6 +12,7 @@ from core.config_schema_ai import AI, Cloud, Memory, Sessions
 from core.config_schema_modules import (
     STT,
     TTS,
+    Backup,
     Documents,
     Focus,
     Proactive,
@@ -42,6 +43,7 @@ SECURITY_PATHS = (
     "memory.semantic.local",
     "cloud.budget",
     "system.notifications",
+    "backup",
 )
 
 
@@ -147,6 +149,7 @@ class Config(Section):
     radar_free_games: RadarFreeGames | None = None
     proactive: Proactive | None = None
     hands: Hands | None = None
+    backup: Backup | None = None
     stt: STT = None
     tts: TTS = None
     documents: Documents = None

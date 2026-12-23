@@ -129,6 +129,14 @@ cloud:                       # Gasto en la nube (Claude, Gemini): estimación lo
       gemini: {input_per_mtok: 0.3, output_per_mtok: 2.5}
     # Consulta el gasto con GET /v1/budget (token completo); se guarda en data/meka.db sin contenido
 
+backup:                      # Copia de seguridad de la base, config_local.yml y coordinacion/ (T-114)
+  enabled: true              # Copia local sin cifrar en data/backups/ (ver scripts/copia.py)
+  every_hours: 24            # Como mucho una cada tantas horas, y solo si la base cambió
+  keep_daily: 7
+  keep_weekly: 4
+  cloud_dir: ""              # Carpeta de Google Drive (u otra): ponla en config_local.yml, no aquí.
+                             # Solo se escribe cifrado, tras «python scripts/copia.py clave»
+
 system:                      # Música y batería para la Dynamic Island (eventos system.*)
   enabled: true
   media: true                # Lo que suena en cualquier reproductor de Windows (API SMTC)

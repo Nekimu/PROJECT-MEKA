@@ -501,6 +501,32 @@ Se generan al ejecutar o son personales (ignorados por git): `data/` (la base de
 > [!WARNING]
 > **Clonación de voz:** usa como referencia tu propia voz o una para la que tengas permiso. Clonar la voz de actores o actrices reales puede vulnerar sus derechos.
 
+## 💾 Copias de seguridad
+
+Con `backup.enabled` (activado en `config.yml`), el Core guarda una copia al arrancar y después cada 24 h si la base cambió. La local va **sin cifrar** a `data/backups/`. Para tener además una copia **cifrada** fuera del equipo, pon en `config_local.yml` una carpeta sincronizada (Google Drive para escritorio u otra) que ya exista:
+
+```yaml
+backup:
+  cloud_dir: "ruta/a/tu/carpeta"
+```
+
+**Incluye:** la base de datos (conversaciones, recuerdos, tareas), `config_local.yml` sin sus valores secretos ni comentarios, y `coordinacion/`.
+**No incluye:** `.env`, tokens, `data/clients.json`, los puntos de restauración de las manos, voces ni modelos.
+
+```bash
+python scripts/copia.py clave                    # Crear o cambiar la frase (mínimo 12 caracteres)
+python scripts/copia.py crear                    # Copia ahora
+python scripts/copia.py verificar --con-frase    # Comprueba que la frase apuntada abre la de la nube
+python scripts/copia.py lista                    # Copias locales y en la nube
+python scripts/copia.py verificar [archivo]      # Comprueba una copia sin restaurar
+python scripts/copia.py restaurar archivo --a carpeta   # Extrae en una carpeta vacía
+```
+
+- **La frase no se puede recuperar.** Si la pierdes, las copias de la nube no se pueden abrir. Sin frase configurada no se sube nada.
+- Las copias hechas antes de cambiar la frase siguen abriéndose con la anterior.
+- Lo que borres con `/olvidar` **sigue en las copias** hasta que rotan (se conservan 7 diarias y 4 semanales: unas 5 semanas, o más si la base cambia poco, porque solo entonces se hacen copias nuevas).
+- `restaurar` no toca los datos en uso: al terminar dice cómo ponerlos, con el Core parado.
+
 ## 🩺 Problemas frecuentes
 
 <details>

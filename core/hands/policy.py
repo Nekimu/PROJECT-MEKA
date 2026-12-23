@@ -23,7 +23,7 @@ logger = setup_logger("Hands")
 
 # Nunca se listan ni se leen, en ninguna carpeta (se comparan sin distinguir mayúsculas)
 ALWAYS_DENIED = (
-    ".git", ".svn", ".hg", ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.kdbx",
+    ".git", ".svn", ".hg", ".env", ".env.*", "*.pem", "*.key", "backup_key", "*.p12", "*.pfx", "*.kdbx",
     "*.keychain*", "id_rsa*", "id_ed25519*", "id_ecdsa*", "*.ovpn", ".ssh", ".gnupg", ".aws",
     "credentials*", "*.sqlite", "*.db", "*.db-wal", "*.db-shm",
     ".git-credentials", ".netrc", "_netrc", ".npmrc", ".pypirc", "*.ppk", "*.gpg", "*.asc",

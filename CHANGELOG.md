@@ -4,6 +4,12 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Copias de seguridad (T-114)
+- **Copia automática** de la base, `config_local.yml` (sin secretos) y `coordinacion/` en `data/backups/`, al arrancar y cada 24 h si la base cambió. Rota 7 diarias y 4 semanales (`backup` en `config.yml`).
+- **Copia cifrada opcional** en una carpeta sincronizada (`backup.cloud_dir`): AES-256-GCM con una frase que no se puede recuperar.
+- **`scripts/copia.py`**: `clave`, `crear`, `lista`, `verificar [--con-frase]` y `restaurar` en una carpeta vacía.
+- Dependencia nueva: `cryptography` (vuelve a instalar `requirements.txt`).
+
 ### Registro, configuración y token (T-105, T-009)
 - **Registro del Core en disco** (`data/logs/core.log`, 2 MB y 3 copias; `app.log_file`): sin conversaciones, contenido de notificaciones ni tokens. De los errores solo queda el tipo; el detalle sigue en la consola.
 - **Configuración validada al arrancar** y con `python run.py config`. Un valor inválido o una clave mal escrita de seguridad o privacidad impide arrancar; en lo demás se avisa y se usa el valor por defecto. Los mensajes nunca muestran valores.

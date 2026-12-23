@@ -55,6 +55,14 @@ class RadarFreeGames(Section):
     max_bytes: Positive = None
 
 
+class Backup(Section):
+    enabled: bool = None
+    every_hours: Annotated[float, Field(gt=0)] = None
+    keep_daily: Positive = None
+    keep_weekly: Count = None
+    cloud_dir: str | None = None
+
+
 class Proactive(Section):
     enabled: bool = None
     check_seconds: Annotated[float, Field(gt=0)] = None
