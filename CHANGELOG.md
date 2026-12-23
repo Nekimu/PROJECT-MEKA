@@ -4,6 +4,12 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Registro, configuración y token (T-105, T-009)
+- **Registro del Core en disco** (`data/logs/core.log`, 2 MB y 3 copias; `app.log_file`): sin conversaciones, contenido de notificaciones ni tokens. De los errores solo queda el tipo; el detalle sigue en la consola.
+- **Configuración validada al arrancar** y con `python run.py config`. Un valor inválido o una clave mal escrita de seguridad o privacidad impide arrancar; en lo demás se avisa y se usa el valor por defecto. Los mensajes nunca muestran valores.
+- **`?token=` ya no se acepta** en el WebSocket (`server.allow_query_token: false`).
+- **Notificaciones**: un aviso que la app repone tras una ausencia no suena si su contenido es el mismo y no es más reciente que el retirado. Trazas DEBUG solo con metadatos.
+
 ### API para otros servicios (paquete H, olas 1 a 3: T-108 a T-112; contrato 1.18)
 - **Un token por servicio** con permisos propios: `scripts/clientes.py` lo crea (se muestra una vez), lo limita, lo rota y lo revoca. Los permisos solo restan a lo que ya permite el token remoto; ninguno abre notificaciones ni datos privados.
 - **Identidad**: la fija el token, no lo que diga el servicio. Cada uno solo entra en sus conversaciones. `GET /v1/client/me` dice quién es y qué puede hacer.

@@ -149,6 +149,7 @@ python run.py                           # 3. ¡A charlar! (MEKA Core + Telegram)
 | Comando | Qué arranca |
 |---|---|
 | `python run.py` | MEKA Core y los canales activados (Telegram) en un solo proceso |
+| `python run.py config` | Revisa `config.yml` y `config_local.yml` y dice qué corregir |
 | `python run.py core` | Solo MEKA Core en `http://127.0.0.1:8765` (API interactiva en `/docs`) |
 | `python run.py telegram` | Solo el bot; se conecta a un MEKA Core ya en marcha, incluso en otro equipo |
 | `python run.py mcp` | Servidor MCP por stdio para agentes ([ver abajo](#-canales-y-api)) |
@@ -248,7 +249,7 @@ Pásalo al servidor MCP en la variable de entorno `MEKA_CLIENT_TOKEN` (Telegram 
 <details>
 <summary><b>API REST de MEKA Core</b></summary>
 
-Documentación interactiva en `http://127.0.0.1:8765/docs`. Todas las rutas salvo `/v1/health` y `/v1/contract` (público, con la versión del contrato) piden `Authorization: Bearer <token>` (en el WebSocket, el subprotocolo `meka.token.<token>`; `?token=` sigue aceptándose mientras `server.allow_query_token` sea `true`, pero está obsoleto). El token es obligatorio: si no lo defines, el Core lo genera en `data/api_token` (completo) y `data/api_token_remote` (remoto, para MCP y Telegram).
+Documentación interactiva en `http://127.0.0.1:8765/docs`. Todas las rutas salvo `/v1/health` y `/v1/contract` (público, con la versión del contrato) piden `Authorization: Bearer <token>` (en el WebSocket, el subprotocolo `meka.token.<token>`; `?token=` está obsoleto y desactivado: solo se acepta con `server.allow_query_token: true`). El token es obligatorio: si no lo defines, el Core lo genera en `data/api_token` (completo) y `data/api_token_remote` (remoto, para MCP y Telegram).
 
 | Ruta | Uso |
 |---|---|
