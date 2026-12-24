@@ -43,8 +43,8 @@ static void console() {
       motion.play({drive(0.35f, 0.35f, 600)});
     } else if (line == "sensores") {
       const auto s = body::surroundings();
-      Serial.printf("borde izq=%d der=%d  distancia=%d mm  estrella=%lu  ruedas=%s\n", s.edge_left, s.edge_right,
-                    s.distance_mm, static_cast<unsigned long>(body::star_raw()), cfg::kWheels.enabled ? "sí" : "no");
+      Serial.printf("borde izq=%d der=%d  distancia=%d mm  de pie=%s  estrella=%lu  ruedas=%s\n", s.edge_left,
+                    s.edge_right, s.distance_mm, s.upright ? "sí" : "no", static_cast<unsigned long>(body::star_raw()), cfg::kWheels.enabled ? "sí" : "no");
     } else if (line == "tono") {
       voice::test_tone();
     } else if (line.startsWith("cara ")) {

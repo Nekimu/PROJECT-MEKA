@@ -48,21 +48,46 @@ static void joints_and_motion() {
 
 static void safety() {
   const WheelLimits on{true, 0.5f, 150, 150};
-  const Surroundings clear{false, false, 800, 10};
+  const Surroundings clear{false, false, 800, 10, true};
   const Wheels ahead{0.4f, 0.4f};
   CHECK(!safe_wheels(ahead, clear, on).stopped());
   CHECK(safe_wheels(ahead, clear, WheelLimits{}).stopped());      // Apagadas de fábrica
   CHECK(safe_wheels(ahead, Surroundings{}, on).stopped());        // Sin lecturas = parado
-  CHECK(safe_wheels(ahead, {true, false, 800, 10}, on).stopped());
-  CHECK(safe_wheels(ahead, {false, true, 800, 10}, on).stopped());
-  CHECK(safe_wheels({0.4f, -0.4f}, {true, false, 800, 10}, on).stopped());  // Tampoco girar en el borde
-  CHECK(safe_wheels(ahead, {false, false, 100, 10}, on).stopped());
-  CHECK(safe_wheels(ahead, {false, false, -1, 10}, on).stopped());
-  CHECK(!safe_wheels({0.4f, -0.4f}, {false, false, 100, 10}, on).stopped());  // Girar para apartarse, sí
-  CHECK(safe_wheels(ahead, {false, false, 800, 500}, on).stopped());          // El programa se colgó
+  CHECK(safe_wheels(ahead, {true, false, 800, 10, true}, on).stopped());
+  CHECK(safe_wheels(ahead, {false, true, 800, 10, true}, on).stopped());
+  CHECK(safe_wheels({0.4f, -0.4f}, {true, false, 800, 10, true}, on).stopped());  // Tampoco girar en el borde
+  CHECK(safe_wheels(ahead, {false, false, 100, 10, true}, on).stopped());
+  CHECK(safe_wheels(ahead, {false, false, -1, 10, true}, on).stopped());
+  CHECK(!safe_wheels({0.4f, -0.4f}, {false, false, 100, 10, true}, on).stopped());  // Girar para apartarse, sí
+  CHECK(safe_wheels(ahead, {false, false, 800, 500, true}, on).stopped());          // El programa se colgó
   CHECK(safe_wheels({-0.4f, -0.4f}, clear, on).stopped());
   CHECK(safe_wheels({std::numeric_limits<float>::quiet_NaN(), 1}, clear, on).stopped());
   CHECK(safe_wheels({1, 1}, clear, on).left == 0.5f);
+  CHECK(safe_wheels(ahead, {false, false, 800, 10, false}, on).stopped());         // En la mano o volcado
+  CHECK(safe_wheels({0.4f, -0.4f}, {false, false, 800, 10, false}, on).stopped());  // Ni girar
+}
+
+static void tilt() {
+  Upright u;
+  uint32_t t = 1000;
+  auto hold = [&](float x, float y, float z, int ms) {
+    bool ok = false;
+    for (int i = 0; i < ms; i += 20) ok = u.update(x, y, z, t += 20);
+    return ok;
+  };
+  CHECK(!hold(0, 0, 1, 500));  // Recién posado: todavía no se fía
+  CHECK(hold(0, 0, 1, 600));
+  CHECK(hold(0.17f, 0, 0.98f, 100));     // 10°: una mesa inclinada
+  CHECK(!hold(0.64f, 0, 0.77f, 20));     // 40°
+  CHECK(!hold(0, 0, 1, 500));
+  CHECK(hold(0, 0, 1, 600));
+  CHECK(!hold(0, 0, -1, 2000));          // Boca abajo
+  CHECK(!hold(0, 0, 0, 2000));           // Caída libre, o un sensor que solo da ceros
+  CHECK(!hold(0, 0, 2, 20));             // Un tirón
+  CHECK(!hold(std::numeric_limits<float>::quiet_NaN(), 0, 1, 2000));
+  CHECK(hold(0, 0, 1, 1000));
+  u.lost();
+  CHECK(!hold(0, 0, 1, 20));
 }
 
 static void touch() {
@@ -259,6 +284,7 @@ static void face() {
 int main() {
   joints_and_motion();
   safety();
+  tilt();
   touch();
   audio();
   events();

@@ -14,7 +14,7 @@ constexpr int kServo[meka::JointCount] = {38, 39, 40, 41};
 // Ruedas (DRV8833)
 constexpr int kLeftIn1 = 17, kLeftIn2 = 18, kRightIn1 = 8, kRightIn2 = 21;
 // Sensores
-constexpr int kSda = 1, kScl = 42;
+constexpr int kSda = 1, kScl = 42;  // VL53L0X (0x29) y MPU-6050 (0x68, con AD0 a GND)
 constexpr int kEdgeLeft = 3, kEdgeRight = 14;  // Salida digital (DO) de los TCRT5000
 constexpr int kStar = 2;
 constexpr int kChestLed = 47;
