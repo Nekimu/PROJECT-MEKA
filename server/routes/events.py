@@ -18,6 +18,7 @@ from core.free_games import CATEGORY as FREE_GAMES_CATEGORY
 from core.free_games import safe_store_url
 from core.logger import setup_logger
 from server.deps import AUTH, get_engine
+from server.remote_feed import for_scope
 from server.schemas import EventRequest
 from server.security import FULL, websocket_scope
 
@@ -127,6 +128,12 @@ class ClientSession:
                 self.queue.get_nowait()
         self.queue.put_nowait(message)
 
+    async def _push(self, message: dict):
+        """Envía el evento; con el token remoto, solo lo que puede salir del equipo."""
+        visible = for_scope(message, self.scope)
+        if visible is not None:
+            await self.websocket.send_json(visible)
+
     async def handle(self, type_: str, data: dict):
         if self.scope != FULL and type_ != "client.hello":
             # Token remoto (Telegram, MCP): solo escucha; no chatea ni responde permisos
@@ -205,11 +212,11 @@ class ClientSession:
         try:
             if not self.engine.focus.active:  # En concentración la isla no se llena de golpe
                 for type_, data in self.engine.system.initial_events():
-                    await self.websocket.send_json(event(type_, **data))
+                    await self._push(event(type_, **data))
 
             async def pump():
                 while True:
-                    await self.websocket.send_json(await queue.get())
+                    await self._push(await queue.get())
 
             sender = asyncio.create_task(pump())
             while True:

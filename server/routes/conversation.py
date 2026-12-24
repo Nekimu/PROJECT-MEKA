@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
 
 from core.engine import UnsupportedFileError
-from server.deps import AUTH, get_engine, save_upload
+from server.deps import AUTH, get_engine, leaves_computer, resolve_user, save_upload
 from server.schemas import ChatRequest
 
 router = APIRouter(prefix="/v1", tags=["conversación"], dependencies=AUTH)
@@ -15,12 +15,13 @@ router = APIRouter(prefix="/v1", tags=["conversación"], dependencies=AUTH)
 async def chat(body: ChatRequest, request: Request):
     replies = await get_engine(request).chat(
         body.session,
-        body.user,
+        resolve_user(body.user, request),
         body.text,
         audio=body.audio,
         use_memory=body.use_memory,
         private=body.private,
-        remote=body.remote,
+        remote=leaves_computer(body.remote, request),
+        speak_all=body.speak_all,
     )
     return {"replies": [r.to_dict() for r in replies]}
 
@@ -34,12 +35,19 @@ async def voice(
     audio: bool = Form(True),
     private: bool = Form(False),
     remote: bool = Form(False),
+    speak_all: bool = Form(False),
 ):
     """Nota de voz → transcripción (Whisper) → respuesta."""
     path = await save_upload(file, request)
     try:
         transcription, replies = await get_engine(request).voice(
-            session, user, path, audio=audio, private=private, remote=remote
+            session,
+            resolve_user(user, request),
+            path,
+            audio=audio,
+            private=private,
+            remote=leaves_computer(remote, request),
+            speak_all=speak_all,
         )
     finally:
         path.unlink(missing_ok=True)

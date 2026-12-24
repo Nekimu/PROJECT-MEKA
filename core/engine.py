@@ -191,10 +191,13 @@ class MekaEngine(MediaMixin, AgendaMixin):
 
     # ------------------------------------------------------------------ eventos
 
-    def _say(self, replies: list[Reply], emotion: str = "happy"):
-        """La mascota dice lo mismo que el canal (si `server.broadcast_messages`)."""
+    def _say(self, replies: list[Reply], emotion: str = "happy", *, remote: bool = False):
+        """La mascota dice lo mismo que el canal (si `server.broadcast_messages`). `remote`: la
+        respuesta se preparó sin nada privado, así que también vale para el token remoto."""
         if self.broadcast and replies:
-            self.bus.publish("message", text=" ".join(r.text for r in replies), emotion=emotion)
+            extra = {"remote": True} if remote and not any(r.private for r in replies) else {}
+            text = " ".join(r.text for r in replies)
+            self.bus.publish("message", text=text, emotion=emotion, **extra)
 
     def _emotion(self, emotion: str):
         if self.broadcast:
@@ -223,16 +226,20 @@ class MekaEngine(MediaMixin, AgendaMixin):
         use_memory: bool = True,
         private: bool = False,
         remote: bool = False,
+        speak_all: bool = False,
     ) -> list[Reply]:
         """Responde a un mensaje de texto. Con `audio`, sintetiza las frases marcadas con [AUDIO].
         Con `private`, solo responden proveedores locales (ai/routing.py). Con `remote`, la
-        respuesta sale del equipo (Telegram, MCP): ni tareas ni recuerdos privados en el prompt."""
+        respuesta sale del equipo (Telegram, MCP): ni tareas ni recuerdos privados en el prompt.
+        `speak_all` sintetiza todas las frases, no solo las marcadas."""
         async with self._busy(), self.lock:
             parsed, answer = await self._answer_with_agenda(
                 session, user, text, private=private, use_memory=use_memory, remote=remote
             )
-            replies = await self._build_replies(parsed, with_audio=audio, private=answer.private)
-        self._say(replies, "happy" if answer.ok else "error")
+            replies = await self._build_replies(
+                parsed, with_audio=audio, private=answer.private, speak_all=speak_all
+            )
+        self._say(replies, "happy" if answer.ok else "error", remote=remote)
         return replies
 
     def reset(self, session: str):

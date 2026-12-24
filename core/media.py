@@ -35,6 +35,7 @@ class MediaMixin:
         audio: bool = True,
         private=False,
         remote=False,
+        speak_all=False,
     ) -> tuple[str | None, list[Reply]]:
         """Responde a una nota de voz. Devuelve (transcripción, respuestas).
 
@@ -59,8 +60,10 @@ class MediaMixin:
             else:
                 self.last_activity = time.time()
                 parsed = [parse_message(m) for m in answer.messages]
-            replies = await self._build_replies(parsed, with_audio=audio, private=answer.private)
-        self._say(replies, "happy" if answer.ok else "error")
+            replies = await self._build_replies(
+                parsed, with_audio=audio, private=answer.private, speak_all=speak_all
+            )
+        self._say(replies, "happy" if answer.ok else "error", remote=remote)
         return transcription, replies
 
     async def _native_voice(self, session, user, audio_path: Path, private):
@@ -87,14 +90,19 @@ class MediaMixin:
                 gc.collect()
 
     async def _build_replies(
-        self, parsed: list[ParsedMessage], *, with_audio: bool, private: bool = False
+        self,
+        parsed: list[ParsedMessage],
+        *,
+        with_audio: bool,
+        private: bool = False,
+        speak_all: bool = False,
     ) -> list[Reply]:
         """Genera todos los audios de una tanda y libera el TTS una sola vez al final."""
         replies = []
         try:
             for message in parsed:
                 audio_id = None
-                if with_audio and message.wants_audio and message.text:
+                if with_audio and (speak_all or message.wants_audio) and message.text:
                     audio_id = self.audio.store(await self.tts.generate_audio(message.text))
                 replies.append(Reply.from_message(message, audio_id, private=private))
         finally:

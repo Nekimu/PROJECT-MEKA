@@ -4,10 +4,16 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Robot de escritorio (ESP32-S3)
+- **El token remoto ya no recibe nada privado por el WebSocket** (`server/remote_feed.py`): antes le llegaban las notificaciones de Windows, los avisos privados y el detalle de los permisos. Ahora es una lista blanca. `POST /v1/chat` y `/v1/voice` con ese token se tratan siempre como `remote`.
+- `speak_all` en `/v1/chat` y `/v1/voice`: sintetiza todas las frases, no solo las marcadas con `[AUDIO]`.
+- `GET /v1/audio/{id}?format=wav`: PCM mono de 16 bits y 16 kHz, sin decodificador en el microcontrolador.
+- `user: "me"` (el dueño) también vale en `/v1/chat` y `/v1/voice`. Contrato 1.15.
+
 ### Agente de carpetas (Claude Agent SDK)
 - **`core/agent/`, `GET /v1/agent` y `POST /v1/agent/tasks`**: tareas de varios pasos sobre una carpeta autorizada (*«¿qué facturas hay de noviembre en Descargas?»*) con el [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview). Apagado por defecto (`agent.enabled`).
 - **Solo puede usar las manos de MEKA**: sin herramientas propias del SDK (ni terminal, ni escritura, ni web), solo `listar`, `leer` y `buscar` con las reglas de `hands`. `dontAsk` + hook `PreToolUse` niegan todo lo demás; no carga la configuración de Claude Code del equipo.
-- Privacidad y coste: nunca entra en carpetas `private`, se apaga con `ai.local_only`, rechaza tareas con datos sensibles, presupuesto y pasos máximos por tarea, una tarea a la vez y registro de cada ejecución (sin contenido). La mascota lo sigue con `agent.*`. Contrato 1.13.
+- Privacidad y coste: nunca entra en carpetas `private`, se apaga con `ai.local_only`, rechaza tareas con datos sensibles, presupuesto y pasos máximos por tarea, una tarea a la vez y registro de cada ejecución (sin contenido). La mascota lo sigue con `agent.*`. Contrato 1.14.
 - `claude-agent-sdk` en `requirements-cloud.txt`; requiere `ANTHROPIC_API_KEY`.
 
 ### Calidad del código

@@ -33,9 +33,11 @@ Historial:
 - 1.12 Carátulas: `album` y `artwork` en `system.media`; `GET /v1/system/media/artwork` (T-060).
 - 1.13 Radar de Novedades: `radar.alert` en `OUTBOUND` para avisos en la Dynamic Island.
 - 1.14 Agente de carpetas (Claude Agent SDK): `GET /v1/agent` y `POST /v1/agent/tasks`. Aditivo.
+- 1.15 Robot: `remote` en `message` (respuesta sin nada privado), y el WebSocket con token remoto
+       solo recibe lo que puede salir del equipo (server/remote_feed.py).
 """
 
-CONTRACT_VERSION = "1.14"
+CONTRACT_VERSION = "1.15"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",
@@ -54,7 +56,11 @@ OUTBOUND: dict[str, dict[str, str]] = {
         "details": "dict?",
     },
     "agent.confirmed": {"id": "str", "approved": "bool", "by": "str"},
-    "message": {"text": "str", "emotion": "emotion?"},  # El núcleo siempre la envía
+    "message": {
+        "text": "str",
+        "emotion": "emotion?",  # El núcleo siempre la envía
+        "remote": "bool?",  # Sin nada privado: también llega con el token remoto
+    },
     "emotion": {"emotion": "emotion"},
     "budget.low": {},
     # Datos del sistema para la Dynamic Island (core/system/); solo cuando cambian

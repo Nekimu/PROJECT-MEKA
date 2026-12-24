@@ -18,6 +18,9 @@ class ChatRequest(BaseModel):
         False,
         description="La respuesta sale del equipo (Telegram, MCP): sin tareas ni recuerdos privados",
     )
+    speak_all: bool = Field(
+        False, description="Sintetizar todas las frases (un robot sin pantalla de texto)"
+    )
 
 
 class SpeechRequest(BaseModel):
