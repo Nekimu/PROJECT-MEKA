@@ -407,7 +407,7 @@ ENVIRONMENT = {
     "name": "MEKA local",
     "values": [
         {"key": "baseUrl", "value": "http://127.0.0.1:8765", "type": "default", "enabled": True},
-        # Vacío si MEKA_API_TOKEN no está configurado; si lo está, ponlo en Postman, no aquí
+        # Token completo (MEKA_API_TOKEN o data/api_token): ponlo en Postman, no aquí
         {"key": "token", "value": "", "type": "secret", "enabled": True},
     ],
 }

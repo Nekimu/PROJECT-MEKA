@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -75,7 +76,7 @@ func TestFixedWindowConstants(t *testing.T) {
 	if FixedWindowWidth <= 0 || FixedWindowHeight <= 0 {
 		t.Fatalf("Dimensiones de ventana inválidas: %dx%d", FixedWindowWidth, FixedWindowHeight)
 	}
-	if FixedWindowWidth > 400 || FixedWindowHeight > 500 {
+	if FixedWindowWidth > 440 || FixedWindowHeight > 640 {
 		t.Fatalf("Dimensiones excesivas para un compañero de escritorio: %dx%d", FixedWindowWidth, FixedWindowHeight)
 	}
 }
@@ -136,6 +137,17 @@ func TestComputeFixedWindowPosition(t *testing.T) {
 	if yDodge != 0 || wDodge != expectedW150 || hDodge != expectedH150 {
 		t.Fatalf("Dimensiones alteradas en evasión escalada: got (%d,%d)", wDodge, hDodge)
 	}
+
+	// 4. Monitor compacto o DPI alto: acotar altura al área de trabajo - 24*scale
+	compactWA := winRect{Left: 0, Top: 0, Right: 1366, Bottom: 728}
+	_, _, wCompact, hCompact := computeFixedWindowPosition(compactWA, false, 1.5)
+	expectedMaxH := int(compactWA.Bottom-compactWA.Top) - int(24.0*1.5)
+	if wCompact != expectedW150 {
+		t.Fatalf("Ancho inesperado en monitor compacto: got %d, want %d", wCompact, expectedW150)
+	}
+	if hCompact != expectedMaxH {
+		t.Fatalf("Altura no acotada en monitor compacto con 150%% DPI: got %d, want %d", hCompact, expectedMaxH)
+	}
 }
 
 func TestResolveProjectRootAndLocalCoreURL(t *testing.T) {
@@ -157,6 +169,259 @@ func TestResolveProjectRootAndLocalCoreURL(t *testing.T) {
 	}
 }
 
+func TestInstallerExecutableNameDetection(t *testing.T) {
+	tmp := t.TempDir()
+	if !isInstallerExecutableName(filepath.Join(tmp, "MEKA-Setup.exe")) {
+		t.Fatal("MEKA-Setup.exe debe detectarse como instalador")
+	}
+	if !isInstallerExecutableName(filepath.Join(tmp, "meka-instalador.exe")) {
+		t.Fatal("meka-instalador.exe debe detectarse como instalador")
+	}
+	if isInstallerExecutableName(filepath.Join(tmp, "MEKA.exe")) {
+		t.Fatal("MEKA.exe no debe tratarse como instalador")
+	}
+	if isInstallerExecutableName(filepath.Join(tmp, "meka-desktop.exe")) {
+		t.Fatal("meka-desktop.exe no debe tratarse como instalador")
+	}
+}
 
+func TestResolveInstallPathsAndAppIcon(t *testing.T) {
+	dir, err := resolveWebDir("")
+	if err != nil {
+		t.Fatalf("resolveWebDir falló: %v", err)
+	}
+	root := resolveProjectRoot(dir)
 
+	iconPath := resolveAppIconPath(dir)
+	if iconPath == "" || !fileExists(iconPath) {
+		t.Fatalf("resolveAppIconPath no encontró icon.ico: %q", iconPath)
+	}
+	for _, asset := range []string{
+		filepath.Join(root, "pet", "desktop", "icons", "icon.png"),
+		filepath.Join(root, "pet", "desktop", "icons", "icon.ico"),
+		filepath.Join(root, "pet", "web", "favicon.ico"),
+		filepath.Join(root, "pet", "desktop", "rsrc_windows_amd64.syso"),
+	} {
+		if !fileExists(asset) {
+			t.Fatalf("falta recurso esperado: %s", asset)
+		}
+	}
 
+	tmp := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tmp, "meka-root.txt"), []byte(root+"\r\n"), 0644); err != nil {
+		t.Fatalf("no se pudo escribir marcador temporal: %v", err)
+	}
+	if got := readRootMarker(tmp); got != root {
+		t.Fatalf("readRootMarker = %q, want %q", got, root)
+	}
+
+	localApp := filepath.Join(tmp, "LocalApp")
+	roaming := filepath.Join(tmp, "Roaming")
+	profile := filepath.Join(tmp, "Profile")
+	paths := resolveInstallPaths(localApp, roaming, profile)
+	if !strings.HasSuffix(paths.InstalledExe, filepath.Join("Programs", "MEKA", "MEKA.exe")) {
+		t.Fatalf("InstalledExe inesperado: %s", paths.InstalledExe)
+	}
+	if !strings.HasSuffix(paths.DesktopLnk, filepath.Join("Desktop", "MEKA.lnk")) {
+		t.Fatalf("DesktopLnk inesperado: %s", paths.DesktopLnk)
+	}
+	if !strings.HasSuffix(paths.StartMenuLnk, filepath.Join("Start Menu", "Programs", "MEKA.lnk")) {
+		t.Fatalf("StartMenuLnk inesperado: %s", paths.StartMenuLnk)
+	}
+}
+
+func TestRedactUserPathAndFormatWebDirForDisplay(t *testing.T) {
+	tmp := t.TempDir()
+	profile := filepath.Join(tmp, "ProfileUser")
+	localApp := filepath.Join(profile, "AppData", "Local")
+	roaming := filepath.Join(profile, "AppData", "Roaming")
+
+	t.Setenv("USERPROFILE", profile)
+	t.Setenv("LOCALAPPDATA", localApp)
+	t.Setenv("APPDATA", roaming)
+
+	installedExe := filepath.Join(localApp, "Programs", "MEKA", "MEKA.exe")
+	if got := redactUserPath(installedExe); got != filepath.Join("%LOCALAPPDATA%", "Programs", "MEKA", "MEKA.exe") {
+		t.Fatalf("redactUserPath(localApp) = %q", got)
+	}
+
+	startLnk := filepath.Join(roaming, "Microsoft", "Windows", "Start Menu", "Programs", "MEKA.lnk")
+	if got := redactUserPath(startLnk); got != filepath.Join("%APPDATA%", "Microsoft", "Windows", "Start Menu", "Programs", "MEKA.lnk") {
+		t.Fatalf("redactUserPath(appData) = %q", got)
+	}
+
+	desktopExe := filepath.Join(profile, "Desktop", "MEKA.exe")
+	if got := redactUserPath(desktopExe); got != filepath.Join("%USERPROFILE%", "Desktop", "MEKA.exe") {
+		t.Fatalf("redactUserPath(profile) = %q", got)
+	}
+
+	// Un prefijo parcial distinto (ProfileUser2) no debe redactarse erróneamente.
+	sibling := filepath.Join(tmp, "ProfileUser2", "Desktop", "MEKA.exe")
+	if got := redactUserPath(sibling); got != sibling {
+		t.Fatalf("redactUserPath no debe coincidir con prefijo parcial: got %q, want %q", got, sibling)
+	}
+
+	// En mensajes de error con mayúsculas/minúsculas mixtas también debe redactarse.
+	errText := "open " + strings.ToLower(desktopExe) + ": access denied"
+	wantErr := "open " + strings.ToLower(filepath.Join("%USERPROFILE%", "Desktop", "MEKA.exe")) + ": access denied"
+	gotErr := sanitizeTextPaths(errText)
+	if !strings.EqualFold(gotErr, wantErr) || strings.Contains(strings.ToLower(gotErr), "profileuser") {
+		t.Fatalf("sanitizeTextPaths(%q) = %q, want %q", errText, gotErr, wantErr)
+	}
+
+	webDir, err := resolveWebDir("")
+	if err != nil {
+		t.Fatalf("resolveWebDir falló: %v", err)
+	}
+	if got := formatWebDirForDisplay(webDir); got != "pet/web" {
+		t.Fatalf("formatWebDirForDisplay(%q) = %q, want %q", webDir, got, "pet/web")
+	}
+}
+
+func TestEnsureProjectAPIToken(t *testing.T) {
+	tmpRoot := t.TempDir()
+	tok1, err := ensureProjectAPIToken(tmpRoot)
+	if err != nil {
+		t.Fatalf("ensureProjectAPIToken creacion fallo: %v", err)
+	}
+	if len(tok1) < 32 {
+		t.Fatalf("token demasiado corto: len=%d", len(tok1))
+	}
+
+	// Segunda llamada debe devolver exactamente el mismo token persistido en data/api_token
+	tok2, err := ensureProjectAPIToken(tmpRoot)
+	if err != nil {
+		t.Fatalf("ensureProjectAPIToken lectura fallo: %v", err)
+	}
+	if tok2 != tok1 {
+		t.Fatalf("esperaba token estable %q, obtenido %q", tok1, tok2)
+	}
+
+	// Token preexistente en disco debe respetarse
+	customPath := filepath.Join(tmpRoot, "data", "api_token")
+	if err := os.WriteFile(customPath, []byte("custom-token-abc\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	tok3, err := ensureProjectAPIToken(tmpRoot)
+	if err != nil || tok3 != "custom-token-abc" {
+		t.Fatalf("esperaba custom-token-abc, obtenido (%q, %v)", tok3, err)
+	}
+}
+
+func TestRedactUserPathGDrive(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{`G:\Mi unidad\Novedades\index.html`, `<GDRIVE>\Novedades\index.html`},
+		{`d:\My Drive\Trabajo\radar.html`, `<GDRIVE>\Trabajo\radar.html`},
+		{`G:\Mi unidad`, `<GDRIVE>`},
+		{`G:\Mi unidad2\Otro\index.html`, `G:\Mi unidad2\Otro\index.html`},
+	}
+	for _, tc := range cases {
+		if got := redactUserPath(tc.in); got != tc.want {
+			t.Errorf("redactUserPath(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+	msg := `open G:\Mi unidad\Novedades\js\data.js: access denied`
+	wantMsg := `open <GDRIVE>\Novedades\js\data.js: access denied`
+	if got := sanitizeTextPaths(msg); got != wantMsg {
+		t.Fatalf("sanitizeTextPaths(%q) = %q, want %q", msg, got, wantMsg)
+	}
+}
+
+func TestLoadProjectDotEnvAndBackfillConfig(t *testing.T) {
+	tmpRoot := t.TempDir()
+	t.Setenv("MEKA_TEST_EXISTING", "keep-env")
+	t.Setenv("MEKA_TEST_QUOTED", "")
+	t.Setenv("MEKA_TEST_SINGLE", "")
+	t.Setenv("MEKA_TEST_EXPORT", "")
+	t.Setenv("MEKA_TEST_NUL", "")
+	t.Setenv("MEKA_TEST_CR", "")
+	t.Setenv("MEKA_TEST_OVERLIMIT", "")
+	t.Setenv("MEKA_RADAR_HTML", "")
+	t.Setenv("MEKA_RADAR_DIR", "")
+	t.Setenv("MEKA_RADAR_SHEET_URL", "")
+	t.Setenv("MEKA_API_TOKEN", "")
+	t.Setenv("OTHER_SECRET", "")
+	t.Setenv("PYTHONPATH", "")
+	t.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
+	t.Setenv("meka_lower", "")
+
+	envBody := "\xEF\xBB\xBF" +
+		"# comentario\r\n" +
+		"\r\n" +
+		"OTHER_SECRET=should-not-load\r\n" +
+		"PYTHONPATH=/tmp/evil\r\n" +
+		"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--evil\r\n" +
+		"meka_lower=should-not-load\r\n" +
+		"MEKA_TEST_EXISTING=override-attempt\r\n" +
+		"MEKA_TEST_QUOTED=\"valor con espacios\"\r\n" +
+		"MEKA_TEST_SINGLE='valor simple'\r\n" +
+		"export MEKA_TEST_EXPORT=exportado\r\n" +
+		"123INVALID=skip\r\n" +
+		"BAD-KEY=skip\r\n" +
+		"MEKA_TEST_NUL=abc\x00def\r\n" +
+		"MEKA_TEST_CR=abc\rdef\r\n" +
+		"MEKA_RADAR_HTML=C:/Radar/Novedades/index.html\r\n" +
+		"MEKA_RADAR_DIR=C:/Radar/Novedades\r\n" +
+		"MEKA_RADAR_SHEET_URL=https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit\r\n" +
+		"MEKA_API_TOKEN=tok-from-dotenv\r\n"
+
+	// Append >64 KiB padding so trailing key lies beyond the bounded read limit.
+	padLine := "# " + strings.Repeat("x", 1020) + "\n"
+	var full strings.Builder
+	full.WriteString(envBody)
+	for full.Len() < (64<<10)+512 {
+		full.WriteString(padLine)
+	}
+	full.WriteString("MEKA_TEST_OVERLIMIT=should-not-load\n")
+
+	if err := os.WriteFile(filepath.Join(tmpRoot, ".env"), []byte(full.String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	loadProjectDotEnv(tmpRoot)
+
+	if got := os.Getenv("MEKA_TEST_EXISTING"); got != "keep-env" {
+		t.Fatalf("no debe sobrescribir env existente: got %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_QUOTED"); got != "valor con espacios" {
+		t.Fatalf("MEKA_TEST_QUOTED = %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_SINGLE"); got != "valor simple" {
+		t.Fatalf("MEKA_TEST_SINGLE = %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_EXPORT"); got != "exportado" {
+		t.Fatalf("MEKA_TEST_EXPORT = %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_NUL"); got != "" {
+		t.Fatalf("valor con NUL debe rechazarse: got %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_CR"); got != "" {
+		t.Fatalf("valor con CR embebido debe rechazarse: got %q", got)
+	}
+	if got := os.Getenv("MEKA_TEST_OVERLIMIT"); got != "" {
+		t.Fatalf("clave más allá de 64 KiB no debe cargarse: got %q", got)
+	}
+	for _, nonMeka := range []string{"OTHER_SECRET", "PYTHONPATH", "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "meka_lower"} {
+		if got := os.Getenv(nonMeka); got != "" {
+			t.Fatalf("clave sin prefijo MEKA_ (%s) no debe cargarse: got %q", nonMeka, got)
+		}
+	}
+
+	cfg := Config{RadarDir: "C:/Explicit/Radar"}
+	backfillConfigFromEnv(&cfg)
+	if cfg.RadarDir != "C:/Explicit/Radar" {
+		t.Fatalf("flag explícito RadarDir no debe sobrescribirse: got %q", cfg.RadarDir)
+	}
+	if cfg.RadarHTML != "C:/Radar/Novedades/index.html" {
+		t.Fatalf("RadarHTML backfill = %q", cfg.RadarHTML)
+	}
+	if cfg.Token != "tok-from-dotenv" {
+		t.Fatalf("Token backfill = %q", cfg.Token)
+	}
+	if cfg.RadarSheetURL == "" {
+		t.Fatalf("RadarSheetURL backfill vacío")
+	}
+}

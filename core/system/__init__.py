@@ -22,6 +22,8 @@ __all__ = ["MEDIA_ACTIONS", "NOTIFICATION_ACTIONS", "SystemMonitor"]
 
 logger = setup_logger("System")
 
+IDLE_INTERVAL = 30.0  # Segundos entre lecturas cuando no hay ningún cliente conectado
+
 # Lo que cuenta como "cambio" de la música (la posición avanza sola)
 MEDIA_KEYS = ("playing", "title", "artist", "album", "app", "duration", "artwork")
 
@@ -124,7 +126,13 @@ class SystemMonitor(InboxMixin):
                 if not warned:
                     logger.warning(f"No se pudo leer {kind} del sistema: {e}")
                     warned = True
-            await asyncio.sleep(self.intervals[kind])
+            await asyncio.sleep(self._interval(kind))
+
+    def _interval(self, kind: str) -> float:
+        """Sin nadie conectado (ni la isla ni Telegram) no hace falta leer a Windows cada 2-3 s:
+        se espacia, y al conectarse un cliente recibe el estado actual (initial_events)."""
+        base = self.intervals[kind]
+        return base if self.bus.subscribers else max(base, IDLE_INTERVAL)
 
     async def refresh(self, kind: str, fetch=None) -> bool:
         """Lee el dato y publica el evento si cambió. Devuelve si hubo cambio."""

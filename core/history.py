@@ -11,9 +11,18 @@ class ConversationStore:
     Con `store` (la base de datos) sobrevive a los reinicios; sin él, vive en la RAM.
     """
 
-    def __init__(self, max_messages: int = 20, store: MemoryStore | None = None):
+    def __init__(
+        self,
+        max_messages: int = 20,
+        store: MemoryStore | None = None,
+        *,
+        max_age_days: float = 90,
+    ):
         self.max_messages = max_messages
         self.store = store
+        self.max_age_days = max_age_days
+        if store is not None:
+            store.maybe_purge_sessions(max_age_days)  # Al arrancar
         self._chats: dict[str, deque] = {}
         self._private: set[str] = set()
 
@@ -28,6 +37,7 @@ class ConversationStore:
                 str(chat_id), [("user", user_text), ("assistant", assistant_text)]
             )
             self.store.prune_messages(str(chat_id), self.max_messages)
+            self.store.maybe_purge_sessions(self.max_age_days)  # Como mucho una vez al día
             return
         history = self._chats.setdefault(str(chat_id), deque(maxlen=self.max_messages))
         history.append({"role": "user", "content": user_text})

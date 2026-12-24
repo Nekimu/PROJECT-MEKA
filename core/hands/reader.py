@@ -6,6 +6,9 @@ from pathlib import Path, PurePosixPath
 
 from core.documents import DOCUMENT_EXTENSIONS, extract_text
 from core.hands.policy import SKIPPED_DIRS, Folder, HandsError, inside, is_denied, resolve
+from core.logger import setup_logger
+
+logger = setup_logger("Hands")
 
 # Se leen como texto aunque no sean "documentos"
 TEXT_LIKE = frozenset({
@@ -106,7 +109,8 @@ def _first_line_with(path: Path, needle: str, max_bytes: int = 1_000_000) -> str
             for line in handle:
                 if needle in line.lower():
                     return line.strip()[:200]
-    except OSError:
+    except OSError as e:
+        logger.debug(f"No se pudo leer un archivo ({type(e).__name__}); se omite")
         return None
     return None
 

@@ -1,6 +1,7 @@
 import contextlib
 import logging
 import sys
+import threading
 from typing import ClassVar
 
 from colorama import Fore, Style, init
@@ -66,6 +67,25 @@ def log_to_stderr():
     for handler in configure_logging().handlers:
         if isinstance(handler, logging.StreamHandler):
             handler.setStream(sys.stderr)
+
+
+@contextlib.contextmanager
+def quiet_logs():
+    """Calla los avisos (WARNING o más) de ESTE hilo mientras dura el bloque; los demás hilos
+    siguen avisando. Para reintentos cuyo fallo intermedio es esperado."""
+    thread = threading.get_ident()
+
+    def keep(record: logging.LogRecord) -> bool:
+        return record.thread != thread or record.levelno < logging.WARNING
+
+    handlers = list(logging.getLogger(ROOT_LOGGER_NAME).handlers)
+    for handler in handlers:
+        handler.addFilter(keep)
+    try:
+        yield
+    finally:
+        for handler in handlers:
+            handler.removeFilter(keep)
 
 
 def setup_logger(name: str = "Core") -> logging.Logger:

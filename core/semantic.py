@@ -30,12 +30,12 @@ class OllamaEmbedder:
 
     def __init__(self, settings: dict, client=None):
         self.model = settings.get("model", "embeddinggemma")
-        self.host = settings.get("base_url", "http://localhost:11434")
-        self.keep_alive = settings.get("keep_alive", 0)
+        self.host = settings.get("base_url", "http://127.0.0.1:11434")
+        self.keep_alive = settings.get("keep_alive", "2m")
         if client is None:
-            from ollama import Client
+            from ai.providers.ollama import shared_client
 
-            client = Client(host=self.host)
+            client = shared_client(self.host)  # El mismo que usa el chat
         self.client = client
 
     def embed(self, texts: list[str]) -> list[list[float]]:
@@ -78,7 +78,7 @@ class SemanticMemory:
         if not semantic.get("enabled", False):
             return None
         ollama = (config.get("ai", {}).get("providers") or {}).get("ollama") or {}
-        settings = {"base_url": ollama.get("base_url", "http://localhost:11434"), **semantic}
+        settings = {"base_url": ollama.get("base_url", "http://127.0.0.1:11434"), **semantic}
         return cls(
             store,
             OllamaEmbedder(settings),

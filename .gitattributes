@@ -1,0 +1,2 @@
+# Los hooks son scripts sh: siempre con LF (también en Windows)
+.githooks/* text eol=lf

@@ -1,6 +1,7 @@
 """Cambios de las manos (T-005): permiso, punto de restauración y deshacer."""
 
 import asyncio
+import sys
 import threading
 import time
 
@@ -26,10 +27,12 @@ def setup(tmp_path):
     bus = EventBus()
     config = {
         "hands": {
+            # En Windows, con el aislamiento real (integridad baja); la CI (Linux) no lo tiene
+            "sandbox": "low_integrity" if sys.platform == "win32" else "off",
             "folders": {
                 "ordenar": {"path": str(folder), "writable": True},
                 "leer": str(folder / "solo-lectura"),
-            }
+            },
         }
     }
     hands = Hands(
@@ -150,11 +153,10 @@ def test_permission_dialog_and_pet_events(setup):
     emitted = [events.get_nowait() for _ in range(events.qsize())]
     confirm = next(e for e in emitted if e["type"] == "agent.confirm")
     assert confirm["data"]["action"] == "Mover factura.pdf.txt → facturas/enero.txt en ordenar"
-    assert confirm["data"]["details"] == {
-        "folder": "ordenar",
-        "op": "move",
-        "paths": ["factura.pdf.txt", "facturas/enero.txt"],
-    }
+    details = confirm["data"]["details"]
+    assert details["folder"] == "ordenar" and details["op"] == "move"
+    assert details["paths"] == ["factura.pdf.txt", "facturas/enero.txt"]
+    assert details["danger"] is False  # Campos aditivos (paquete B): danger y preview
     assert [e["type"] for e in emitted][-2:] == ["agent.working", "agent.done"]
 
 

@@ -12,7 +12,12 @@ from pathlib import Path
 
 ESTADOS = ("pendiente", "en_progreso", "bloqueada", "en_revision", "hecha", "descartada")
 CERRADOS = ("hecha", "descartada")  # No cuentan como abiertas
-PRIORIDADES = ("alta", "media", "baja")
+PRIORIDADES = (
+    "critica",
+    "alta",
+    "media",
+    "baja",
+)  # critica: fallos graves y de seguridad, antes que nada
 ICONOS = {
     "pendiente": "⬜",
     "en_progreso": "🔄",
@@ -30,6 +35,8 @@ class Rutas:
         self.data = self.dir / "tareas.json"
         self.board = self.dir / "TABLERO.md"
         self.lock = self.dir / ".tareas.lock"
+        self.archive_dir = self.dir / "archivo"
+        self.archive_data = self.archive_dir / "tareas-archivadas.jsonl"  # Una tarea por línea
 
 
 # Se sustituye en los tests por un repositorio temporal
@@ -84,7 +91,10 @@ def find(db: dict, task_id: str) -> dict:
     for task in db["tareas"]:
         if task["id"] == task_id:
             return task
-    raise SystemExit(f"No existe la tarea {task_id}")
+    raise SystemExit(
+        f"No existe la tarea {task_id} en el tablero (¿archivada? "
+        f"python scripts/tareas.py buscar {task_id})"
+    )
 
 
 def set_state(task: dict, estado: str, por: str, nota: str = "") -> bool:
@@ -121,7 +131,8 @@ def new_task(db: dict, agente: str, titulo: str, **campos) -> dict:
     """Crea una tarea pendiente con el siguiente id libre (no guarda)."""
     if agente not in db["agentes"]:
         raise SystemExit(f"Agente desconocido. Usa: {', '.join(db['agentes'])}")
-    numero = max((int(t["id"][2:]) for t in db["tareas"]), default=0) + 1
+    # ultimo_id: las tareas archivadas ya no están, pero sus números no se reutilizan
+    numero = max([db.get("ultimo_id", 0), *(int(t["id"][2:]) for t in db["tareas"])]) + 1
     task = {
         "id": f"T-{numero:03d}",
         "titulo": titulo,
@@ -139,4 +150,5 @@ def new_task(db: dict, agente: str, titulo: str, **campos) -> dict:
         raise SystemExit(f"Estos archivos son de otra área: {', '.join(ajenos)}")
     set_state(task, "pendiente", campos.get("por") or agente, "creada")
     db["tareas"].append(task)
+    db["ultimo_id"] = numero
     return task

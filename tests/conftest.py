@@ -3,3 +3,14 @@ import os
 # Valores de prueba para que importar los módulos no dependa del .env local
 os.environ.setdefault("TELEGRAM_TOKEN", "123456:TEST-TOKEN")
 os.environ.setdefault("ALLOWED_USER_IDS", "")
+
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _tokens_en_tmp(tmp_path_factory, monkeypatch):
+    """Los tokens generados van a una carpeta temporal, nunca al `data/` real."""
+    import core.tokens
+
+    monkeypatch.setattr(core.tokens, "TOKEN_DIR", tmp_path_factory.mktemp("tokens"))

@@ -11,6 +11,7 @@ en Python (de sobra para miles de recuerdos).
 """
 
 import functools
+import os
 import sqlite3
 import threading
 import time
@@ -76,6 +77,16 @@ END;
 """
 
 
+def sqlite_vec_path() -> str | None:
+    """Ruta de la extensión vec0 que trae el paquete sqlite-vec (sin importarlo)."""
+    import importlib.util
+
+    spec = importlib.util.find_spec("sqlite_vec")
+    if spec is None or not spec.origin:
+        return None
+    return os.path.normpath(os.path.join(os.path.dirname(spec.origin), "vec0"))
+
+
 class MemoryStore(SessionsMixin):
     def __init__(self, db_path: str | Path, *, legacy_json: Path | None = None, legacy_owner=None):
         self.db_path = Path(db_path)
@@ -110,14 +121,18 @@ class MemoryStore(SessionsMixin):
             return False
 
     def _load_sqlite_vec(self) -> bool:
+        """Carga la extensión vec0 de sqlite-vec SIN importar el paquete: `import sqlite_vec`
+        arrastra numpy y OpenBLAS (~230 MB de RAM y 7 hilos) que MEKA no usa."""
         try:
-            import sqlite_vec
-
+            path = sqlite_vec_path()
+            if path is None:
+                return False
             self.db.enable_load_extension(True)
-            sqlite_vec.load(self.db)
+            self.db.load_extension(path)
             self.db.enable_load_extension(False)
             return True
-        except Exception:  # No instalado, o Python sin soporte para extensiones
+        except Exception as e:  # No instalado, o Python sin soporte para extensiones
+            logger.debug(f"sqlite-vec no disponible ({type(e).__name__}); similitud en Python")
             return False
 
     def close(self):

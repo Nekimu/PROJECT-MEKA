@@ -14,6 +14,15 @@ from core.semantic import SemanticMemory
 # Valores por defecto de la sección `memory` de config.yml
 DEFAULT_REMEMBER_PATTERN = r"recuerda\s+esto\s*:\s*(.+)"
 DEFAULT_RECALL_TRIGGERS = ("recuerdas", "te acuerdas", "sabes algo de", "que me dijiste de")
+# Mensajes más cortos que esto ("hola", "ok", "gracias") no justifican cargar el modelo de embeddings
+MIN_WORDS_AUTO_RECALL = 4
+MIN_CHARS_AUTO_RECALL = 20
+
+
+def is_trivial(text: str) -> bool:
+    """¿Mensaje demasiado corto para buscar recuerdos por significado sin que se lo pidan?"""
+    text = text.strip()
+    return len(text.split()) < MIN_WORDS_AUTO_RECALL and len(text) < MIN_CHARS_AUTO_RECALL
 
 
 class Recall:
@@ -65,8 +74,14 @@ class Recall:
 
         normalized = normalize_text(user_text)
         asked = any(trigger in normalized for trigger in self.triggers)
-        if not asked and self.semantic is None:
-            return ""
+        if not asked:
+            # Sin pregunta explícita: solo la búsqueda semántica automática, y solo si tiene
+            # sentido (hay recuerdos del usuario y el mensaje no es trivial). Así un "hola" no
+            # carga embeddinggemma en Ollama en cada mensaje.
+            if self.semantic is None or is_trivial(user_text):
+                return ""
+            if not self.memory.has_facts(user_id):
+                return ""
         memories = await self.search(user_id, user_text, asked=asked, include_private=local)
         if not memories:
             return ""

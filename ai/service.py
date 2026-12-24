@@ -64,7 +64,9 @@ class AIService(MultimodalMixin):
         )
         persist = memory_config.get("persist_history", True)
         self.history = ConversationStore(
-            ai_config.get("history_size", 20), self.memory if persist else None
+            ai_config.get("history_size", 20),
+            self.memory if persist else None,
+            max_age_days=config.get("sessions", {}).get("max_age_days", 90),
         )
         self.semantic = semantic
         self.recaller = Recall(self.memory, semantic, memory_config)  # ai/recall.py

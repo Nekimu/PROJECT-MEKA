@@ -17,7 +17,7 @@ PERSONA = load_persona("dva")
 
 
 def test_run_log_records_summarizes_and_prunes(tmp_path):
-    log = RunLog(tmp_path / "meka.db", keep=3)
+    log = RunLog(tmp_path / "meka.db", keep=3, prune_every=1)
     for i in range(5):
         log.record(Run("chat", "ollama", "gemma3", ok=i != 0, latency_ms=100, output_tokens=10))
     log.record(Run("vision", "claude", "opus", ok=True, latency_ms=300, input_tokens=50))

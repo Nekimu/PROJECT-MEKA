@@ -1,14 +1,15 @@
 """Manos de MEKA (fase 3): leer carpetas autorizadas y, con permiso, cambiarlas."""
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from core.hands import HandsError
 from server.deps import AUTH, get_engine
 from server.schemas import HandsMove, HandsPath, HandsWrite
+from server.security import private_access
 
 router = APIRouter(prefix="/v1/hands", tags=["manos"], dependencies=AUTH)
 
-PRIVATE = Query(True, description="false para clientes que sacan los datos del equipo (MCP)")
+PRIVATE = Depends(private_access)  # El token remoto siempre fuerza include_private=False
 
 
 async def _safe(coro):

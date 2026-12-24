@@ -31,10 +31,11 @@ Historial:
 - 1.11 Avisos también al móvil: `private` y `remote` en `reminder.due`; `remote` y
        `shareable` en `nudge` (T-058).
 - 1.12 Carátulas: `album` y `artwork` en `system.media`; `GET /v1/system/media/artwork` (T-060).
-- 1.13 Agente de carpetas (Claude Agent SDK): `GET /v1/agent` y `POST /v1/agent/tasks`. Aditivo.
+- 1.13 Radar de Novedades: `radar.alert` en `OUTBOUND` para avisos en la Dynamic Island.
+- 1.14 Agente de carpetas (Claude Agent SDK): `GET /v1/agent` y `POST /v1/agent/tasks`. Aditivo.
 """
 
-CONTRACT_VERSION = "1.13"
+CONTRACT_VERSION = "1.14"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",
@@ -103,6 +104,16 @@ OUTBOUND: dict[str, dict[str, str]] = {
         "notifications": "int",  # Nuevas desde el último resumen (solo cuántas)
         "remote": "bool?",  # También al móvil, con `shareable`
         "shareable": "str?",  # Sin tareas privadas ni notificaciones: apto para salir del equipo
+    },
+    # Radar de Novedades (eventos publicados por scripts/apps externas vía POST /v1/events)
+    "radar.alert": {
+        "id": "str",
+        "title": "str",
+        "summary": "str?",
+        "category": "str?",
+        "color": "str?",
+        "badge": "str?",
+        "url": "str?",
     },
 }
 

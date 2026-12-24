@@ -6,20 +6,74 @@ Contrato en docs/VISION.md («Contrato de eventos») y coordinacion/README.md.
 import asyncio
 import contextlib
 import json
+import re
+from urllib.parse import unquote, urlsplit
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect, status
 
 from core import contract
 from core.engine import MekaEngine
 from core.events import CORE_ONLY_EVENTS, OUTBOUND_EVENTS, event
+from core.free_games import CATEGORY as FREE_GAMES_CATEGORY
+from core.free_games import safe_store_url
 from core.logger import setup_logger
 from server.deps import AUTH, get_engine
 from server.schemas import EventRequest
-from server.security import websocket_authorized
+from server.security import FULL, websocket_scope
 
 logger = setup_logger("Server")
 
 router = APIRouter(prefix="/v1", tags=["eventos"])
+
+
+_LOCAL_HTML = re.compile(r"/[A-Za-z]:/[^\\]*\.html?", re.IGNORECASE)
+_COLOR = re.compile(r"#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?(?:[0-9A-Fa-f]{2})?")
+RADAR_LIMITS = {"id": 200, "title": 200, "summary": 1000, "category": 60, "badge": 30, "url": 2048}
+
+
+def safe_radar_url(url: str) -> bool:
+    """La isla abre el enlace al pulsar la alerta: solo https o un HTML en un disco local.
+
+    Fuera: http (sin cifrar), javascript:/data:, y sobre todo las rutas UNC
+    (file:////equipo/carpeta, file:///\\\\equipo): abrirlas manda el hash NTLM de Windows
+    a ese equipo."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    if "\\" in url or "%5c" in url.lower() or any(ord(c) < 32 for c in url):
+        return False
+    if parts.scheme == "https":
+        return bool(parts.hostname) and not parts.username and not parts.password
+    if parts.scheme == "file":
+        path = unquote(parts.path)
+        return (
+            parts.netloc == ""
+            and not path.startswith("//")
+            and ".." not in path.split("/")
+            and "\\" not in path
+            and _LOCAL_HTML.fullmatch(path) is not None
+        )
+    return False
+
+
+def _radar_errors(data: dict) -> list[str]:
+    errors = [
+        f"radar.alert.{name}: máximo {limit} caracteres"
+        for name, limit in RADAR_LIMITS.items()
+        if isinstance(data.get(name), str) and len(data[name]) > limit
+    ]
+    url = data.get("url")
+    if isinstance(url, str) and url and not safe_radar_url(url):
+        errors.append("radar.alert.url: solo https:// o file:///X:/....html en un disco local")
+    if data.get("category") == FREE_GAMES_CATEGORY and not (
+        isinstance(url, str) and safe_store_url(url)
+    ):
+        errors.append("radar.alert.url: «Juegos gratis» exige un enlace de tienda permitido")
+    color = data.get("color")
+    if isinstance(color, str) and color and not _COLOR.fullmatch(color):
+        errors.append("radar.alert.color: se esperaba #RGB, #RRGGBB o #RRGGBBAA")
+    return errors
 
 
 def validate_event(type_: str, data: dict) -> dict:
@@ -28,6 +82,8 @@ def validate_event(type_: str, data: dict) -> dict:
             f"{type_} lo emite el núcleo: para pedir permiso usa POST /v1/confirmations"
         )
     errors = contract.validate(type_, data)
+    if not errors and type_ == "radar.alert":
+        errors = _radar_errors(data)
     if errors:
         raise ValueError(
             "; ".join(errors)
@@ -51,8 +107,9 @@ def publish(body: EventRequest, request: Request):
 class ClientSession:
     """Un cliente conectado al WebSocket: recibe los eventos del bus y envía los suyos."""
 
-    def __init__(self, websocket: WebSocket):
+    def __init__(self, websocket: WebSocket, scope: str = FULL):
         self.websocket = websocket
+        self.scope = scope
         self.engine: MekaEngine = websocket.app.state.engine
         self.local_user: str = websocket.app.state.local_user
         self.name = "cliente"
@@ -71,6 +128,10 @@ class ClientSession:
         self.queue.put_nowait(message)
 
     async def handle(self, type_: str, data: dict):
+        if self.scope != FULL and type_ != "client.hello":
+            # Token remoto (Telegram, MCP): solo escucha; no chatea ni responde permisos
+            logger.warning(f"{self.name}: {type_} ignorado (token remoto, solo lectura)")
+            return
         if type_ == "client.hello":
             if self.counted:
                 self.engine.clients[self.name] -= 1
@@ -169,7 +230,7 @@ class ClientSession:
                 else:
                     await self._safe(type_, data)
         except WebSocketDisconnect:
-            pass
+            logger.debug("Cliente WebSocket desconectado")
         finally:
             self.engine.bus.unsubscribe(queue)
             if self.counted:
@@ -187,8 +248,9 @@ class ClientSession:
 @router.websocket("/events")
 async def events(websocket: WebSocket):
     """Canal en tiempo real de la mascota y las apps."""
-    if not websocket_authorized(websocket):
+    scope = websocket_scope(websocket)
+    if scope is None:
         await websocket.close(code=1008)
         return
     await websocket.accept()
-    await ClientSession(websocket).run()
+    await ClientSession(websocket, scope).run()

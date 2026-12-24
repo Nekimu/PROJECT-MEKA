@@ -154,3 +154,22 @@ def test_pet_chat_still_answers_while_focused(tmp_path):
         ended = ws.receive_json()
     assert ended["type"] == "focus.ended"
     assert ended["data"]["held"] == 0  # Tu propia respuesta no cuenta como pendiente
+
+
+def test_holds_radar_alert_while_focused():
+    focus, bus, events = make_focus()
+
+    async def scenario():
+        await focus.start(10)
+        drain(events)  # focus.started
+        assert bus.publish("radar.alert", id="ev-1", title="Novedad") is False
+        assert drain(events) == []
+        summary = focus.stop("user")
+        drain(events)  # focus.ended
+        assert bus.publish("radar.alert", id="ev-2", title="Despues") is True
+        after = drain(events)
+        return summary, after
+
+    summary, after = asyncio.run(scenario())
+    assert summary == {"reason": "user", "held": 1, "notifications": 0}
+    assert after == [{"type": "radar.alert", "data": {"id": "ev-2", "title": "Despues"}}]

@@ -147,7 +147,8 @@ def test_chat_adds_the_task_and_the_brain_gets_the_real_agenda(tmp_path):
         engine.chat("s", "u", "recuérdame pagar la luz el viernes y dime mis pendientes")
     )
     texts = [r.text for r in replies]
-    assert "pagar la luz" in texts[0] and "(vie" in texts[0]  # La fecha no se pierde
+    # La fecha no se pierde (en jueves el viernes es «mañana»; en viernes, «hoy» o el próximo)
+    assert "pagar la luz" in texts[0] and any(d in texts[0] for d in ("(vie", "(mañana", "(hoy"))
     assert "pagar la luz" in texts[1]  # La lista real
     assert texts[2] == "¡Claro! Cuenta conmigo."
     assert "[Agenda]" in brain.calls[0]["system"] and "no inventes" in brain.calls[0]["system"]

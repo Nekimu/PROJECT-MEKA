@@ -14,6 +14,10 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from core.logger import setup_logger
+
+logger = setup_logger("When")
+
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]  # fmt: skip
 WEEKDAYS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
 NUMBER_WORDS = {
@@ -226,6 +230,7 @@ def _next_year(day: datetime) -> datetime | None:
         try:
             return day.replace(year=day.year + years)
         except ValueError:
+            logger.debug(f"{day.year + years} no tiene ese día; se prueba el año siguiente")
             continue
     return None
 

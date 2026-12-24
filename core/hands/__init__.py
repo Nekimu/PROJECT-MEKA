@@ -11,7 +11,7 @@ import time
 
 from core.confirmations import ConfirmationRegistry
 from core.events import EventBus
-from core.hands import reader
+from core.hands import reader, sandbox
 from core.hands.changes import ChangesMixin
 from core.hands.policy import Folder, HandsError, parse_folders
 from core.hands.restore import RestorePoints
@@ -41,10 +41,12 @@ class Hands(ChangesMixin):
         self.max_results = int(hands.get("max_results", 200))
         self.max_files = int(hands.get("max_scanned_files", 5_000))
         self.max_write_chars = int(hands.get("max_write_chars", 200_000))
+        self.block_executables = bool(hands.get("block_executables", True))
         self.bus = bus
         self.runs = runs
         self.confirmations = confirmations
         self.restore_points = restore_points
+        self.sandbox = sandbox.build(config)  # 2.ª capa: el sistema operativo limita la escritura
         for folder in self.folders.values():
             if not folder.root.is_dir():
                 logger.warning(f"Carpeta autorizada '{folder.name}' no existe: {folder.root}")

@@ -8,6 +8,7 @@ import httpx
 from core.config import core_url
 from core.logger import setup_logger
 from core.persona import Persona
+from core.tokens import client_token
 
 logger = setup_logger("CoreClient")
 
@@ -37,9 +38,9 @@ class CoreClient:
         )
 
     @classmethod
-    def from_config(cls, config: dict, **kwargs) -> "CoreClient":
-        server = config.get("server", {})
-        return cls(core_url(config), str(server.get("token") or ""), **kwargs)
+    def from_config(cls, config: dict, *, scope: str = "remote", **kwargs) -> "CoreClient":
+        """Telegram y MCP usan el token remoto (sin acceso a lo privado ni a aprobar permisos)."""
+        return cls(core_url(config), client_token(config, scope), **kwargs)
 
     async def close(self):
         await self.http.aclose()

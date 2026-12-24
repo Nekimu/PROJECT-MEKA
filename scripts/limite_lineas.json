@@ -1,0 +1,19 @@
+{
+  "limite": 500,
+  "excepciones": {
+    "pet/desktop/events_windows.go": 1813,
+    "pet/desktop/events_windows_test.go": 587,
+    "pet/desktop/main.go": 671,
+    "pet/desktop/radar_parser.go": 687,
+    "pet/desktop/radar_windows.go": 1850,
+    "pet/desktop/radar_windows_test.go": 1036,
+    "pet/desktop/tray_windows.go": 614,
+    "pet/desktop/watchdog_windows.go": 590,
+    "pet/desktop/window_windows.go": 2623,
+    "pet/tools/chibi_studio.py": 706,
+    "pet/web/icons.js": 2000,
+    "pet/web/index.html": 662,
+    "pet/web/pet.css": 10143,
+    "pet/web/pet.js": 11565
+  }
+}

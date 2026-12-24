@@ -41,22 +41,36 @@ def make_engine(tmp_path, *replies, broadcast=True):
     )
 
 
-def make_client(engine, token="", **server):
-    config = {"server": {"token": token, "allowed_hosts": ["testserver"], **server}}
-    return TestClient(create_app(config, engine, startup_checks=False))
-
-
 AUTH = {"Authorization": "Bearer secreto"}
+REMOTE = {"Authorization": "Bearer remoto"}
+
+
+def make_client(engine, token=None, **server):
+    """Sin `token`, el cliente ya lleva el token completo (la isla); con `token`, va sin cabecera
+    para probar la autenticación."""
+    config = {
+        "server": {
+            "token": token or "secreto",
+            "remote_token": "remoto",
+            "allowed_hosts": ["testserver"],
+            **server,
+        }
+    }
+    client = TestClient(create_app(config, engine, startup_checks=False))
+    if token is None:
+        client.headers.update(AUTH)
+    return client
 
 
 # ---------------------------------------------------------------------- seguridad
 
 
-def test_token_is_required_outside_localhost():
-    with pytest.raises(ConfigError):
-        server_token({"server": {"host": "0.0.0.0"}})
+def test_el_token_siempre_existe_y_env_tiene_prioridad():
+    generado = server_token({"server": {"host": "0.0.0.0"}})
+    assert len(generado) >= 40
     assert server_token({"server": {"host": "0.0.0.0", "token": "x"}}) == "x"
-    assert server_token({"server": {"host": "127.0.0.1"}}) == ""
+    with pytest.raises(ConfigError):
+        server_token({"server": {"token": "igual", "remote_token": "igual"}})
 
 
 def test_health_is_public_but_the_rest_needs_token(tmp_path):
@@ -250,7 +264,11 @@ def test_websocket_requires_token(tmp_path):
 def test_core_client_talks_to_the_server(tmp_path):
     """El mismo CoreClient que usan Telegram y MCP, contra la app ASGI real."""
     engine = make_engine(tmp_path, "¡GG! [AUDIO]")
-    app = create_app({"server": {"token": "secreto"}}, engine, startup_checks=False)
+    app = create_app(
+        {"server": {"token": "secreto", "remote_token": "remoto", "allowed_hosts": ["meka"]}},
+        engine,
+        startup_checks=False,
+    )
 
     async def scenario():
         core = CoreClient("http://meka", "secreto", transport=httpx.ASGITransport(app=app))
@@ -356,7 +374,7 @@ def test_chat_does_not_block_permission_answers(tmp_path):
     assert started and resolved == [("abc", True)]
 
 
-def test_dns_rebinding_is_blocked_without_a_token(tmp_path):
+def test_dns_rebinding_is_blocked_on_a_local_server(tmp_path):
     """Una web externa que apunta su dominio a 127.0.0.1 no puede leer la API."""
     with make_client(make_engine(tmp_path)) as client:
         assert client.get("/v1/health", headers={"Host": "127.0.0.1:8765"}).status_code == 200
@@ -364,6 +382,6 @@ def test_dns_rebinding_is_blocked_without_a_token(tmp_path):
         assert client.get("/v1/health", headers={"Host": "[::1]:8765"}).status_code == 200
         evil = client.get("/v1/system", headers={"Host": "atacante.example:8765"})
         assert evil.status_code == 403
-    # Con token, el Host no importa (p. ej. Tailscale): sin el token no se entra de todos modos
-    with make_client(make_engine(tmp_path / "b"), token="secreto") as client:
+    # Escuchando fuera de este equipo, el Host no importa (p. ej. Tailscale): manda el token
+    with make_client(make_engine(tmp_path / "b"), host="0.0.0.0") as client:
         assert client.get("/v1/health", headers={"Host": "mi-pc.tail.ts.net"}).status_code == 200
