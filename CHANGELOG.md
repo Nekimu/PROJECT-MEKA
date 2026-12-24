@@ -5,6 +5,7 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 ## [Sin publicar]
 
 ### Robot de escritorio (ESP32-S3)
+- **`robot/`: firmware de MEKA Bot** ([guía](robot/README.md)): escucha al tocar la estrella, habla con la voz del personaje, pone 11 caras, hace gestos y dice los avisos. La lógica es C++ sin Arduino y se prueba en el PC, también contra un MEKA Core real (`tests/test_robot_firmware.py`). Ruedas apagadas de fábrica. Sin probar todavía en una placa.
 - **El token remoto ya no recibe nada privado por el WebSocket** (`server/remote_feed.py`): antes le llegaban las notificaciones de Windows, los avisos privados y el detalle de los permisos. Ahora es una lista blanca. `POST /v1/chat` y `/v1/voice` con ese token se tratan siempre como `remote`.
 - `speak_all` en `/v1/chat` y `/v1/voice`: sintetiza todas las frases, no solo las marcadas con `[AUDIO]`.
 - `GET /v1/audio/{id}?format=wav`: PCM mono de 16 bits y 16 kHz, sin decodificador en el microcontrolador.

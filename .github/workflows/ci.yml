@@ -46,3 +46,31 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Tests
         run: pytest
+
+  robot:
+    name: Robot (firmware ESP32-S3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Lógica en el PC
+        run: |
+          cmake -S robot/firmware/test -B build/robot
+          cmake --build build/robot -j
+          ctest --test-dir build/robot --output-on-failure
+      - name: Compilar para la placa
+        run: |
+          pip install platformio==6.2.0
+          cp robot/firmware/include/secrets.example.h robot/firmware/include/secrets.h
+          pio run -d robot/firmware
+      - name: Contra un MEKA Core real
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install -r requirements-dev.txt
+          pytest tests/test_robot_firmware.py
+        env:
+          MEKA_ROBOT_BUILD: build/robot

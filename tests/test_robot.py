@@ -68,6 +68,15 @@ def test_el_websocket_remoto_no_recibe_notificaciones(tmp_path):
         assert ws.receive_json()["type"] == "budget.low"
 
 
+def test_el_robot_entra_con_el_token_en_la_cabecera(tmp_path):
+    with (
+        make_client(make_engine(tmp_path), token="secreto", host="0.0.0.0") as client,
+        client.websocket_connect("/v1/events", headers=REMOTE) as ws,
+    ):
+        client.post("/v1/events", json={"type": "budget.low"}, headers=AUTH)
+        assert ws.receive_json()["type"] == "budget.low"
+
+
 def _capture(engine):
     seen = {}
 

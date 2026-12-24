@@ -200,6 +200,7 @@ Todo pasa por **MEKA Core**, un servidor local que guarda el personaje, la memor
 | Telegram | `channels/telegram/` → REST | ✅ |
 | Mascota de escritorio | `pet/` → WebSocket `/v1/events` | ✅ |
 | Agentes por MCP | `channels/mcp/` → REST (stdio hacia el agente) | ✅ |
+| Robot de escritorio | [`robot/`](robot/README.md) (ESP32-S3) → REST y WebSocket con el token remoto | Firmware listo, sin probar en una placa |
 | App móvil, figura del Meka | Tailscale + token → REST y WebSocket | Pendiente |
 
 <details>
@@ -247,7 +248,7 @@ Documentación interactiva en `http://127.0.0.1:8765/docs`. Todas las rutas salv
 | `POST /v1/chat` | Mensaje de texto → respuestas (con audio si llevan `[AUDIO]`) |
 | `POST /v1/voice` | Nota de voz → transcripción y respuestas |
 | `POST /v1/files` | Imagen o documento → análisis |
-| `POST /v1/speech` · `GET /v1/audio/{id}` | Sintetizar un texto y descargar el audio (una sola vez) |
+| `POST /v1/speech` · `GET /v1/audio/{id}` | Sintetizar un texto y descargar el audio (una sola vez; `?format=wav` para microcontroladores) |
 | `POST /v1/sessions/{id}/reset` | Olvidar la conversación reciente |
 | `GET` · `POST` · `DELETE /v1/users/{id}/memories` | Ver (`?q=` busca por significado), añadir o borrar recuerdos |
 | `POST /v1/events` · `WS /v1/events` | Publicar y recibir eventos de la mascota ([contrato](docs/VISION.md#contrato-de-eventos)) |
@@ -576,6 +577,7 @@ python -m scripts.semantic_check "¿qué te conté de mi mascota?"   # Similitud
 - [x] **Memoria semántica**: recordar por significado con embeddings locales y `sqlite-vec`
 - [x] **MEKA Core como servicio**: servidor local REST + WebSocket con Telegram, MCP y la mascota como clientes
 - [ ] Probar la personalidad con Gemini para Home y con Home Assistant (iteraciones 0 y 1)
+- [ ] **Robot de escritorio** ([`robot/`](robot/README.md)): diseño 3D y firmware listos; falta montarlo y probarlo
 - [ ] Base del Funko del Meka (ESP32-S3, luces, sensor táctil) y caja de holograma ([planos](https://claude.ai/artifact/TVgmmCCLpmyd2KxQCpEEki))
 - [ ] Google Drive como memoria documental compartida con otros agentes
 - [ ] Gestionar carpetas autorizadas desde el móvil, con confirmación y git
