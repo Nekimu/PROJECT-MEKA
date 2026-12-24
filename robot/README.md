@@ -3,6 +3,8 @@
 El cuerpo de MEKA: un mini robot de escritorio con cara, audífonos, brazos y ruedas. El ESP32-S3 pone el micrófono, la voz, los gestos y los reflejos; **pensar, recordar y hablar sigue siendo cosa de MEKA Core**, en tu PC.
 
 - **Modelo 3D, piezas para imprimir, lista de compra y montaje:** [MEKA Bot](https://claude.ai/artifact/87UZ8WSX67swqYTohk2CBu)
+- **Piezas para imprimir (STL):** [`piezas/`](piezas/README.md)
+- **Cuánto cuesta y alternativa con un kit comprado:** [`COTIZACION.md`](COTIZACION.md)
 - **Firmware:** [`firmware/`](firmware/) (PlatformIO, Arduino)
 
 ![Caras del robot](caras.png)
@@ -60,7 +62,7 @@ Alimenta la placa solo por USB, con los servos y los motores **sin conectar**, y
 | `estado` | Conexión con el núcleo y memoria libre (PSRAM mayor que 0) |
 | `cara happy` | Cambia la cara. Si sale del revés, `kScreenRotation = 3` |
 | `tono` | Un pitido de un segundo en los audífonos |
-| `sensores` | `borde izq=0 der=0` sobre la mesa y `1` al levantarlo; la distancia cambia con la mano; `estrella` sube al tocarla |
+| `sensores` | `borde izq=0 der=0` sobre la mesa y `1` al levantarlo; la distancia cambia con la mano; `de pie=sí` en la mesa y `no` al inclinarlo; `estrella` sube al tocarla |
 | `servo 0 0` | Centra el giro. 0 giro, 1 cabeceo, 2 brazo derecho, 3 brazo izquierdo |
 | `ruedas` | Avanza medio segundo (solo si están activadas) |
 
@@ -72,6 +74,7 @@ Los ajustes están en [`include/config.h`](firmware/include/config.h). Para cali
 
 - **Borde de la mesa:** una tarea propia lo mira cada 2 ms y para los motores sin esperar al WiFi. Un cable suelto cuenta como borde.
 - **Obstáculos:** no avanza con algo a menos de 15 cm ni si falla el sensor de distancia.
+- **Si lo levantas, se inclina o vuelca**, para las ruedas (MPU-6050 en el mismo I2C, dirección `0x68`). Espera casi un segundo en la mesa antes de volver a moverse. Sin ese sensor, las ruedas no se mueven.
 - **Nunca va marcha atrás:** los sensores solo están delante.
 - **Si el programa se cuelga**, las ruedas paran a los 150 ms.
 - **Una cosa cada vez:** la batería da 2,4 A, así que nunca mueve dos servos juntos, ni ruedas mientras habla.
