@@ -64,7 +64,7 @@ class MediaMixin:
             replies = await self._build_replies(
                 parsed, with_audio=audio, private=answer.private, local_voice=answer.local_voice
             )
-        self._say(replies, "happy" if answer.ok else "error")
+        self._say_elsewhere(session, remote, replies, answer.ok)
         return transcription, replies
 
     def _ticket(self, session: str, private: bool) -> tuple[int, bool]:
@@ -178,8 +178,14 @@ class MediaMixin:
             for m in answer.messages
             if m
         ]
-        self._say(replies, "happy" if answer.ok else "error")
+        self._say_elsewhere(session, remote, replies, answer.ok)
         return replies
+
+    def _say_elsewhere(self, session: str, remote: bool, replies: list[Reply], ok: bool):
+        """Voz y archivos que sube la isla (`ws:*`, solo con su token) ya los recibe en la
+        respuesta HTTP: difundirlos se los daría dos veces."""
+        if remote or not session.startswith("ws:"):
+            self._say(replies, "happy" if ok else "error")
 
     def new_upload_path(self, suffix: str) -> Path:
         self.uploads_dir.mkdir(parents=True, exist_ok=True)

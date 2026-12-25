@@ -4,6 +4,8 @@
   recordatorio para llamar a mamá mañana a las 5». Varias en un mensaje también valen.
 - **Consultar**: «¿qué tareas me quedan?», «mis pendientes», «¿qué tengo hoy?».
 - **Completar**: «ya pagué la luz», «marca comprar pan como hecha».
+- **Repetir y parar** (core/tasks/recurrence_text.py): «recuérdame cada lunes…», «deja de
+  recordarme…».
 
 Reglas sin modelo: funcionan con cualquier cerebro y con la transcripción de una nota de voz.
 «Recuerda esto: …» sigue siendo un recuerdo (ai/recall.py), no una tarea.
@@ -13,6 +15,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from core.tasks.recurrence_text import complete_rule, find_repeat, find_stop
 from core.tasks.when import When, fold, numbers_as_digits, parse_when
 
 _ADD = re.compile(
@@ -52,23 +55,35 @@ class Request:
     add: list[tuple[str, When]] = field(default_factory=list)
     show: bool = False
     done: str | None = None  # Lo que dijo que ya hizo («pagar la luz»)
+    stop: str | None = None  # La repetición que pide parar («» si no dijo cuál)
 
     @property
     def any(self) -> bool:
-        return bool(self.add or self.show or self.done)
+        return bool(self.add or self.show or self.done or self.stop is not None)
 
 
 def understand(text: str, now: datetime, *, morning_hour: int = 9) -> Request:
     text = numbers_as_digits(text)
     folded = fold(text)
     request = Request(show=bool(_LIST.search(folded)))
+    stop = find_stop(folded)
+    if stop:
+        request.stop = text[stop[1][0] : stop[1][1]].strip()
     for match in _ADD.finditer(folded):
+        if stop and stop[0][0] <= match.start() < stop[0][1]:
+            continue  # «Deja de recordarme…» no apunta nada
         start = match.end()
         end_match = _END.search(folded, start)
         end = end_match.start() if end_match else len(text)
         segment = text[start:end]
-        when = parse_when(segment, now, morning_hour=morning_hour)
-        title = _clean(segment, when)
+        lead = text[max(folded.rfind(c, 0, match.start()) for c in ".;?!\n") + 1 : match.start()]
+        repeat = find_repeat(segment, morning_hour=morning_hour, lead=lead)
+        if repeat:
+            when = complete_rule(repeat, now)
+            title = re.sub(r"^(?:que|de)\s+", "", _clean(segment, when))
+        else:
+            when = parse_when(segment, now, morning_hour=morning_hour)
+            title = _clean(segment, when)
         if title:
             request.add.append((title, when))
     done = _DONE.search(folded)

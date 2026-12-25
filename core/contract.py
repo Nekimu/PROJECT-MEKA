@@ -44,9 +44,16 @@ Historial:
 - 1.18 Quién pide permiso (T-111): campo opcional `client` en `agent.confirm` y en
        `GET /v1/confirmations`; 429 al superar los pendientes por cliente. Uso por cliente
        (T-112): campo `client` en `GET /v1/runs` y `clients` en `GET /v1/budget`.
+- 1.19 Tareas recurrentes: campo opcional `repeat` en `POST /v1/users/{user}/tasks`, en las
+       tareas que devuelve la API y en `reminder.due`: `{freq, time, weekdays?, day?}` con
+       `freq` daily | weekdays | weekly | monthly. En una recurrente, `done` la deja `pending`
+       con la siguiente fecha (`task.changed` lleva `status: pending`); `delete` la termina.
+       Campo opcional `private` en `message`: solo en respuestas a la isla, el estado de su
+       sesión (ausente si se habló por otro canal). Las notas de voz y archivos que sube la isla ya no
+       se le repiten por ese evento.
 """
 
-CONTRACT_VERSION = "1.18"
+CONTRACT_VERSION = "1.19"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",
@@ -66,7 +73,8 @@ OUTBOUND: dict[str, dict[str, str]] = {
         "client": "str?",  # Cliente de la API que lo pide; ausente si es la isla o MEKA
     },
     "agent.confirmed": {"id": "str", "approved": "bool", "by": "str"},
-    "message": {"text": "str", "emotion": "emotion?"},  # El núcleo siempre la envía
+    # El núcleo siempre envía `emotion`; `private`: la atendió solo un cerebro local
+    "message": {"text": "str", "emotion": "emotion?", "private": "bool?"},
     "emotion": {"emotion": "emotion"},
     "budget.low": {  # Presupuesto de la nube al 80 % y al 100 % (core/budget.py); una vez por mes
         "percent": "int?",
@@ -115,6 +123,7 @@ OUTBOUND: dict[str, dict[str, str]] = {
         "due": "float?",
         "private": "bool?",
         "remote": "bool?",  # También al móvil (no estás frente al equipo)
+        "repeat": "dict?",  # Regla si es recurrente: «Hecho» no la termina
     },
     "nudge": {
         "text": "str",  # Lo que dice el personaje

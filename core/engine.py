@@ -11,6 +11,7 @@ import gc
 import sys
 import time
 
+from ai import ollama_boot
 from ai.service import AIService
 from ai.stt import STTService
 from ai.tts import TTSService
@@ -143,7 +144,8 @@ class MekaEngine(MediaMixin, AgendaMixin):
 
         Repite solo lo que falló (5 s, 10 s, 20 s... hasta ~2 min) sin llenar el registro de
         CRITICAL falsos; si al final sigue fallando, avisa como siempre. `stop` (un
-        threading.Event) corta la espera al apagar."""
+        threading.Event) corta la espera al apagar. Antes arranca Ollama si hace falta."""
+        ollama_boot.ensure(self.config, stop)
         checks = self._health_checks()
         status: dict[str, bool] = {}
         pending = list(checks)
@@ -196,10 +198,14 @@ class MekaEngine(MediaMixin, AgendaMixin):
 
     # ------------------------------------------------------------------ eventos
 
-    def _say(self, replies: list[Reply], emotion: str = "happy"):
-        """La mascota dice lo mismo que el canal (si `server.broadcast_messages`)."""
+    def _say(self, replies: list[Reply], emotion: str = "happy", *, island: bool = False):
+        """La mascota dice lo mismo que el canal (si `server.broadcast_messages`). `private` va
+        solo si contesta a la isla (`island`): es el candado de **su** sesión, y lo dicho en
+        Telegram no puede encenderlo ni apagarlo."""
         if self.broadcast and replies:
-            self.bus.publish("message", text=" ".join(r.text for r in replies), emotion=emotion)
+            text = " ".join(r.text for r in replies)
+            lock = {"private": any(r.private for r in replies)} if island else {}
+            self.bus.publish("message", text=text, emotion=emotion, **lock)
 
     def _emotion(self, emotion: str):
         if self.broadcast:
@@ -241,7 +247,8 @@ class MekaEngine(MediaMixin, AgendaMixin):
             replies = await self._build_replies(
                 parsed, with_audio=audio, private=answer.private, local_voice=answer.local_voice
             )
-        self._say(replies, "happy" if answer.ok else "error")
+        island = session.startswith("ws:") and not remote
+        self._say(replies, "happy" if answer.ok else "error", island=island)
         return replies
 
     def reset(self, session: str):

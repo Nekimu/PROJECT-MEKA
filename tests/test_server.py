@@ -259,7 +259,7 @@ def test_websocket_receives_events_and_chats(tmp_path):
         assert ws.receive_json() == {"type": "emotion", "data": {"emotion": "thinking"}}
         assert ws.receive_json() == {
             "type": "message",
-            "data": {"text": "¡Hola, mascota!", "emotion": "happy"},
+            "data": {"text": "¡Hola, mascota!", "emotion": "happy", "private": False},
         }
 
 

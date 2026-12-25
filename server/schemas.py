@@ -1,8 +1,8 @@
 """Modelos de las peticiones de la API REST."""
 
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # Fechas en epoch: finitas y entre 2000 y 2100
 MIN_EPOCH, MAX_EPOCH = 946_684_800, 4_102_444_800
@@ -74,6 +74,19 @@ class MediaAction(BaseModel):
     action: str = Field(description="play_pause | next | previous")
 
 
+class RepeatRule(BaseModel):
+    """Repetición de una tarea (core/tasks/recurrence.py)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    freq: Literal["daily", "weekdays", "weekly", "monthly"]
+    time: str | None = Field(None, max_length=5, description="HH:MM local; por defecto, la mañana")
+    weekdays: list[int] | None = Field(
+        None, max_length=7, description="Solo weekly: 0 lunes … 6 domingo"
+    )
+    day: int | None = Field(None, ge=1, le=31, description="Solo monthly: día del mes")
+
+
 class TaskRequest(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     when: str | None = Field(
@@ -95,6 +108,9 @@ class TaskRequest(BaseModel):
     )
     private: bool = False
     source: str = Field("api", pattern="^(api|mcp|pet)$")
+    repeat: RepeatRule | None = Field(
+        None, description="Que se repita; `due_at`/`when` marcan desde cuándo"
+    )
 
 
 class TaskAction(BaseModel):
