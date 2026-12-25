@@ -6,6 +6,7 @@ El cuerpo de MEKA: un mini robot de escritorio con cara, audífonos, brazos y ru
 - **Piezas para imprimir (STL):** [`piezas/`](piezas/README.md)
 - **Cuánto cuesta y alternativa con un kit comprado:** [`COTIZACION.md`](COTIZACION.md)
 - **Firmware:** [`firmware/`](firmware/) (PlatformIO, Arduino)
+- **El otro cuerpo, MEKA Mecha** (dos placas, tres ruedas, pantalla de 1,9"): [`MECHA.md`](MECHA.md)
 
 ![Caras del robot](caras.png)
 
@@ -47,7 +48,7 @@ Con [VS Code + PlatformIO](https://platformio.org/install/ide?install=vscode) o 
 ```bash
 cd robot/firmware
 cp include/secrets.example.h include/secrets.h   # WiFi, IP del PC y token (git lo ignora)
-pio run -t upload
+pio run -e meka -t upload
 pio device monitor
 ```
 
@@ -65,8 +66,11 @@ Alimenta la placa solo por USB, con los servos y los motores **sin conectar**, y
 | `sensores` | `borde izq=0 der=0` sobre la mesa y `1` al levantarlo; la distancia cambia con la mano; `de pie=sí` en la mesa y `no` al inclinarlo; `estrella` sube al tocarla |
 | `servo 0 0` | Centra el giro. 0 giro, 1 cabeceo, 2 brazo derecho, 3 brazo izquierdo |
 | `ruedas` | Avanza medio segundo (solo si están activadas) |
+| `prueba` | Mueve cada servo un poco, uno detrás de otro |
 
-Los ajustes están en [`include/config.h`](firmware/include/config.h). Para calibrar un servo cambia su centro en `kTrim`; si gira al revés, pon negativo el segundo número.
+Sin USB, los sensores también se ven en la pantalla: pulsa BOOT o mantén la estrella 6 segundos. Un toque vuelve a la cara; dos segundos y soltar lanza la prueba de los servos.
+
+Los pines y ajustes están en [`include/config_bot.h`](firmware/include/config_bot.h); el volumen y la pantalla, en [`config.h`](firmware/include/config.h). Para calibrar un servo cambia su centro en `kTrim`; si gira al revés, pon negativo el segundo número.
 
 **Las ruedas vienen apagadas.** Actívalas (`kWheels.enabled`) cuando `sensores` responda bien en el borde de tu mesa, con la mano cerca y el robot lejos del borde. Una mesa negra o de cristal puede engañar a los sensores.
 
@@ -87,13 +91,17 @@ La lógica (`firmware/lib/meka`) no usa Arduino y se prueba en el PC, sin placa:
 cmake -S robot/firmware/test -B build/robot && cmake --build build/robot
 ctest --test-dir build/robot --output-on-failure
 MEKA_ROBOT_BUILD=build/robot pytest tests/test_robot_firmware.py   # Habla con un MEKA Core real
-build/robot/faces caras.ppm                                         # Dibuja las caras
+build/robot/faces_bot caras.ppm                                     # Dibuja las caras (o faces_mecha)
 ```
+
+Los dos robots comparten el código. Lo propio de cada cuerpo está en `bot/` y `mecha/`, y `-DMEKA_MECHA` elige cuál se compila.
 
 | Archivo | Qué hace |
 |---|---|
 | `lib/meka/src/meka/brain.h` | Qué cara poner, cuándo escuchar, qué avisos decir |
-| `motion.h` · `safety.h` | Gestos de uno en uno; la última palabra sobre las ruedas |
+| `motion.h` · `face.h` · `test_mode.h` | Movimientos de uno en uno; las caras; la pantalla de pruebas |
 | `audio.h` · `client.h` | WAV, fin de la frase, HTTP con MEKA Core |
-| `face.h` | Las caras, la misma función en la pantalla y en los tests |
-| `src/*.cpp` | Hardware: cuerpo, pantalla, voz, red y consola |
+| `bot/` y `mecha/` | Articulaciones, gestos y la última palabra sobre las ruedas |
+| `mecha/power.h` · `link.h` · `base.h` | Corte de los servos y batería; cable entre placas; la base |
+| `src/*.cpp` | Hardware común: pantalla, voz, red, sensores I2C y consola |
+| `src/bot` · `src/mecha` · `src/mecha_base` | Hardware de cada cuerpo y programa de la placa de la base |

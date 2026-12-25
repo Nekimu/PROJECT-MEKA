@@ -32,6 +32,8 @@ class TouchPad {
     return down_;
   }
 
+  bool down() const { return down_; }
+
  private:
   float on_, off_;
   uint32_t debounce_;

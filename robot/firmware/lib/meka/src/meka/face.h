@@ -6,13 +6,14 @@
 #include <cstdint>
 
 #include "emotion.h"
+#include "shape.h"
 
 namespace meka {
 
-constexpr int kScreenW = 320, kScreenH = 240;
+constexpr int kScreenW = kFace.w, kScreenH = kFace.h;
 
 struct FacePose {
-  float eye_w = 60, eye_h = 104;  // Los ojos del modelo 3D a escala de la pantalla de 2,8"
+  float eye_w = 60, eye_h = 104;  // Píxeles antes de aplicar kFace.size
   float open = 1;                 // 1 abierto, 0 cerrado
   float lid_in = 0, lid_out = 0;  // Cuánto baja el párpado (px) hacia la nariz / hacia fuera
   float cheek = 0;                // 0..1: la mejilla sube y el ojo sonríe
@@ -98,44 +99,46 @@ inline uint32_t mix(const FacePose& p, float k) {
 template <class Canvas>
 void draw_face(Canvas& g, const FacePose& p, Look look, uint32_t clock) {
   const uint32_t black = 0x000000, ink = mix(p, 1), dim = mix(p, 0.35f);
+  const auto S = [](float v) { return static_cast<int>(std::lround(v * kFace.size)); };
+  const int mid = kScreenW / 2;
   g.fillScreen(black);
-  const int cy = 112 + static_cast<int>(p.look_y);
-  const int w = std::lround(p.eye_w), h = std::max<int>(8, std::lround(p.eye_h * p.open));
+  const int cy = kFace.eye_y + static_cast<int>(p.look_y * kFace.size);
+  const int w = S(p.eye_w), h = std::max(S(8), S(p.eye_h * p.open));
   for (int side : {-1, 1}) {
-    const int cx = kScreenW / 2 + side * 78 + static_cast<int>(p.look_x);
+    const int cx = mid + side * kFace.gap + static_cast<int>(p.look_x * kFace.size);
     const int x0 = cx - w / 2, x1 = cx + w / 2, top = cy - h / 2;
-    g.fillRoundRect(x0, top, w, h, std::min({w / 2, h / 2, 30}), ink);
+    g.fillRoundRect(x0, top, w, h, std::min({w / 2, h / 2, S(30)}), ink);
     if (p.lid_in > 1 || p.lid_out > 1) {  // Párpado inclinado: enfado (dentro) o tristeza (fuera)
-      const int left = top - 2 + std::lround(side < 0 ? p.lid_out : p.lid_in);
-      const int right = top - 2 + std::lround(side < 0 ? p.lid_in : p.lid_out);
+      const int left = top - 2 + S(side < 0 ? p.lid_out : p.lid_in);
+      const int right = top - 2 + S(side < 0 ? p.lid_in : p.lid_out);
       g.fillTriangle(x0 - 2, top - 2, x1 + 2, top - 2, x0 - 2, left, black);
       g.fillTriangle(x1 + 2, top - 2, x1 + 2, right, x0 - 2, left, black);
     }
-    if (p.cheek > 0.02f && h > 16) {  // Mejilla: tapa el ojo desde abajo y queda un arco «^»
+    if (p.cheek > 0.02f && h > S(16)) {  // Mejilla: tapa el ojo desde abajo y queda un arco «^»
       const int rise = std::lround(h * 0.78f * p.cheek);
-      g.fillEllipse(cx, cy + h / 2 + 34, w / 2 + 14, rise + 34, black);
+      g.fillEllipse(cx, cy + h / 2 + S(34), w / 2 + S(14), rise + S(34), black);
     }
   }
-  const int mx = kScreenW / 2 + static_cast<int>(p.look_x / 2), my = 184;
+  const int mx = mid + static_cast<int>(p.look_x / 2 * kFace.size), my = kFace.mouth_y;
   if (p.mouth_open > 3) {
-    const int ry = std::lround(p.mouth_open / 2);
-    g.fillEllipse(mx, my + 4, std::max<int>(10, std::lround(p.mouth_w * 0.38f)), ry + 4, ink);
-    if (ry > 5) g.fillEllipse(mx, my + 4, std::max<int>(5, std::lround(p.mouth_w * 0.38f) - 5), ry - 1, dim);
+    const int rx = S(p.mouth_w * 0.38f), ry = S(p.mouth_open / 2);
+    g.fillEllipse(mx, my + S(4), std::max(S(10), rx), ry + S(4), ink);
+    if (ry > S(5)) g.fillEllipse(mx, my + S(4), std::max(S(5), rx - S(5)), ry - 1, dim);
   } else {
-    const int steps = 24;
+    const int steps = 24, r = S(5);
     for (int i = 0; i <= steps; ++i) {
       const float t = 2.0f * i / steps - 1;
-      g.fillEllipse(mx + std::lround(t * p.mouth_w / 2), my + std::lround(p.mouth_curve * (0.5f - t * t)), 5, 5, ink);
+      g.fillEllipse(mx + S(t * p.mouth_w / 2), my + S(p.mouth_curve * (0.5f - t * t)), r, r, ink);
     }
   }
   if (look == Look::Thinking)
     for (int i = 0; i < 3; ++i)
-      g.fillEllipse(262 + i * 18, 26, 6, 6, clock / 350 % 4 > static_cast<uint32_t>(i) ? ink : dim);
+      g.fillEllipse(mid + S(102 + i * 18), S(26), S(6), S(6), clock / 350 % 4 > static_cast<uint32_t>(i) ? ink : dim);
   if (look == Look::Sad)
-    g.fillEllipse(kScreenW / 2 + 92, 150 + clock / 30 % 50, 6, 9, 0xBFE0FF);
+    g.fillEllipse(mid + kFace.gap + S(14), kFace.eye_y + S(38 + clock / 30 % 50), S(6), S(9), 0xBFE0FF);
   if (look == Look::Sleeping)
     for (int i = 0; i < 3; ++i) {  // «Z z z» que suben
-      const int s = 8 + i * 5, x = 232 + i * 24, y = 74 - i * 20 - static_cast<int>(clock / 120 % 8);
+      const int s = S(8 + i * 5), x = mid + S(72 + i * 24), y = S(74 - i * 20 - static_cast<int>(clock / 120 % 8));
       g.fillRoundRect(x, y, s, 3, 1, ink);
       g.fillRoundRect(x, y + s, s, 3, 1, ink);
       g.fillTriangle(x + s - 4, y + 1, x + s, y + 1, x, y + s + 1, ink);

@@ -1,5 +1,5 @@
-// MEKA Bot: el cuerpo de MEKA. Escucha, habla y se mueve; pensar, recordar y la voz son de MEKA
-// Core, en el PC. Montaje, conexión y pruebas: robot/README.md
+// El cuerpo de MEKA (Bot o Mecha). Escucha, habla y se mueve; pensar, recordar y la voz son de
+// MEKA Core, en el PC. Montaje, conexión y pruebas: robot/README.md
 #include "hw.h"
 
 using namespace meka;
@@ -7,6 +7,7 @@ using namespace meka;
 static Brain brain;
 static Motion motion;
 static bool manual = false;  // La consola tiene el control (hasta reiniciar)
+static TestMode tests;
 
 static void run(const Command& c) {
   switch (c.type) {
@@ -19,7 +20,7 @@ static void run(const Command& c) {
     case Command::EndListen: voice::end_listen(); break;
     case Command::Hush: voice::hush(); break;
     case Command::Gesture:
-      if (brain.may_gesture()) gesture(motion, c.look);
+      if (brain.may_gesture() && !manual && !tests.active()) gesture(motion, c.look);
       break;
     case Command::None: break;
   }
@@ -37,14 +38,18 @@ static void console() {
     int joint, deg;
     if (sscanf(line.c_str(), "servo %d %d", &joint, &deg) == 2 && joint >= 0 && joint < JointCount) {
       manual = true;
+      if (body::ready(static_cast<Joint>(joint)) == Go::No) Serial.println("Ahora no me puedo mover: mira `sensores`");
       motion.play({move(static_cast<Joint>(joint), deg, 60)});
     } else if (line == "ruedas") {
       manual = true;
-      motion.play({drive(0.35f, 0.35f, 600)});
+      motion.play({body::test_drive()});
     } else if (line == "sensores") {
-      const auto s = body::surroundings();
-      Serial.printf("borde izq=%d der=%d  distancia=%d mm  de pie=%s  estrella=%lu  ruedas=%s\n", s.edge_left,
-                    s.edge_right, s.distance_mm, s.upright ? "sí" : "no", static_cast<unsigned long>(body::star_raw()), cfg::kWheels.enabled ? "sí" : "no");
+      char text[256];
+      body::report(text, sizeof text);
+      Serial.print(text);
+    } else if (line == "prueba") {
+      manual = true;
+      self_test(motion);
     } else if (line == "tono") {
       voice::test_tone();
     } else if (line.startsWith("cara ")) {
@@ -54,14 +59,32 @@ static void console() {
       Serial.printf("núcleo=%s  cara=%s  memoria=%lu KB  psram=%lu KB\n", net::online() ? "conectado" : "sin conexión",
                     name_of(brain.look()), static_cast<unsigned long>(ESP.getFreeHeap() / 1024),
                     static_cast<unsigned long>(ESP.getFreePsram() / 1024));
-    } else if (line.length()) {
-      Serial.println("servo N GRADOS | ruedas | sensores | tono | cara NOMBRE | estado");
+    } else if (line.length() && !body::console(line.c_str())) {
+      Serial.println("servo N GRADOS | ruedas | sensores | prueba | tono | cara NOMBRE | estado");
     }
     line = "";
   }
 }
 
-static uint32_t chest_color(uint32_t now) {
+static void test_mode(uint32_t now) {
+  static uint32_t drawn = 0;
+  switch (tests.update(digitalRead(pin::kButton) == LOW, body::touching(), now)) {
+    case TestMode::Close: screen::page(""); [[fallthrough]];
+    case TestMode::Open: motion.rest(); break;
+    case TestMode::Run: self_test(motion); break;
+    case TestMode::None: break;
+  }
+  if (!tests.active() || now - drawn < 200) return;
+  drawn = now;
+  char text[256];
+  const int n = body::report(text, sizeof text);
+  if (n >= 0 && n < static_cast<int>(sizeof text))
+    snprintf(text + n, sizeof text - n, "%s", motion.busy() ? "moviendo..." : "2 s y suelta: probar");
+  screen::page(text);
+}
+
+static uint32_t light_color(uint32_t now) {
+  if (body::battery_low()) return now / 300 % 2 ? 0x400000 : 0;  // Rojo: carga la batería
   if (brain.asking_permission()) return now / 500 % 2 ? 0x402800 : 0;  // Ámbar: mira la isla
   const uint32_t c = color_of(brain.look());
   // A un cuarto de brillo y respirando: un WS2812 a tope deslumbra
@@ -72,6 +95,7 @@ static uint32_t chest_color(uint32_t now) {
 
 void setup() {
   Serial.begin(115200);
+  pinMode(pin::kButton, INPUT_PULLUP);
   body::begin();
   if (!screen::begin()) log_e("La pantalla no arranca");
   if (!voice::begin()) log_e("El audio no arranca");
@@ -80,25 +104,36 @@ void setup() {
 
 void loop() {
   static uint32_t before = millis();
+  static bool started = false;
   const uint32_t now = millis();
 
   brain.on_link(net::online(), now);
-  if (body::star_touched()) brain.on_touch(now);
+  if (body::touched() && !tests.active()) brain.on_touch(now);
   Voice v;
   while (voice::poll(v)) brain.on_voice(v, now);
   Event e;
   while (net::poll(e)) brain.on_event(e, now);
   brain.tick(now);
+  if (!started && body::awake()) {
+    started = true;
+    start(motion);
+  }
   for (Command c = brain.next(); c.type != Command::None; c = brain.next()) run(c);
   console();
+  test_mode(now);
 
-  if (!brain.may_gesture()) motion.halt();
-  motion.update(now - before);
+  if (!brain.may_gesture() && !tests.active()) motion.halt();
+  switch (body::ready(motion.moving())) {
+    case Go::Now: motion.update(now - before); break;
+    case Go::Wait: motion.hold(); break;
+    case Go::No:
+      motion.halt();
+      motion.hold();
+  }
   before = now;
-  for (int j = 0; j < JointCount; ++j) body::servo(static_cast<Joint>(j), motion.angle(static_cast<Joint>(j)));
-  body::wheels(motion.wheels(), manual || brain.may_drive());
+  body::apply(motion, manual || tests.active() || brain.may_drive());
 
   if (!manual) screen::show(brain.look());
-  body::chest(chest_color(now));
+  body::light(light_color(now));
   delay(10);
 }

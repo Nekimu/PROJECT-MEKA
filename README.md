@@ -200,7 +200,7 @@ Todo pasa por **MEKA Core**, un servidor local que guarda el personaje, la memor
 | Telegram | `channels/telegram/` → REST | ✅ |
 | Mascota de escritorio | `pet/` → WebSocket `/v1/events` | ✅ |
 | Agentes por MCP | `channels/mcp/` → REST (stdio hacia el agente) | ✅ |
-| Robot de escritorio | [`robot/`](robot/README.md) (ESP32-S3) → REST y WebSocket con el token remoto | Firmware listo, sin probar en una placa |
+| Robots de escritorio | [`robot/`](robot/README.md) (ESP32-S3; [MEKA Bot](robot/README.md) y [MEKA Mecha](robot/MECHA.md)) → REST y WebSocket con el token remoto | Firmware listo, sin probar en una placa |
 | App móvil, figura del Meka | Tailscale + token → REST y WebSocket | Pendiente |
 
 <details>

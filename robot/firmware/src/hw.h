@@ -1,4 +1,4 @@
-// La capa de hardware: cada módulo en su archivo. La lógica está en lib/meka (probada en el PC).
+// La capa de hardware: cada módulo en su archivo; el cuerpo de cada robot, en su carpeta. La lógica está en lib/meka (probada en el PC).
 #pragma once
 #include <Arduino.h>
 
@@ -8,19 +8,30 @@
 
 #include "config.h"
 
-namespace body {  // body.cpp: servos, ruedas, sensores, estrella y luz del pecho
+namespace body {  // bot/body.cpp o mecha/body.cpp: servos, ruedas, sensores y luces
 void begin();
-void servo(meka::Joint joint, float deg);
-void wheels(meka::Wheels want, bool allowed);  // Hay que repetirla: si caduca, el robot se para
-meka::Surroundings surroundings();
-bool star_touched();
-uint32_t star_raw();
-void chest(uint32_t rgb);
+bool awake();                  // Ya se puede hacer el primer movimiento
+meka::Go ready(meka::Joint joint);  // ¿Se puede mover ahora? Wait: falta corriente. No: suelta el gesto
+void apply(const meka::Motion& motion, bool may_drive);  // En cada ciclo: si deja de llamarse, se para
+bool touched();                // true una vez por toque
+bool touching();
+bool battery_low();
+void light(uint32_t rgb);      // Luz del pecho o faros
+int report(char* text, size_t size);  // Sensores, para la consola y la pantalla de pruebas
+meka::Step test_drive();
+bool console(const char* line);  // Órdenes propias de este cuerpo; false si no la conoce
 }  // namespace body
+
+namespace senses {  // senses.cpp: distancia (VL53L0X) e inclinación (MPU-6050), en su propia tarea
+void begin();
+int distance();  // mm hacia delante; -1 sin lectura
+bool upright();
+}  // namespace senses
 
 namespace screen {  // screen.cpp: la cara, en su propia tarea
 bool begin();
 void show(meka::Look look);
+void page(const char* text);  // Texto en vez de la cara; vacío para volver a ella
 }  // namespace screen
 
 namespace voice {  // voice.cpp: micrófono, altavoz y conversación, en su propia tarea

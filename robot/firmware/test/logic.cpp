@@ -1,4 +1,4 @@
-// Pruebas de la lógica del robot en el PC (ver CMakeLists.txt).
+// Pruebas de la lógica común a los dos robots en el PC (ver CMakeLists.txt).
 #include <limits>
 
 #include "check.h"
@@ -8,12 +8,16 @@ using namespace meka;
 
 static Event ev(const char* json) { return parse_event(json, std::strlen(json)); }
 
+// Lo propio de cada cuerpo: bot.cpp o mecha.cpp
+void body_tests();
+
 static void joints_and_motion() {
+  const Joint first = static_cast<Joint>(0);
   ServoTrim trim;
-  CHECK(pulse_us(Pan, 0, trim) == 1500);
-  CHECK(pulse_us(Pan, 500, trim) == pulse_us(Pan, 50, trim));  // Nunca pasa del tope
-  trim.us_per_deg = -10.5f;
-  CHECK(pulse_us(Tilt, 10, trim) == 1395);
+  CHECK(pulse_us(first, 0, trim) == 1500);
+  CHECK(pulse_us(first, 500, trim) == pulse_us(first, kJoints[0].max, trim));  // Nunca pasa del tope
+  trim.us_per_deg = -10;
+  CHECK(pulse_us(first, 10, trim) == 1400);
 
   // En cualquier gesto: dentro de los topes, y nunca dos cosas moviéndose a la vez
   for (int look = 0; look < static_cast<int>(Look::Count); ++look) {
@@ -32,7 +36,6 @@ static void joints_and_motion() {
         moving += std::fabs(a - before[j]) > 1e-4f;
       }
       CHECK(moving <= 1);
-      CHECK(m.wheels().left + m.wheels().right >= 0);  // Nunca marcha atrás
     }
     CHECK(!m.busy());
     m.rest();
@@ -44,27 +47,6 @@ static void joints_and_motion() {
   m.halt();
   m.update(20);
   CHECK(!m.busy() && m.wheels().stopped());
-}
-
-static void safety() {
-  const WheelLimits on{true, 0.5f, 150, 150};
-  const Surroundings clear{false, false, 800, 10, true};
-  const Wheels ahead{0.4f, 0.4f};
-  CHECK(!safe_wheels(ahead, clear, on).stopped());
-  CHECK(safe_wheels(ahead, clear, WheelLimits{}).stopped());      // Apagadas de fábrica
-  CHECK(safe_wheels(ahead, Surroundings{}, on).stopped());        // Sin lecturas = parado
-  CHECK(safe_wheels(ahead, {true, false, 800, 10, true}, on).stopped());
-  CHECK(safe_wheels(ahead, {false, true, 800, 10, true}, on).stopped());
-  CHECK(safe_wheels({0.4f, -0.4f}, {true, false, 800, 10, true}, on).stopped());  // Tampoco girar en el borde
-  CHECK(safe_wheels(ahead, {false, false, 100, 10, true}, on).stopped());
-  CHECK(safe_wheels(ahead, {false, false, -1, 10, true}, on).stopped());
-  CHECK(!safe_wheels({0.4f, -0.4f}, {false, false, 100, 10, true}, on).stopped());  // Girar para apartarse, sí
-  CHECK(safe_wheels(ahead, {false, false, 800, 500, true}, on).stopped());          // El programa se colgó
-  CHECK(safe_wheels({-0.4f, -0.4f}, clear, on).stopped());
-  CHECK(safe_wheels({std::numeric_limits<float>::quiet_NaN(), 1}, clear, on).stopped());
-  CHECK(safe_wheels({1, 1}, clear, on).left == 0.5f);
-  CHECK(safe_wheels(ahead, {false, false, 800, 10, false}, on).stopped());         // En la mano o volcado
-  CHECK(safe_wheels({0.4f, -0.4f}, {false, false, 800, 10, false}, on).stopped());  // Ni girar
 }
 
 static void tilt() {
@@ -113,6 +95,31 @@ static void touch() {
   const int before = taps;
   hold(130000, 200);
   CHECK(taps == before + 1);
+}
+
+static void test_mode() {
+  TestMode m;
+  uint32_t t = 9000;
+  auto hold = [&](bool boot, bool touch, int ms) {
+    TestMode::Act last = TestMode::None;
+    for (int i = 0; i < ms; i += 10) {
+      const auto a = m.update(boot, touch, t += 10);
+      if (a != TestMode::None) last = a;
+    }
+    return last;
+  };
+  CHECK(hold(false, true, 3000) == TestMode::None && hold(false, false, 200) == TestMode::None);  // Hablarle no entra
+  CHECK(hold(false, true, 6100) == TestMode::Open && m.active());
+  CHECK(hold(false, true, 5000) == TestMode::None);
+  CHECK(hold(false, false, 200) == TestMode::None && m.active());  // Soltar no sale ni lanza nada
+  CHECK(hold(false, true, 2500) == TestMode::None);                // Con la mano encima no se mueve
+  CHECK(hold(false, false, 200) == TestMode::Run && m.active());
+  hold(false, true, 300);
+  CHECK(hold(false, false, 200) == TestMode::Close && !m.active());
+  hold(true, false, 200);
+  CHECK(hold(false, false, 200) == TestMode::Open);
+  hold(true, false, 200);
+  CHECK(hold(false, false, 200) == TestMode::Close);
 }
 
 static std::string wav_with_list(const std::vector<int16_t>& pcm) {
@@ -283,9 +290,10 @@ static void face() {
 
 int main() {
   joints_and_motion();
-  safety();
+  body_tests();
   tilt();
   touch();
+  test_mode();
   audio();
   events();
   brain();

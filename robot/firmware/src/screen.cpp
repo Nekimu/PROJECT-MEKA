@@ -6,8 +6,14 @@
 namespace screen {
 namespace {
 
+#ifdef MEKA_MECHA
+using Driver = lgfx::Panel_ST7789;
+#else
+using Driver = lgfx::Panel_ILI9341;
+#endif
+
 class Panel : public lgfx::LGFX_Device {
-  lgfx::Panel_ILI9341 panel_;
+  Driver panel_;
   lgfx::Bus_SPI bus_;
 
  public:
@@ -29,8 +35,12 @@ class Panel : public lgfx::LGFX_Device {
     cfg.pin_cs = pin::kTftCs;
     cfg.pin_rst = -1;  // Al pin EN de la placa
     cfg.pin_busy = -1;
-    cfg.panel_width = 240;
-    cfg.panel_height = 320;
+    cfg.panel_width = meka::kScreenH;  // El panel es vertical: la cara va apaisada
+    cfg.panel_height = meka::kScreenW;
+#ifdef MEKA_MECHA
+    cfg.offset_x = 35;  // 170 columnas en el centro de las 240 del chip
+    cfg.invert = true;  // IPS
+#endif
     cfg.readable = false;
     cfg.bus_shared = false;
     panel_.config(cfg);
@@ -41,6 +51,22 @@ class Panel : public lgfx::LGFX_Device {
 Panel tft;
 LGFX_Sprite canvas(&tft);
 std::atomic<meka::Look> wanted{meka::Look::Offline};
+SemaphoreHandle_t page_lock;
+char page_text[256] = "";
+
+bool draw_page() {
+  char text[sizeof page_text];
+  xSemaphoreTake(page_lock, portMAX_DELAY);
+  strlcpy(text, page_text, sizeof text);
+  xSemaphoreGive(page_lock);
+  if (!text[0]) return false;
+  canvas.fillScreen(0x000000u);
+  canvas.setTextColor(0xFFFFFFu);
+  canvas.setTextSize(2);
+  canvas.setCursor(0, 4);
+  canvas.print(text);
+  return true;
+}
 
 void task(void*) {
   meka::Face face;
@@ -50,7 +76,7 @@ void task(void*) {
     const uint32_t now = millis();
     face.update(now - before, voice::level());
     before = now;
-    meka::draw_face(canvas, face.pose(), face.look(), face.clock());
+    if (!draw_page()) meka::draw_face(canvas, face.pose(), face.look(), face.clock());
     canvas.pushSprite(0, 0);
   }
 }
@@ -58,18 +84,26 @@ void task(void*) {
 }  // namespace
 
 bool begin() {
-  // La luz, encendida o apagada: los 8 canales PWM ya los usan los servos y los motores
+  // La luz, encendida o apagada: los canales PWM son para los servos y los motores
   pinMode(pin::kTftLight, OUTPUT);
   if (!tft.init()) return false;
   tft.setRotation(cfg::kScreenRotation);
   tft.fillScreen(0x000000u);
   digitalWrite(pin::kTftLight, HIGH);
+  page_lock = xSemaphoreCreateMutex();
   canvas.setPsram(true);
   canvas.setColorDepth(16);
-  if (!canvas.createSprite(meka::kScreenW, meka::kScreenH)) return false;
+  if (!page_lock || !canvas.createSprite(meka::kScreenW, meka::kScreenH)) return false;
   return xTaskCreatePinnedToCore(task, "cara", 8192, nullptr, 1, nullptr, 1) == pdPASS;
 }
 
 void show(meka::Look look) { wanted = look; }
+
+void page(const char* text) {
+  if (!page_lock) return;
+  xSemaphoreTake(page_lock, portMAX_DELAY);
+  strlcpy(page_text, text, sizeof page_text);
+  xSemaphoreGive(page_lock);
+}
 
 }  // namespace screen

@@ -16,13 +16,18 @@ target_compile_options(meka INTERFACE -Wall -Wextra -fsanitize=address,undefined
 target_link_options(meka INTERFACE -fsanitize=address,undefined)
 
 enable_testing()
-add_executable(logic logic.cpp)
-target_link_libraries(logic meka)
-add_test(NAME logic COMMAND logic)
-
-add_executable(faces faces.cpp)  # Dibuja las caras en una imagen para verlas sin pantalla
-target_link_libraries(faces meka)
-add_test(NAME faces COMMAND faces ${CMAKE_CURRENT_BINARY_DIR}/caras.ppm)
+foreach(body bot mecha)  # Los dos robots comparten la lógica: se prueba entera con cada cuerpo
+  add_executable(logic_${body} logic.cpp ${body}.cpp)
+  add_executable(faces_${body} faces.cpp)  # Dibuja las caras en una imagen para verlas sin pantalla
+  foreach(program logic_${body} faces_${body})
+    target_link_libraries(${program} meka)
+    if(body STREQUAL mecha)
+      target_compile_definitions(${program} PRIVATE MEKA_MECHA)
+    endif()
+  endforeach()
+  add_test(NAME logic_${body} COMMAND logic_${body})
+  add_test(NAME faces_${body} COMMAND faces_${body} ${CMAKE_CURRENT_BINARY_DIR}/caras_${body}.ppm)
+endforeach()
 
 add_executable(core_client core_client.cpp)  # Lo lanza tests/test_robot_firmware.py contra el núcleo real
 target_link_libraries(core_client meka)
