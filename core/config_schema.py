@@ -125,6 +125,7 @@ class Telegram(Section):
     typing_delay: Number = None
     allow_everyone: bool = None
     alerts: bool = None
+    with_core: bool = None
     stickers: list[str | None] | None = None
     gifs: list[str | None] | None = None
 

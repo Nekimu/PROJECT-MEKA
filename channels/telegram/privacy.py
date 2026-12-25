@@ -14,6 +14,7 @@ from telegram.ext import ContextTypes
 
 from channels.client import CoreRateLimitedError, CoreRequestError, CoreUnavailableError
 from channels.telegram.handlers import _core, _ids, _persona
+from channels.telegram.turns import discard
 
 HELP_COMMANDS = [
     ("start", "saludar"),
@@ -23,6 +24,7 @@ HELP_COMMANDS = [
     ("recuerdos", "ver lo que recuerdo de ti"),
     ("olvidar", "borrar tus recuerdos guardados"),
     ("tareas", "ver tus tareas pendientes"),
+    ("hoy", "vencidas, de hoy y de los próximos 7 días"),
     ("ayuda", "mostrar esta ayuda"),
 ]
 
@@ -57,6 +59,7 @@ async def public_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     privado no viaje a la nube en el siguiente mensaje."""
     session, _ = _ids(update)
     core = _core(context)
+    dropped = discard(update, context)  # Antes de cualquier espera: nada privado sale después
     was = await core.is_private(session)
     await core.reset(session)
     await update.effective_message.reply_text(
@@ -64,6 +67,8 @@ async def public_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if was
         else "Esta conversación no era privada. La reinicié de todas formas."
     )
+    if dropped:
+        await update.effective_message.reply_text(dropped)
 
 
 async def forget_command(update: Update, context: ContextTypes.DEFAULT_TYPE):

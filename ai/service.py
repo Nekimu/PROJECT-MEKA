@@ -2,7 +2,7 @@
 
 import time
 
-from ai import privacy
+from ai import ollama_boot, privacy
 from ai.answer import Answer
 from ai.multimodal import MultimodalMixin
 from ai.prompts import build_system_prompt, build_vision_prompt
@@ -79,7 +79,8 @@ class AIService(MultimodalMixin, SpendMixin):
         logger.info(f"Cerebro: {self.describe()}")
 
     def describe(self) -> str:
-        return self.router.describe()
+        note = ollama_boot.describe_problem() if "ollama" in self.providers else None
+        return " · ".join(filter(None, [self.router.describe(), note]))
 
     def check_health(self) -> bool:
         """Verifica los proveedores de la conversación y de la visión."""
@@ -222,7 +223,9 @@ class AIService(MultimodalMixin, SpendMixin):
             raise  # Tiene que llegar al cliente como 429
         except Exception as e:
             logger.error(f"Error generando respuesta: {e}")
-            return Answer([self.persona.line("error")], ok=False, private=private)
+            explained = getattr(e, "user_message", None)  # p. ej. Ollama sin instalar
+            line = explained or self.persona.line("error")
+            return Answer([line], ok=False, private=private)
 
         if not reply.text:
             return Answer([self.persona.line("empty_reply")], False, used, private=private)

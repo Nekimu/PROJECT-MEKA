@@ -65,6 +65,7 @@ ai:
   fallback_provider: ""      # Si el principal falla o se niega (p. ej. "ollama" como red local)
   local_only: false          # true = nada sale del equipo: se ignoran los proveedores en la nube
   history_size: 20           # Mensajes recientes que recuerda por chat
+  ollama_autostart: true     # Si Ollama es de este equipo y no responde, el Core lo arranca (sin ventana)
 
   routing:                   # Cerebro por tarea (vacío = provider). Ej.: chat en la nube, documentos en local
     chat: ""
@@ -200,7 +201,7 @@ hands:                       # Las "manos" de MEKA (fase 3): leer carpetas que t
   restore_keep: 200          # Operaciones deshacibles que se conservan por carpeta; las más antiguas se podan
                              # (y el git sombra se recompacta como mucho una vez al día)
   sandbox: low_integrity     # Aislamiento de la escritura: low_integrity | off (solo pruebas)
-  block_executables: true    # Rechaza (403) crear/mover a .bat .ps1 .exe .py .js .lnk... (false: solo avisa)
+  block_executables: true    # Rechaza (403) crear/mover a .bat .ps1 .exe .py .js .lnk .iso... (false: solo avisa)
   deny: []                   # Patrones extra que nunca se tocan (ya protegidos: .env, llaves, .git...)
   max_read_chars: 20000      # Caracteres máximos al leer un archivo
   max_results: 200           # Resultados máximos al listar o buscar
@@ -255,6 +256,7 @@ telegram:
   typing_delay: 1.0          # Pausas de "escribiendo..." para parecer humana (0 = sin pausas)
   allow_everyone: false      # Sin ALLOWED_USER_IDS el bot NO atiende a nadie; true = bot público (no recomendado)
   alerts: true               # Avisos de Hanna al primer ID de ALLOWED_USER_IDS (ver proactive.remote)
+  with_core: false           # true = «run.py core» (lo que lanza MEKA.exe) arranca también el bot
   # file_id de stickers que el personaje puede enviar con [STICKER]. Envíale un sticker al bot
   # y su file_id aparecerá en la consola.
   stickers: []
