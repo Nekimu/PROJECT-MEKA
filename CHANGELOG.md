@@ -4,6 +4,17 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Agenda, arranque y auditoría de diciembre (T-115, T-116, T-120, T-122; contrato 1.19)
+- **Tareas recurrentes**: «cada día a las 9», «cada lunes y jueves», «de lunes a viernes», «el día 1 de cada mes», desde el chat, MCP y la API (`repeat`). «Hecho» cierra solo esa vez; «deja de recordarme…» o borrarla termina la serie. Tras una ausencia, un único aviso. La base se migra al arrancar; la versión anterior no puede leerla después.
+- **Ollama se arranca solo** (`ai.ollama_autostart`) si es de este equipo y no responde; si falta o falla, el chat lo explica.
+- **Bot junto al Core**: `telegram.with_core` (apagado por defecto), un solo bot por usuario de Windows, y aviso claro si otro programa usa el mismo. El token del bot se borra de cualquier registro.
+- **Telegram**: solo atiende chats privados; comandos y botones responden mientras el modelo piensa; menú de comandos y `/hoy`.
+- **Borrar tareas desde fuera** (Telegram, MCP, clientes) pide permiso en la isla.
+- **Manos**: los datos de MEKA (`data/`, `.env`, tokens, configuración local) son intocables aunque la carpeta autorizada contenga el proyecto, también por enlaces. `block_executables` incluye imágenes de disco, más instaladores y plantillas con macros.
+- **Copias**: un `.mekabk` o un archivo de la carpeta de la nube sin cifrar se rechaza. Más claves ocultas en la copia de `config_local.yml`.
+- **Diálogo de permiso**: los `details` del token remoto heredado se descartan; de dos respuestas, solo vale la primera.
+- **Corregido**: lo dictado por voz en la isla va a tu agenda (antes, a otro usuario); un recordatorio privado espera a que la isla esté abierta; las notas de voz no se repiten en la isla; el cierre no espera sin límite a Drive ni a Ollama.
+
 ### Copias de seguridad (T-114)
 - **Copia automática** de la base, `config_local.yml` (sin secretos) y `coordinacion/` en `data/backups/`, al arrancar y cada 24 h si la base cambió. Rota 7 diarias y 4 semanales (`backup` en `config.yml`).
 - **Copia cifrada opcional** en una carpeta sincronizada (`backup.cloud_dir`): AES-256-GCM con una frase que no se puede recuperar.
