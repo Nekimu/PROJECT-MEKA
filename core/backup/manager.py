@@ -241,6 +241,11 @@ class Backups:
 
         if blob.startswith(MAGIC):
             blob = open_sealed(blob, key_for)
+        elif self._must_be_sealed(path):
+            raise BackupError(
+                "Ese archivo debería estar cifrado (es .mekabk o está en la carpeta de la nube) "
+                "y no lo está: no se abre porque no se puede saber quién lo escribió"
+            )
         elif not use_key:
             raise BackupError(
                 "Ese archivo no está cifrado: la frase solo se comprueba con las copias de la nube"
@@ -248,6 +253,17 @@ class Backups:
         manifest, files = package.read(blob)
         package.check_database(files, self.local_dir)
         return manifest, files
+
+    def _must_be_sealed(self, path: Path) -> bool:
+        """Lo de la nube y todo `.mekabk` tiene que venir cifrado y autenticado."""
+        cloud = self.cloud_dir.resolve() if self.cloud_dir else None
+        # Como se escribió y como resuelve: un enlace en cualquiera de los dos sentidos
+        for candidate in (Path(os.path.abspath(path)), Path(path).resolve()):
+            # Windows ignora puntos y espacios finales y admite `::$DATA`
+            name = candidate.name.split(":")[0].rstrip(" .").lower()
+            if name.endswith(store.CLOUD) or (cloud and candidate.is_relative_to(cloud)):
+                return True
+        return False
 
     def verify(self, path: Path, ask: Callable[[], str], *, use_key: bool = True) -> dict:
         return self.open(path, ask, use_key=use_key)[0]

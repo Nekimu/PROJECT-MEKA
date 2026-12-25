@@ -101,12 +101,15 @@ def session_for(who: Caller) -> str:
 def client_user(request: Request, user: str) -> str:
     """El usuario efectivo. Un cliente solo actúa como el dueño (`me` y `local` se resuelven
     a su ID); `telegram`, también como los IDs de ALLOWED_USER_IDS (o, en un bot público sin
-    lista, cualquier ID numérico). La isla y el heredado: sin cambios."""
+    lista, cualquier ID numérico). La isla y el heredado actúan como el usuario que digan,
+    pero `me` y `local` son también el dueño."""
     who: Caller = request.state.caller
+    state = request.app.state
+    if user in ("me", "local"):
+        return state.local_user
     if not who.external:
         return user
-    state = request.app.state
-    if user in ("me", "local") or user == state.local_user:
+    if user == state.local_user:
         return state.local_user
     if who.name == "telegram":
         if user in state.allowed_users:

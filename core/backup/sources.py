@@ -22,8 +22,12 @@ BOARD = "coordinacion"
 REMOVED = "<retirado>"
 NEVER = (".env", ".env.*", "api_token*", "clients.json", "backup_key", "*.key", "*.pem", "*.tmp")
 SKIP = (*NEVER, "*.lock")
-_SECRET_KEY = re.compile(r"(?i)token|secret|passw|passphrase|key|credential|contraseña|clave")
-_USERINFO = re.compile(r"(://)[^/@\s]+@")
+_SECRET_KEY = re.compile(
+    r"(?i)token|secret|passw|passphrase|key|credential|contraseña|clave|authorization|cookie"
+    r"|x[-_]?auth|(?<![a-z])pin(?![a-z])"
+)
+_USERINFO = re.compile(r"(://)[^/\s?#]+@")  # Hasta la última `@`: la clave puede llevar otra
+_QUERY_SECRET = re.compile(r"(?i)([?&#;][^=&#\s]*(?:token|key|secret|passw)[^=&#\s]*=)[^&#\s]+")
 
 
 def snapshot_database(source: Path, dest: Path):
@@ -46,7 +50,9 @@ def _redact(value):
         return {k: _hide(str(k), v) for k, v in value.items()}
     if isinstance(value, list):
         return [_redact(item) for item in value]
-    return _USERINFO.sub(r"\1***@", value) if isinstance(value, str) else value
+    if not isinstance(value, str):
+        return value
+    return _QUERY_SECRET.sub(rf"\1{REMOVED}", _USERINFO.sub(r"\1***@", value))
 
 
 def _hide(key: str, value):

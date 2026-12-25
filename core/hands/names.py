@@ -25,6 +25,12 @@ EXECUTABLE_EXTENSIONS = frozenset(
         ".hta", ".lnk", ".url", ".scr", ".exe", ".com", ".msi", ".msp", ".dll", ".reg", ".pif",
         ".cpl", ".jar", ".py", ".pyw", ".sh", ".gadget", ".inf", ".sct", ".ocx", ".sys", ".appx",
         ".msix", ".application", ".xll", ".docm", ".xlsm", ".pptm",
+        # Instaladores, consolas y accesos que ejecutan o abren otra cosa; imágenes de disco;
+        # Python empaquetado y plantillas con macros
+        ".msc", ".chm", ".scf", ".library-ms", ".searchconnector-ms", ".settingcontent-ms",
+        ".wsc", ".ws", ".ps1xml", ".psc1", ".diagcab", ".appref-ms", ".website", ".appinstaller",
+        ".appxbundle", ".msixbundle", ".msu", ".iso", ".img", ".vhd", ".vhdx", ".pyz", ".pyzw",
+        ".pyc", ".dotm", ".xltm", ".potm", ".ppsm", ".xlam", ".ppam",
     }
 )  # fmt: skip
 
