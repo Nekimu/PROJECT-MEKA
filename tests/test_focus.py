@@ -148,7 +148,7 @@ def test_pet_chat_still_answers_while_focused(tmp_path):
         assert ws.receive_json() == {"type": "emotion", "data": {"emotion": "thinking"}}
         assert ws.receive_json() == {
             "type": "message",
-            "data": {"text": "¡Concéntrate, tú puedes!", "emotion": "happy"},
+            "data": {"text": "¡Concéntrate, tú puedes!", "emotion": "happy", "private": False},
         }  # Llega directa, aunque la difusión esté retenida
         ws.send_json({"type": "user.focus", "data": {"action": "stop"}})
         ended = ws.receive_json()
