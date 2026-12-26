@@ -7,6 +7,7 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 ### Robot de escritorio (ESP32-S3)
 - **`robot/`: firmware de MEKA Bot** ([guía](robot/README.md)): escucha al tocar la estrella, habla con la voz del personaje, pone 11 caras, hace gestos y dice los avisos. La lógica es C++ sin Arduino y se prueba en el PC, también contra un MEKA Core real (`tests/test_robot_firmware.py`). Ruedas apagadas de fábrica. Sin probar todavía en una placa.
 - **Firmware de MEKA Mecha** ([guía](robot/MECHA.md)): segundo cuerpo, con dos placas. La principal lleva cara (320 x 170), voz, cinco servos con corte de corriente por software, batería y sensores; la de la base, tres ruedas omnidireccionales y seis sensores de borde, y se para sola si no recibe órdenes. Comparte cerebro, voz y red con MEKA Bot. Ruedas apagadas de fábrica. Sin probar todavía en una placa.
+- **Primera prueba en la mesa**: órdenes `caras` (las 11 seguidas), `cara auto` y `eco` (graba y repite tu voz, sin WiFi ni núcleo); `estado` separa el WiFi del núcleo. `robot/simulador/` la enseña en el navegador con el mismo código de la placa.
 - **Pantalla de pruebas** en los dos robots: los sensores en la propia pantalla, sin USB.
 - **Sensor de inclinación (MPU-6050)**: las ruedas paran si el robot se levanta, se inclina o vuelca, y no arrancan sin ese sensor. Todo el I2C va en una sola tarea.
 - **`robot/piezas/`**: un STL por pieza, ya orientado sobre la cama, y una probeta para probar los encajes antes de imprimir lo grande. Dos bandejas nuevas sujetan la electrónica.

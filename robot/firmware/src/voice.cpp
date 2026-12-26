@@ -11,7 +11,7 @@ constexpr size_t kBlock = 320;  // 20 ms
 constexpr size_t kMaxSamples = meka::kSampleRate / 1000 * cfg::kMaxRecordMs;
 
 struct Job {
-  enum Type : uint8_t { Listen, Say, Tone } type;
+  enum Type : uint8_t { Listen, Say, Tone, Echo } type;
   std::string* text;  // La cola de FreeRTOS copia bytes: el texto viaja por puntero
 };
 
@@ -20,6 +20,7 @@ int16_t* recording = nullptr;  // En la PSRAM: 12 s son 384 KB
 QueueHandle_t jobs, states;
 std::atomic<bool> stop_recording{false}, silence{false};
 std::atomic<float> loudness{0};
+float heard = 0;  // Lo más fuerte de la última grabación
 
 void tell(Voice v) { xQueueSend(states, &v, portMAX_DELAY); }
 
@@ -30,11 +31,13 @@ size_t record() {
   meka::Endpointer end;
   end.max_ms = cfg::kMaxRecordMs;
   size_t n = 0;
+  heard = 0;
   while (n + kBlock <= kMaxSamples) {
     const size_t got = mic.readBytes(reinterpret_cast<char*>(raw), sizeof raw) / sizeof raw[0];
     if (!got) return 0;  // Micrófono desconectado
     for (size_t i = 0; i < got; ++i) recording[n + i] = meka::mic_sample(raw[i], cfg::kMicShift);
     const float level = meka::rms(recording + n, got);
+    heard = std::max(heard, level);
     n += got;
     const auto r = end.update(level, got * 1000 / meka::kSampleRate);
     if (r == meka::Endpointer::Nothing) return 0;
@@ -94,6 +97,20 @@ void tone() {
   }
 }
 
+// Graba y repite lo que oyó: prueba el micrófono y el altavoz sin WiFi ni MEKA Core.
+void echo() {
+  tell(Voice::Listening);
+  const size_t n = record();
+  Serial.printf("micro: nivel máximo %.0f (una voz pasa de 120)\n", heard);
+  if (!n) {
+    Serial.println("No te oí: revisa SCK, WS y SD, y que L/R vaya a GND");
+    return;
+  }
+  tell(Voice::Speaking);
+  for (size_t at = 0; at < n && output(recording + at, std::min(kBlock, n - at)); at += kBlock) {
+  }
+}
+
 void task(void*) {
   meka::Client client(net::endpoint(), [](const meka::Endpoint& e) { return net::connect(e, silence); });
   for (Job job;;) {
@@ -103,6 +120,7 @@ void task(void*) {
     bool ok = true;
     if (job.type == Job::Listen) ok = converse(client);
     else if (job.type == Job::Say) ok = announce(client, *text);
+    else if (job.type == Job::Echo) echo();
     else tone();
     quiet();
     tell(ok || silence ? Voice::Idle : Voice::Failed);
@@ -142,5 +160,6 @@ bool say(const std::string& text) { return enqueue(Job::Say, text); }
 bool poll(Voice& state) { return xQueueReceive(states, &state, 0) == pdTRUE; }
 float level() { return loudness; }
 void test_tone() { enqueue(Job::Tone); }
+void test_echo() { enqueue(Job::Echo); }
 
 }  // namespace voice

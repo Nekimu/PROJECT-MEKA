@@ -31,3 +31,8 @@ endforeach()
 
 add_executable(core_client core_client.cpp)  # Lo lanza tests/test_robot_firmware.py contra el núcleo real
 target_link_libraries(core_client meka)
+
+add_library(simulador OBJECT ../../simulador/sim.cpp)  # Que el simulador del navegador siga compilando
+target_link_libraries(simulador meka)
+target_include_directories(simulador PRIVATE ../include)
+target_compile_definitions(simulador PRIVATE MEKA_MECHA)

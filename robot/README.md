@@ -60,9 +60,10 @@ Alimenta la placa solo por USB, con los servos y los motores **sin conectar**, y
 
 | Orden | Qué debe pasar |
 |---|---|
-| `estado` | Conexión con el núcleo y memoria libre (PSRAM mayor que 0) |
-| `cara happy` | Cambia la cara. Si sale del revés, `kScreenRotation = 3` |
+| `estado` | WiFi, conexión con el núcleo y memoria libre (PSRAM mayor que 0) |
+| `caras` | Pasan las 11 caras. `cara happy` deja una fija y `cara auto` la suelta. Si sale del revés, `kScreenRotation = 3` |
 | `tono` | Un pitido de un segundo en los audífonos |
+| `eco` | Escucha, y al callar repite tu voz: prueba el micrófono sin WiFi ni núcleo |
 | `sensores` | `borde izq=0 der=0` sobre la mesa y `1` al levantarlo; la distancia cambia con la mano; `de pie=sí` en la mesa y `no` al inclinarlo; `estrella` sube al tocarla |
 | `servo 0 0` | Centra el giro. 0 giro, 1 cabeceo, 2 brazo derecho, 3 brazo izquierdo |
 | `ruedas` | Avanza medio segundo (solo si están activadas) |
@@ -105,3 +106,12 @@ Los dos robots comparten el código. Lo propio de cada cuerpo está en `bot/` y 
 | `mecha/power.h` · `link.h` · `base.h` | Corte de los servos y batería; cable entre placas; la base |
 | `src/*.cpp` | Hardware común: pantalla, voz, red, sensores I2C y consola |
 | `src/bot` · `src/mecha` · `src/mecha_base` | Hardware de cada cuerpo y programa de la placa de la base |
+
+### Simulador
+
+La primera prueba en la mesa, en el navegador: las caras, la conversación y los sensores con el mismo código que lleva la placa (`lib/meka` compilado a WebAssembly). La voz, la red y las respuestas son simuladas.
+
+```bash
+pip install ziglang
+python robot/simulador/compilar.py build/robot/_deps/arduinojson-src/src   # Crea robot/simulador/index.html
+```

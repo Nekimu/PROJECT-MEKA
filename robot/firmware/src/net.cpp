@@ -90,6 +90,11 @@ void begin() {
 
 bool online() { return connected; }
 
+std::string wifi() {
+  if (WiFi.status() != WL_CONNECTED) return "sin conexión";
+  return std::string(WiFi.localIP().toString().c_str()) + " (" + std::to_string(WiFi.RSSI()) + " dBm)";
+}
+
 bool poll(meka::Event& event) {
   meka::Event* e = nullptr;
   if (xQueueReceive(events, &e, 0) != pdTRUE) return false;

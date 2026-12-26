@@ -179,6 +179,10 @@ static void audio() {
 static void events() {
   CHECK(ev("{\"type\":\"emotion\",\"data\":{\"emotion\":\"sad\"}}").look == Look::Sad);
   CHECK(ev("{\"type\":\"emotion\",\"data\":{\"emotion\":\"nueva\"}}").look == Look::Idle);
+  // La red no puede fingir las caras del propio robot; la consola sí las enseña
+  CHECK(ev("{\"type\":\"emotion\",\"data\":{\"emotion\":\"offline\"}}").look == Look::Idle);
+  for (int i = 0; i < static_cast<int>(Look::Count); ++i)
+    CHECK(look_from(name_of(static_cast<Look>(i)), Look::Idle, Look::Offline) == static_cast<Look>(i));
   CHECK(ev("{\"type\":\"reminder.due\",\"data\":{\"id\":1,\"text\":\"La luz\"}}").text == "La luz");
   CHECK(ev("{\"type\":\"reminder.due\",\"data\":{\"text\":\"x\",\"private\":true}}").type == Event::None);
   CHECK(ev("{\"type\":\"agent.working\"}").type == Event::Working);

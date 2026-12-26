@@ -34,13 +34,23 @@ pio device monitor
 
 ## 1. En la mesa, solo con USB
 
-Empieza con la placa principal, la pantalla, el micrófono, el amplificador y los altavoces. Sin servos, motores ni batería.
+Para esta prueba basta con comprar:
+
+- Placa ESP32-S3-DevKitC-1 **N16R8** con los pines soldados
+- Pantalla IPS de 1,9", 170 × 320, ST7789 por SPI, de 8 pines (con BL)
+- Micrófono INMP441 y amplificador MAX98357A
+- Un altavoz de 40 mm, 4 Ω y 3 W (con el amplificador, **solo uno**)
+- Sensores VL53L0X y MPU-6050 (GY-521)
+- Protoboard de 830 puntos, unos 20 cables macho-hembra y otros tantos macho-macho
+
+Sin servos, motores ni batería. De táctil sirve un cable suelto en el pin 2, y el pin 8 va a GND mientras no haya batería. El [simulador](README.md#simulador) enseña la misma prueba en el navegador.
 
 | Orden en el monitor | Qué debe pasar |
 |---|---|
-| `estado` | Memoria PSRAM mayor que 0 y conexión con MEKA Core |
-| `cara happy` | Cambia la cara. Si sale girada, `kScreenRotation = 3` en `config.h`. Si sale desplazada o con los colores en negativo, ajusta `offset_x` o `invert` en `screen.cpp`: hay módulos distintos |
+| `estado` | Memoria PSRAM mayor que 0, dirección del WiFi y conexión con MEKA Core |
+| `caras` | Pasan las 11 caras. Con `cara happy` se queda una, y con `cara auto` vuelve a seguir la conversación. Si sale girada, `kScreenRotation = 3` en `config.h`. Si sale desplazada o con los colores en negativo, ajusta `offset_x` o `invert` en `screen.cpp`: hay módulos distintos |
 | `tono` | Un pitido de un segundo |
+| `eco` | Escucha, y al callar repite tu voz: prueba el micrófono sin WiFi ni MEKA Core |
 | `sensores` | Distancia, inclinación y táctil. `bateria=0.00 V NO` y `base=NO CONTESTA` son normales aquí |
 
 Toca el táctil y háblale: debe contestar moviendo la boca.

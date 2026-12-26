@@ -6,7 +6,8 @@ using namespace meka;
 
 static Brain brain;
 static Motion motion;
-static bool manual = false;  // La consola tiene el control (hasta reiniciar)
+static bool manual = false;  // La consola tiene el control (hasta reiniciar o `cara auto`)
+static uint32_t parade_at = 0;  // Orden `caras`: cuándo empezó el desfile (0 = no hay)
 static TestMode tests;
 
 static void run(const Command& c) {
@@ -52,15 +53,23 @@ static void console() {
       self_test(motion);
     } else if (line == "tono") {
       voice::test_tone();
+    } else if (line == "eco") {
+      voice::test_echo();
+    } else if (line == "cara auto") {
+      manual = false;
+      parade_at = 0;
+    } else if (line == "caras") {
+      parade_at = millis() | 1;
     } else if (line.startsWith("cara ")) {
       manual = true;
-      screen::show(look_from(line.c_str() + 5));
+      parade_at = 0;
+      screen::show(look_from(line.c_str() + 5, Look::Idle, Look::Offline));
     } else if (line == "estado") {
-      Serial.printf("núcleo=%s  cara=%s  memoria=%lu KB  psram=%lu KB\n", net::online() ? "conectado" : "sin conexión",
+      Serial.printf("wifi=%s  núcleo=%s  cara=%s  memoria=%lu KB  psram=%lu KB\n", net::wifi().c_str(), net::online() ? "conectado" : "sin conexión",
                     name_of(brain.look()), static_cast<unsigned long>(ESP.getFreeHeap() / 1024),
                     static_cast<unsigned long>(ESP.getFreePsram() / 1024));
     } else if (line.length() && !body::console(line.c_str())) {
-      Serial.println("servo N GRADOS | ruedas | sensores | prueba | tono | cara NOMBRE | estado");
+      Serial.println("servo N GRADOS | ruedas | sensores | prueba | tono | eco | caras | cara NOMBRE | cara auto | estado");
     }
     line = "";
   }
@@ -81,6 +90,25 @@ static void test_mode(uint32_t now) {
   if (n >= 0 && n < static_cast<int>(sizeof text))
     snprintf(text + n, sizeof text - n, "%s", motion.busy() ? "moviendo..." : "2 s y suelta: probar");
   screen::page(text);
+}
+
+// Las 11 caras, dos segundos cada una. Al acabar, la cara vuelve a seguir la conversación.
+static void parade(uint32_t now) {
+  static int shown = -1;
+  // La orden llega después de leer `now`: puede ir un instante por delante
+  const int i = parade_at ? std::max<int32_t>(0, now - parade_at) / 2000 : -1;
+  if (i == shown) return;
+  shown = i;
+  if (i < 0) return;
+  const bool over = i >= static_cast<int>(Look::Count);
+  const Look look = over ? Look::Idle : static_cast<Look>(i);
+  if (over) {
+    parade_at = 0;
+    manual = false;
+  } else {
+    Serial.printf("cara %s\n", name_of(look));
+  }
+  screen::show(look);
 }
 
 static uint32_t light_color(uint32_t now) {
@@ -133,7 +161,8 @@ void loop() {
   before = now;
   body::apply(motion, manual || tests.active() || brain.may_drive());
 
-  if (!manual) screen::show(brain.look());
+  parade(now);
+  if (!manual && !parade_at) screen::show(brain.look());
   body::light(light_color(now));
   delay(10);
 }

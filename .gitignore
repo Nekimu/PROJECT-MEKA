@@ -81,3 +81,5 @@ audio/
 
 # Pruebas del firmware compiladas en el PC (robot/README.md)
 /build/
+# Lo genera robot/simulador/compilar.py
+/robot/simulador/index.html

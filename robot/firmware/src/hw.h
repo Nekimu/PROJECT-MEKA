@@ -43,11 +43,13 @@ bool say(const std::string& text);
 bool poll(meka::Voice& state);  // Cambios de estado, en orden
 float level();                  // Volumen que suena ahora (0..1): mueve la boca
 void test_tone();
+void test_echo();
 }  // namespace voice
 
 namespace net {  // net.cpp: WiFi, WebSocket de eventos y conexiones HTTP
 void begin();
 bool online();
+std::string wifi();  // Dirección y señal, o «sin conexión»
 bool poll(meka::Event& event);
 std::unique_ptr<meka::Stream> connect(const meka::Endpoint& endpoint, const std::atomic<bool>& cancel);
 meka::Endpoint endpoint();

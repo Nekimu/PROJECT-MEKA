@@ -18,8 +18,9 @@ inline const char* name_of(Look look) {
 }
 
 // Emoción del contrato por su nombre; `fallback` si el núcleo es más nuevo que el robot.
-inline Look look_from(const char* name, Look fallback = Look::Idle) {
-  for (int i = 0; name && i <= static_cast<int>(Look::Sad); ++i)
+// La consola pasa `last` = Offline: ahí valen también las caras propias del robot.
+inline Look look_from(const char* name, Look fallback = Look::Idle, Look last = Look::Sad) {
+  for (int i = 0; name && i <= static_cast<int>(last); ++i)
     if (!std::strcmp(name, name_of(static_cast<Look>(i)))) return static_cast<Look>(i);
   return fallback;
 }
