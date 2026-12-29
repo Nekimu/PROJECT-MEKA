@@ -8,11 +8,20 @@
   const els = M.els;
 
   function setCoreStatus(text, connected = false) {
-    S.core.offline = !connected && text !== "conectando…";
+    const isAuthErr = !connected && Boolean(S.core?.authError);
+    const effectiveText = isAuthErr && text !== "conectando…" ? (text || "Token inválido (401)") : text;
+    S.core.offline = !connected && effectiveText !== "conectando…";
     const el = F.$("coreStatus");
-    if (el) el.textContent = text;
-    if (els.coreBadge) els.coreBadge.dataset.connected = String(connected);
-    if (els.hudCoreText) els.hudCoreText.textContent = connected ? "Core: Conectado" : "Core desconectado";
+    if (el) el.textContent = effectiveText;
+    if (els.coreBadge) {
+      els.coreBadge.dataset.connected = String(connected);
+      els.coreBadge.dataset.authError = String(isAuthErr);
+    }
+    if (els.hudCoreText) {
+      els.hudCoreText.textContent = connected
+        ? "Core: Conectado"
+        : (isAuthErr ? "Token inválido (401)" : "Core desconectado");
+    }
     if (els.hudCoreDot) {
       els.hudCoreDot.style.background = connected ? "#30d158" : "#ff453a";
       els.hudCoreDot.style.boxShadow = connected ? "0 0 6px #30d158" : "0 0 6px #ff453a";
@@ -21,12 +30,35 @@
     F.syncStatusPills?.();
   }
 
+  function handleCoreUnauthorized(msg = "Token inválido o ausente (401)") {
+    const detail = String(msg || "Token inválido o ausente (401)");
+    if (S.core) {
+      S.core.authError = true;
+      S.core.authErrorMsg = detail;
+      S.core.connected = false;
+      S.core.offline = true;
+      clearTimeout(S.core.timer);
+      S.core.timer = null;
+    }
+    if (typeof F.setCoreAuthError === "function") F.setCoreAuthError(true, detail);
+    else F.setCoreStatus("Token inválido (401)", false);
+    if (els.coreHealthInfo) {
+      els.coreHealthInfo.textContent = "🔑 Token inválido o ausente (401). Revisa el token en Ajustes.";
+      els.coreHealthInfo.hidden = false;
+    }
+    F.logActivity?.("core.auth.error", detail);
+  }
+
   async function fetchPendingConfirmations(rawUrl, token = "") {
     try {
       const u = new URL(rawUrl);
       const httpProto = u.protocol === "wss:" ? "https:" : "http:";
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const res = await fetch(`${httpProto}//${u.host}/v1/confirmations`, { headers });
+      if (res.status === 401) {
+        F.handleCoreUnauthorized("Token inválido o ausente (401)");
+        return;
+      }
       if (!res.ok) {
         console.warn(`[MEKA] GET /v1/confirmations respondió HTTP ${res.status}`);
         return;
@@ -52,6 +84,10 @@
 
       // 1. Consultar estado del núcleo (/v1/health)
       const healthRes = await fetch(`${httpProto}//${u.host}/v1/health`, { headers });
+      if (healthRes.status === 401) {
+        F.handleCoreUnauthorized("Token inválido o ausente (401)");
+        return;
+      }
       if (!healthRes.ok) {
         console.warn(`[MEKA] GET /v1/health respondió HTTP ${healthRes.status}`);
         return;
@@ -108,6 +144,10 @@
     try {
       const ep = F.coreHttpEndpoint(`/v1/audio/${encodeURIComponent(String(audioId))}`);
       const res = await fetch(ep.url, { headers: ep.headers });
+      if (res.status === 401) {
+        F.handleCoreUnauthorized("Token inválido o ausente (401)");
+        return;
+      }
       if (!res.ok) return;
       const blob = await res.blob();
       if (S.activeTtsAudio) {
@@ -141,19 +181,46 @@
     if (!els.coreRunsSummary) return;
     try {
       const runsEp = F.coreHttpEndpoint("/v1/runs?days=7&limit=5", wsUrlOverride, tokenOverride);
+      const budgetEp = F.coreHttpEndpoint("/v1/budget", wsUrlOverride, tokenOverride);
       const proactiveEp = F.coreHttpEndpoint("/v1/proactive", wsUrlOverride, tokenOverride);
-      const [runsRes, proRes] = await Promise.allSettled([
+      const [runsRes, budgetRes, proRes] = await Promise.allSettled([
         fetch(runsEp.url, { headers: runsEp.headers }),
+        fetch(budgetEp.url, { headers: budgetEp.headers }),
         fetch(proactiveEp.url, { headers: proactiveEp.headers }),
       ]);
+
+      if (
+        (runsRes.status === "fulfilled" && runsRes.value.status === 401) ||
+        (budgetRes.status === "fulfilled" && budgetRes.value.status === 401) ||
+        (proRes.status === "fulfilled" && proRes.value.status === 401)
+      ) {
+        F.handleCoreUnauthorized("Token inválido o ausente (401)");
+        return;
+      }
 
       const parts = [];
       if (runsRes.status === "fulfilled" && runsRes.value.ok) {
         const runsData = await runsRes.value.json();
-        const summary = runsData.summary || {};
-        const totalRuns = Number(summary.runs ?? runsData.runs?.length ?? 0);
-        const totalCost = Number(summary.cost_usd ?? 0);
-        parts.push(`Últimos 7d: ${totalRuns} ejec.${totalCost > 0 ? ` ($${totalCost.toFixed(4)})` : ""}`);
+        const summary = runsData?.summary && typeof runsData.summary === "object" ? runsData.summary : {};
+        const totalCalls = Object.values(summary).reduce(
+          (acc, s) => acc + (Number(s?.calls) || 0),
+          0
+        );
+        parts.push(`Últimos 7d: ${totalCalls} llamadas`);
+      }
+      if (budgetRes.status === "fulfilled" && budgetRes.value.ok) {
+        const budgetData = await budgetRes.value.json();
+        if (budgetData && typeof budgetData === "object") {
+          S.cloudBudget = { ...budgetData, updatedAt: Date.now() };
+          F.syncStatusPills?.();
+          const spent = Number(budgetData.spent_usd);
+          const limit = Number(budgetData.limit_usd);
+          if (Number.isFinite(spent)) {
+            const spentStr = spent > 0 && spent < 0.01 ? spent.toFixed(4) : spent.toFixed(2);
+            const limitStr = Number.isFinite(limit) && limit > 0 ? `/$${limit.toFixed(2)}` : "";
+            parts.push(`Mes: $${spentStr}${limitStr}`);
+          }
+        }
       }
       if (proRes.status === "fulfilled" && proRes.value.ok) {
         const proData = await proRes.value.json();
@@ -171,7 +238,7 @@
       }
     } catch (err) {
       els.coreRunsSummary.hidden = true;
-      F.reportCoreFetchError("/v1/runs /v1/proactive", err);
+      F.reportCoreFetchError("/v1/runs /v1/budget /v1/proactive", err);
     }
   }
 
@@ -187,6 +254,15 @@
     try {
       const ep = F.coreHttpEndpoint("/v1/sessions/ws%3Apet/reset");
       const res = await fetch(ep.url, { method: "POST", headers: ep.headers });
+      if (res.status === 401) {
+        F.handleCoreUnauthorized("Token inválido o ausente (401)");
+        F.updateAgentDock("Token inválido o ausente (401). Revisa el token en Ajustes.", {
+          tone: "error",
+          badge: "🔑 Error token",
+          animate: "update",
+        });
+        return;
+      }
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
@@ -211,5 +287,5 @@
     }
   }
 
-  Object.assign(F, { setCoreStatus, fetchPendingConfirmations, inspectCoreHealthAndContract, playAudioClip, fetchCoreDiagnosticsSummary, resetCoreSession });
+  Object.assign(F, { setCoreStatus, handleCoreUnauthorized, fetchPendingConfirmations, inspectCoreHealthAndContract, playAudioClip, fetchCoreDiagnosticsSummary, resetCoreSession });
 })(typeof window !== "undefined" ? window : globalThis);

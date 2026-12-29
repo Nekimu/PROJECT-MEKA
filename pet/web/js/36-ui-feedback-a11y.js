@@ -46,7 +46,25 @@
     }
 
     const offlineEl = F.$?.("coreOfflineBadge");
-    if (offlineEl) offlineEl.hidden = Boolean(S.core?.connected || !S.core?.offline);
+    if (offlineEl) {
+      const isAuthErr = Boolean(S.core?.authError);
+      offlineEl.hidden = isAuthErr ? false : Boolean(S.core?.connected || !S.core?.offline);
+      const offlineTextEl = offlineEl.querySelector?.(".stage__status-pill-text");
+      if (isAuthErr) {
+        const authLabel = "Error de token (401) · Revisa el token en Ajustes";
+        offlineEl.title = authLabel;
+        offlineEl.setAttribute?.("aria-label", authLabel);
+        if (offlineEl.dataset) offlineEl.dataset.authError = "true";
+        else offlineEl.setAttribute?.("data-auth-error", "true");
+        if (offlineTextEl) offlineTextEl.textContent = "Error 401";
+      } else {
+        offlineEl.title = "Core desconectado (clic para reintentar)";
+        offlineEl.setAttribute?.("aria-label", "Core desconectado, reintentar conexión");
+        if (offlineEl.dataset) delete offlineEl.dataset.authError;
+        offlineEl.removeAttribute?.("data-auth-error");
+        if (offlineTextEl) offlineTextEl.textContent = "Sin Core";
+      }
+    }
 
     const meterEl = F.$?.("coreBudgetMeter");
     const barEl = F.$?.("coreBudgetBar");
@@ -180,6 +198,10 @@
     });
     F.$?.("coreOfflineBadge")?.addEventListener?.("click", (ev) => {
       ev?.stopPropagation?.();
+      if (S.core?.authError && typeof F.setSettingsCardOpen === "function") {
+        F.setSettingsCardOpen(true);
+        return;
+      }
       F.connectCore?.(S.core?.url, S.core?.token);
     });
     const bindKeyActivate = (el, handler) => {

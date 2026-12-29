@@ -294,14 +294,39 @@
     mediaAlbum: F.$("mediaAlbum"),
   });
 
+  function setCoreAuthError(isAuthErr, msg = "") {
+    const active = Boolean(isAuthErr);
+    S.core.authError = active;
+    S.core.authErrorMsg = active ? String(msg || "Token inválido (401)").trim() : "";
+    if (active) {
+      S.core.offline = true;
+      const statusLabel = "Token inválido (401)";
+      if (typeof F.setCoreStatus === "function") {
+        F.setCoreStatus(statusLabel, false);
+      } else {
+        const el = F.$("coreStatus");
+        if (el) el.textContent = statusLabel;
+        if (els.coreBadge) els.coreBadge.dataset.connected = "false";
+        if (els.hudCoreDot) {
+          els.hudCoreDot.style.background = "#ff453a";
+          els.hudCoreDot.style.boxShadow = "0 0 6px #ff453a";
+        }
+      }
+      if (els.hudCoreText) els.hudCoreText.textContent = statusLabel;
+    } else if (S.core.connected && typeof F.setCoreStatus === "function") {
+      F.setCoreStatus("conectado", true);
+    }
+    F.syncStatusPills?.();
+  }
+
   function reportCoreFetchError(endpoint, err) {
     console.warn(`[MEKA] Error al consultar ${endpoint}:`, err);
     if (!S.core.connected) {
       S.core.offline = true;
       const el = F.$("coreStatus");
-      if (el) el.textContent = "desconectado";
+      if (el) el.textContent = S.core.authError ? "Token inválido (401)" : "desconectado";
       if (els.coreBadge) els.coreBadge.dataset.connected = "false";
-      if (els.hudCoreText) els.hudCoreText.textContent = "Core desconectado";
+      if (els.hudCoreText) els.hudCoreText.textContent = S.core.authError ? "Token inválido (401)" : "Core desconectado";
       if (els.hudCoreDot) {
         els.hudCoreDot.style.background = "#ff453a";
         els.hudCoreDot.style.boxShadow = "0 0 6px #ff453a";
@@ -309,6 +334,7 @@
       if (typeof F.updateStageBadges === "function") {
         F.updateStageBadges();
       }
+      F.syncStatusPills?.();
     }
   }
 
@@ -367,6 +393,7 @@
     canTransitionDisplay,
     showElement,
     hideElement,
+    setCoreAuthError,
     reportCoreFetchError,
     readInjectedApiToken,
     resolveApiToken,

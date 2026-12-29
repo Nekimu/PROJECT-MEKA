@@ -31,16 +31,16 @@
   };
 
   Object.assign(F, {
-    sendClientHello: (skinId) => S.core.send({ type: "client.hello", data: { client: "pet", skin: skinId } }),
-    sendUserMessage: (text, isPrivate) => S.core.send({ type: "user.message", data: { text, private: Boolean(isPrivate) } }),
-    sendUserConfirm: (id, approved) => S.core.send({ type: "user.confirm", data: { id, approved } }),
-    sendUserMedia: (action) => S.core.send({ type: "user.media", data: { action } }),
-    sendUserNotification: (id, action) => S.core.send({ type: "user.notification", data: { id, action } }),
-    sendUserFocus: (action, minutes) => S.core.send({
+    sendClientHello: (skinId) => Boolean(S.core.send({ type: "client.hello", data: { client: "pet", skin: skinId } })),
+    sendUserMessage: (text, isPrivate) => Boolean(S.core.send({ type: "user.message", data: { text, private: Boolean(isPrivate) } })),
+    sendUserConfirm: (id, approved) => Boolean(S.core.send({ type: "user.confirm", data: { id, approved } })),
+    sendUserMedia: (action) => Boolean(S.core.send({ type: "user.media", data: { action } })),
+    sendUserNotification: (id, action) => Boolean(S.core.send({ type: "user.notification", data: { id, action } })),
+    sendUserFocus: (action, minutes) => Boolean(S.core.send({
       type: "user.focus",
       data: minutes != null ? { action, minutes } : { action },
-    }),
-    sendUserTask: (payload) => S.core.send({ type: "user.task", data: payload }),
+    })),
+    sendUserTask: (payload) => Boolean(S.core.send({ type: "user.task", data: payload })),
   });
 
   function setSessionPrivateIndicator(isPrivate) {
@@ -99,6 +99,10 @@
     if (!cfg) return null;
     try {
       const res = await fetch(`${cfg.baseUrl}${C.REST_PATHS.budget}`, { headers: cfg.headers });
+      if (res.status === 401) {
+        F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
+        return null;
+      }
       if (!res.ok) return null;
       const data = await res.json();
       if (data && typeof data === "object") {
@@ -117,6 +121,10 @@
     if (!cfg) return null;
     try {
       const res = await fetch(`${cfg.baseUrl}${C.REST_PATHS.sessionState}`, { headers: cfg.headers });
+      if (res.status === 401) {
+        F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
+        return null;
+      }
       if (!res.ok) return null;
       const data = await res.json();
       if (data && typeof data.private === "boolean") {
@@ -218,12 +226,13 @@
         void F.actOnLocalTaskStore(d.id, "reminded");
       }
       const avatarName = F.getCleanAvatarName(F.skin());
+      const repeatLabel = d.repeat ? (F.formatRepeatLabel?.(d.repeat) || "") : "";
       const reminderText = d.text || d.title || "Recordatorio pendiente";
       F.showProactiveAlert({
         kind: "reminder",
         taskId: d.id,
         title: d.title || d.text || "Recordatorio pendiente",
-        kicker: `⏰ Recordatorio de ${avatarName}`,
+        kicker: repeatLabel ? `⏰ ${repeatLabel}` : `⏰ Recordatorio de ${avatarName}`,
         icon: "⏰",
         showTaskActions: Boolean(d.id),
         mood: "surprise",
@@ -234,7 +243,9 @@
         forceExpand: Boolean(S.pet.autoExpandEvents),
         directToDock: true,
         dockTone: "reminder",
-        dockBadge: d.private ? "🔒 Recordatorio" : "⏰ Recordatorio",
+        dockBadge: d.private
+          ? (repeatLabel ? "🔒🔁 Recordatorio" : "🔒 Recordatorio")
+          : (repeatLabel ? "🔁 Recordatorio" : "⏰ Recordatorio"),
         pulseState: "surprise",
         pulseText: d.title || reminderText,
       });
@@ -268,23 +279,7 @@
       }
       F.fetchPendingTasks();
     },
-    "task.changed": (d) => {
-      const isSameAlert =
-        S.activeProactiveAlert &&
-        S.activeProactiveAlert.taskId != null &&
-        Number(S.activeProactiveAlert.taskId) === Number(d.id);
-      if (
-        isSameAlert &&
-        (d.status === "done" ||
-          d.action === "delete" ||
-          d.action === "deleted" ||
-          d.action === "snooze" ||
-          d.action === "snoozed")
-      ) {
-        F.hideProactiveAlert();
-      }
-      F.fetchPendingTasks();
-    },
+    "task.changed": (d) => F.handleTaskChangedEvent(d),
     "backup.status": (d = {}) => {
       const status = String(d?.status || d?.state || (d?.ok === false ? "error" : "ok"));
       F.logActivity?.("backup.status", status);
@@ -438,7 +433,7 @@
     triggerIslandSubtlePulse: F.triggerIslandSubtlePulse, triggerIslandMediaGlow: F.triggerIslandMediaGlow, syncIslandIllumination: F.syncIslandIllumination, applySystemMedia: F.applySystemMedia,
     showProactiveAlert: F.showProactiveAlert, hideProactiveAlert: F.hideProactiveAlert, triggerMomentaryExpansion: F.triggerMomentaryExpansion, fetchPendingTasks: F.fetchPendingTasks, sendTaskAction: F.sendTaskAction,
     triggerProactiveCheck: F.triggerProactiveCheck, triggerSituationalProactivity: F.triggerSituationalProactivity, evaluateHannaProactivePulse: F.evaluateHannaProactivePulse,
-    parseQuickTaskSchedule: F.parseQuickTaskSchedule, createQuickTask: F.createQuickTask, schedulePendingTaskAlarm: F.schedulePendingTaskAlarm, HANNA_PROACTIVE_PRESETS: C.HANNA_PROACTIVE_PRESETS,
+    parseQuickTaskSchedule: F.parseQuickTaskSchedule, normalizeRepeatRule: F.normalizeRepeatRule, formatRepeatLabel: F.formatRepeatLabel, createQuickTask: F.createQuickTask, schedulePendingTaskAlarm: F.schedulePendingTaskAlarm, HANNA_PROACTIVE_PRESETS: C.HANNA_PROACTIVE_PRESETS,
     toggleSpeechListening: F.toggleSpeechListening, startFocus: F.startFocus, stopFocus: F.stopFocus, computeExpandedHeight: F.computeExpandedHeight,
     fetchCloudBudget: F.fetchCloudBudget, formatBudgetLowMessage: F.formatBudgetLowMessage, syncSessionPrivacy: F.syncSessionPrivacy,
   };

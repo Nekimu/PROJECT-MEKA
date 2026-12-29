@@ -390,10 +390,49 @@ html[data-theme="light"] .confirm-paths { color: #0f172a; background: rgba(241, 
   color: #ffffff;
 }
 
+.task-item.is-recurring {
+  border-color: rgba(192, 132, 252, 0.28);
+}
+
+.task-item__sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.task-item__repeat {
+  font-size: 8.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(168, 85, 247, 0.18);
+  border: 1px solid rgba(192, 132, 252, 0.36);
+  color: #e9d5ff;
+  line-height: 1.3;
+}
+
+.task-item__sync-err {
+  font-size: 8.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(248, 113, 113, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.42);
+  color: #fecaca;
+  line-height: 1.3;
+}
+
 .task-btn--delete:hover {
   background: rgba(248, 113, 113, 0.28);
   border-color: rgba(252, 165, 165, 0.56);
   color: #ffffff;
+}
+
+.task-btn--end-series {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.34);
+  color: #fecaca;
 }
 
 /* Lista de notificaciones (scroll gestionado por #notifScrollArea, sin delays escalonados) */

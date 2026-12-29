@@ -12,6 +12,7 @@ import (
 	"flag"
 	"fmt"
 	"mime"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -120,6 +121,74 @@ func parseFlags() Config {
 	return cfg
 }
 
+func isValidPort(port string) bool {
+	if port == "" || len(port) > 5 {
+		return false
+	}
+	for i := 0; i < len(port); i++ {
+		if port[i] < '0' || port[i] > '9' {
+			return false
+		}
+	}
+	n, err := strconv.Atoi(port)
+	return err == nil && n >= 1 && n <= 65535
+}
+
+// isAllowedLoopbackHost valida la cabecera Host contra DNS rebinding (solo 127.0.0.1, localhost o ::1).
+func isAllowedLoopbackHost(rawHost string) bool {
+	if rawHost == "" || rawHost != strings.TrimSpace(rawHost) {
+		return false
+	}
+	for i := 0; i < len(rawHost); i++ {
+		if rawHost[i] <= 0x20 || rawHost[i] >= 0x7f {
+			return false
+		}
+	}
+	var host string
+	switch {
+	case strings.HasPrefix(rawHost, "["):
+		if strings.HasSuffix(rawHost, "]") {
+			host = rawHost[1 : len(rawHost)-1]
+		} else if h, port, err := net.SplitHostPort(rawHost); err == nil && isValidPort(port) {
+			host = h
+		} else {
+			return false
+		}
+		return host == "::1"
+	case strings.Count(rawHost, ":") == 1:
+		h, port, err := net.SplitHostPort(rawHost)
+		if err != nil || !isValidPort(port) {
+			return false
+		}
+		host = h
+	case strings.Count(rawHost, ":") > 1:
+		return rawHost == "::1"
+	default:
+		host = rawHost
+	}
+	hLower := strings.ToLower(host)
+	return hLower == "127.0.0.1" || hLower == "localhost"
+}
+
+// extractAllowedOrigin normaliza una URL u origen loopback (http/https) al valor exacto de window.location.origin.
+func extractAllowedOrigin(rawURL string) string {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || parsed.Host == "" || parsed.User != nil {
+		return ""
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if (scheme != "http" && scheme != "https") || !isAllowedLoopbackHost(parsed.Host) {
+		return ""
+	}
+	host := strings.ToLower(parsed.Host)
+	if scheme == "http" {
+		host = strings.TrimSuffix(host, ":80")
+	} else {
+		host = strings.TrimSuffix(host, ":443")
+	}
+	return scheme + "://" + host
+}
+
 // newWebHandler construye el servidor HTTP local para `pet/web` con tipos MIME correctos
 // para sprites WebP animados y módulos JS/CSS.
 func newWebHandler(webDir string) http.Handler {
@@ -171,7 +240,14 @@ func newWebHandler(webDir string) http.Handler {
 		fs.ServeHTTP(w, r)
 	})
 
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if !isAllowedLoopbackHost(r.Host) {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func sanitizeCoreWSURL(rawURL string) string {
@@ -209,20 +285,42 @@ func buildCompanionURL(baseAddr string, cfg Config) string {
 	return u.String()
 }
 
-func buildWebViewInitScript(token string) string {
-	const base = `window.MEKA_NATIVE = true; if (document.documentElement) { document.documentElement.classList.add("desktop"); } else { document.addEventListener("DOMContentLoaded", function () { if (document.documentElement) { document.documentElement.classList.add("desktop"); } }, { once: true }); }`
-	tok := strings.TrimSpace(token)
-	if tok == "" {
-		return base
+func buildWebViewInitScript(apiToken, allowedOrigin string) string {
+	origin := extractAllowedOrigin(allowedOrigin)
+	const lockWindowOpen = `var blockOpen = function () { return null; }; try { Object.defineProperty(window, "open", { value: blockOpen, writable: false, configurable: false, enumerable: false }); } catch (_) { try { window.open = blockOpen; } catch (_2) {} }`
+	const clearToken = `try { delete window.__MEKA_API_TOKEN__; } catch (_) {} try { if ("__MEKA_API_TOKEN__" in window) { Object.defineProperty(window, "__MEKA_API_TOKEN__", { value: undefined, writable: false, configurable: true, enumerable: false }); } } catch (_) {}`
+
+	if origin == "" {
+		return `(function () { ` + lockWindowOpen + ` ` + clearToken + ` })();`
 	}
-	encoded, err := json.Marshal(tok)
+
+	encodedOrigin, err := json.Marshal(origin)
 	if err != nil {
-		return base
+		return `(function () { ` + lockWindowOpen + ` ` + clearToken + ` })();`
 	}
+
+	tokenBlock := ""
+	if tok := strings.TrimSpace(apiToken); tok != "" {
+		if encodedTok, tokErr := json.Marshal(tok); tokErr == nil {
+			tokenBlock = fmt.Sprintf(
+				`if (window.top === window) { Object.defineProperty(window, "__MEKA_API_TOKEN__", { value: %s, writable: false, configurable: true, enumerable: false }); } `,
+				string(encodedTok),
+			)
+		}
+	}
+
+	const nativeInit = `window.MEKA_NATIVE = true; if (document.documentElement) { document.documentElement.classList.add("desktop"); } else { document.addEventListener("DOMContentLoaded", function () { if (document.documentElement) { document.documentElement.classList.add("desktop"); } }, { once: true }); }`
+	const navGuards = `var isAllowedUrl = function (raw) { try { return new URL(raw, window.location.href).origin === allowedOrigin; } catch (_) { return false; } }; var blockExternalLink = function (ev) { var el = ev && ev.target && ev.target.closest ? ev.target.closest("a[href], area[href]") : null; if (!el) { return; } var href = el.getAttribute("href"); if (!href || href.charAt(0) === "#") { return; } var tgt = String(el.getAttribute("target") || "").toLowerCase(); if (!isAllowedUrl(href) || (tgt && tgt !== "_self")) { ev.preventDefault(); ev.stopImmediatePropagation(); } }; document.addEventListener("click", blockExternalLink, true); document.addEventListener("auxclick", blockExternalLink, true); document.addEventListener("submit", function (ev) { var form = ev && ev.target; if (!form || typeof form.getAttribute !== "function") { return; } var act = form.getAttribute("action"); if (act && !isAllowedUrl(act)) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true); var blockDrop = function (ev) { ev.preventDefault(); }; window.addEventListener("dragover", blockDrop, true); window.addEventListener("drop", blockDrop, true);`
+	const foreignBlock = clearToken + ` try { window.stop(); } catch (_) {} try { if (window.top === window && (!window.location || window.location.protocol !== "chrome-error:")) { window.location.replace(allowedOrigin + "/index.html?desktop=1"); } } catch (_) {}`
+
 	return fmt.Sprintf(
-		`Object.defineProperty(window, "__MEKA_API_TOKEN__", { value: %s, writable: false, configurable: true, enumerable: false }); %s`,
-		string(encoded),
-		base,
+		`(function () { var allowedOrigin = %s; %s if (window.location && window.location.origin === allowedOrigin) { %s%s %s } else { %s } })();`,
+		string(encodedOrigin),
+		lockWindowOpen,
+		tokenBlock,
+		nativeInit,
+		navGuards,
+		foreignBlock,
 	)
 }
 

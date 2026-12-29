@@ -4,17 +4,80 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/jchv/go-webview2"
+	"github.com/jchv/go-webview2/pkg/edge"
 )
+
+func buildNavigationGuardEvalScript(allowedOrigin, fallbackURL string) string {
+	origin := extractAllowedOrigin(allowedOrigin)
+	if origin == "" {
+		origin = extractAllowedOrigin(fallbackURL)
+	}
+	if origin == "" {
+		return ""
+	}
+	target := origin + "/index.html?desktop=1"
+	if extractAllowedOrigin(fallbackURL) == origin {
+		target = strings.TrimSpace(fallbackURL)
+	}
+	encodedOrigin, err := json.Marshal(origin)
+	if err != nil {
+		return ""
+	}
+	encodedTarget, err := json.Marshal(target)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf(
+		`(function () { var allowedOrigin = %s, targetUrl = %s; try { if (!window.location || window.location.origin !== allowedOrigin) { try { delete window.__MEKA_API_TOKEN__; } catch (_) {} try { window.stop(); } catch (_) {} if (window.top === window && (!window.location || window.location.protocol !== "chrome-error:")) { window.location.replace(targetUrl); } } } catch (_) {} })();`,
+		string(encodedOrigin),
+		string(encodedTarget),
+	)
+}
+
+// configureWebViewNavigationGuard refuerza WebView2 usando la API pública de edge.Chromium:
+// desactiva gestos de navegación/barra de estado/host objects y registra NavigationCompletedCallback
+// para devolver la vista al origen local de la isla ante navegaciones ajenas.
+func configureWebViewNavigationGuard(w webview2.WebView, allowedOrigin, fallbackURL string) error {
+	if w == nil {
+		return errors.New("webview nulo")
+	}
+	origin := extractAllowedOrigin(allowedOrigin)
+	if origin == "" {
+		origin = extractAllowedOrigin(fallbackURL)
+	}
+	if origin == "" {
+		return errors.New("origen permitido de la isla inválido")
+	}
+	chromium, err := getWebViewChromium(w)
+	if err != nil {
+		return err
+	}
+	if settings, sErr := chromium.GetSettings(); sErr == nil && settings != nil {
+		_ = settings.PutIsSwipeNavigationEnabled(false)
+		_ = settings.PutIsStatusBarEnabled(false)
+		_ = settings.PutAreHostObjectsAllowed(false)
+	}
+	evalGuard := buildNavigationGuardEvalScript(origin, fallbackURL)
+	chromium.NavigationCompletedCallback = func(_ *edge.ICoreWebView2, _ *edge.ICoreWebView2NavigationCompletedEventArgs) {
+		defer recoverAndLog("webview2-nav-completed")
+		if evalGuard != "" {
+			w.Eval(evalGuard)
+		}
+	}
+	return nil
+}
 
 func runNativeWindow(cfg Config, targetURL string) error {
 	return runNativeWindowWithShutdown(cfg, targetURL, nil)
@@ -354,7 +417,11 @@ func runNativeWindowWithShutdown(cfg Config, targetURL string, stopHTTP func()) 
 		&tempHideTimer,
 	)
 
-	w.Init(buildWebViewInitScript(cfg.Token))
+	islandOrigin := extractAllowedOrigin(targetURL)
+	if err := configureWebViewNavigationGuard(w, islandOrigin, targetURL); err != nil {
+		logDesktopEvent("WARN", "webview2", fmt.Sprintf("Aviso de guard de navegación: %v", err))
+	}
+	w.Init(buildWebViewInitScript(cfg.Token, islandOrigin))
 	w.Navigate(targetURL)
 	w.Run()
 	return nil

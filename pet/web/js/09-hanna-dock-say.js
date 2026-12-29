@@ -158,7 +158,7 @@
     if (queueEl) { queueEl.textContent = len > 1 ? `${len} pendientes` : ""; queueEl.hidden = len <= 1; }
   }
 
-  function renderActiveConfirmation({ fromQueueAdvance = false, silentPulse = false } = {}) {
+  function renderActiveConfirmation({ silentPulse = false } = {}) {
     const active = S.confirmQueue[0] || null;
     if (!active) {
       S.pendingConfirmId = null;
@@ -182,7 +182,7 @@
     });
     const promptText = `¿Autorizas ${active.action || "ejecutar esta acción"}?`;
     F.updateAgentDock(promptText, { tone: "reminder", badge: "🔐 Autorización", animate: "catch" });
-    setConfirmButtonsGuard(fromQueueAdvance);
+    setConfirmButtonsGuard(true);
 
     const ttl = Math.max(2000, active.expiresAtMs - Date.now());
     if (!silentPulse && !S.notchExpanded) {
@@ -400,17 +400,27 @@
   }
 
   function resolveConfirmation(approved, expectedId = null) {
-    if (els.confirmApprove?.disabled && expectedId !== "__force__") return;
+    if ((els.confirmApprove?.disabled || els.confirmReject?.disabled) && expectedId !== "__force__") return false;
     const active = S.confirmQueue[0] || null;
-    if (active && expectedId && expectedId !== "__force__" && String(expectedId) !== active.id) return;
+    if (active && expectedId && expectedId !== "__force__" && String(expectedId) !== active.id) return false;
     const id = active ? active.id : (S.pendingConfirmId || "manual");
+    const sent = Boolean(S.core?.send?.({ type: "user.confirm", data: { id, approved: Boolean(approved) } }));
+    if (!sent) {
+      setConfirmButtonsGuard(false);
+      const errMsg = S.core?.authError
+        ? "Error de token (401): no se pudo enviar la confirmación"
+        : "Sin conexión con MEKA Core: no se pudo enviar tu respuesta";
+      F.logActivity?.("user.confirm.error", `${id} → ${errMsg}`);
+      F.showStageFeedbackToast?.(errMsg, { durationMs: 3200 });
+      F.announceLive?.(errMsg, "assertive");
+      return false;
+    }
     const hadQueued = S.pendingDockQueue.length > 0;
     if (active) {
       S.confirmQueue.shift();
       clearTimeout(active.timerId);
     }
     clearTimeout(S.bubbleTimer);
-    S.core.send({ type: "user.confirm", data: { id, approved: Boolean(approved) } });
     F.logActivity("user.confirm", `${id} → ${approved ? "permitido" : "cancelado"}`);
 
     if (S.confirmQueue.length > 0) {
@@ -419,7 +429,7 @@
         approved ? "Autorizado ✓ · siguiente pendiente" : "Cancelado · siguiente pendiente",
         { durationMs: 2200 }
       );
-      return;
+      return true;
     }
 
     S.pendingBubbleDock = null;
@@ -448,6 +458,7 @@
         }
       }, 1600);
     }
+    return true;
   }
 
   Object.assign(F, {

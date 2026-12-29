@@ -193,6 +193,127 @@
     };
   }
 
+  C.TASK_TOMBSTONES_STORAGE_KEY = "meka.local.task_tombstones.v1";
+  C.REPEAT_FREQS = new Set(["daily", "weekdays", "weekly", "monthly"]);
+  C.REPEAT_WEEKDAY_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+  function normalizeRepeatRule(raw, { defaultTime = "", nowMs = Date.now() } = {}) {
+    if (!raw || typeof raw !== "object") return null;
+    const freq = String(raw.freq || "").trim().toLowerCase();
+    if (!C.REPEAT_FREQS.has(freq)) return null;
+    const rule = { freq };
+    const rawTime = String(raw.time ?? defaultTime ?? "").trim();
+    const tm = rawTime.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+    if (tm) {
+      rule.time = `${String(Number(tm[1])).padStart(2, "0")}:${tm[2]}`;
+    }
+    const nowDate = new Date(Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now());
+    if (freq === "weekly") {
+      const list = Array.isArray(raw.weekdays) ? raw.weekdays : [];
+      const cleanDays = [...new Set(
+        list.map((d) => Number(d)).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+      )].sort((a, b) => a - b);
+      rule.weekdays = cleanDays.length > 0 ? cleanDays : [(nowDate.getDay() + 6) % 7];
+    } else if (freq === "monthly") {
+      const dayNum = Number(raw.day);
+      rule.day = Number.isInteger(dayNum) && dayNum >= 1 && dayNum <= 31 ? dayNum : nowDate.getDate();
+    }
+    return rule;
+  }
+
+  function formatRepeatLabel(rule) {
+    const clean = normalizeRepeatRule(rule);
+    if (!clean) return "";
+    const timeSuffix = clean.time ? ` · ${clean.time}` : "";
+    if (clean.freq === "daily") return `🔁 Diario${timeSuffix}`;
+    if (clean.freq === "weekdays") return `🔁 Lun–Vie${timeSuffix}`;
+    if (clean.freq === "monthly") return `🔁 Día ${clean.day}${timeSuffix}`;
+    const names = (clean.weekdays || []).map((d) => C.REPEAT_WEEKDAY_SHORT[d]).filter(Boolean);
+    return names.length > 0 ? `🔁 Semanal (${names.join(", ")})${timeSuffix}` : `🔁 Semanal${timeSuffix}`;
+  }
+
+  async function extractCoreErrorDetail(res) {
+    try {
+      const data = await res.json();
+      if (typeof data?.detail === "string" && data.detail.trim()) return data.detail.trim();
+      if (Array.isArray(data?.detail) && data.detail.length > 0) {
+        const msg = data.detail.map((e) => e?.msg || e?.message || String(e)).filter(Boolean).join("; ");
+        if (msg) return msg;
+      }
+      if (typeof data?.message === "string" && data.message.trim()) return data.message.trim();
+    } catch (_) {}
+    return `HTTP ${res?.status || 422}`;
+  }
+
+  function loadTaskTombstones() {
+    try {
+      const raw = localStorage.getItem(C.TASK_TOMBSTONES_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveTaskTombstones(map) {
+    try {
+      const clean = map && typeof map === "object" && !Array.isArray(map) ? map : {};
+      localStorage.setItem(C.TASK_TOMBSTONES_STORAGE_KEY, JSON.stringify(clean));
+    } catch (_) {}
+  }
+
+  function setTaskTombstone(id, action) {
+    const numId = Number(id);
+    if (!Number.isFinite(numId) || numId <= 0) return false;
+    if (action !== "done" && action !== "delete") return false;
+    const map = loadTaskTombstones();
+    const key = String(numId);
+    const prev = map[key];
+    const nextAction = prev?.action === "delete" ? "delete" : action;
+    map[key] = { id: numId, action: nextAction, at: Date.now() };
+    saveTaskTombstones(map);
+    return true;
+  }
+
+  function clearTaskTombstone(id) {
+    const numId = Number(id);
+    if (!Number.isFinite(numId)) return;
+    const map = loadTaskTombstones();
+    const key = String(numId);
+    if (Object.prototype.hasOwnProperty.call(map, key)) {
+      delete map[key];
+      saveTaskTombstones(map);
+    }
+  }
+
+  function sortTasksByDue(list) {
+    return [...(Array.isArray(list) ? list : [])].sort(
+      (a, b) => (a.remind_at ?? a.due_at ?? Infinity) - (b.remind_at ?? b.due_at ?? Infinity)
+    );
+  }
+
+  async function replayPendingTaskTombstones(cfg) {
+    if (!cfg) return;
+    const tombstones = loadTaskTombstones();
+    for (const [key, entry] of Object.entries(tombstones)) {
+      const numId = Number(entry?.id ?? key);
+      const action = entry?.action;
+      if (!Number.isFinite(numId) || numId <= 0 || (action !== "done" && action !== "delete")) {
+        clearTaskTombstone(key);
+        continue;
+      }
+      try {
+        const res = await fetch(
+          `${cfg.baseUrl}/v1/users/${encodeURIComponent(S.proactiveUser)}/tasks/${encodeURIComponent(numId)}`,
+          { method: "POST", headers: { ...cfg.headers, "Content-Type": "application/json" }, body: JSON.stringify({ action }) }
+        );
+        if (res.status === 401) { F.handleCoreUnauthorized?.("Token inválido o ausente (401)"); break; }
+        if (res.ok || res.status === 404 || res.status === 422) clearTaskTombstone(numId);
+      } catch (_) {}
+    }
+  }
+
   function loadLocalTasksMirror() {
     try {
       const raw = localStorage.getItem(C.LOCAL_TASKS_STORAGE_KEY);
@@ -222,12 +343,25 @@
       } catch (_) {}
     }
     const mirror = F.loadLocalTasksMirror().filter((t) => t && (!t.status || t.status === "pending"));
+    const tombstones = loadTaskTombstones();
+    const isTombstoned = (t) => {
+      if (!t) return true;
+      if (t.pendingAction === "done" || t.pendingAction === "delete") return true;
+      const cid = Number(t.core_id || t.id);
+      if (Number.isFinite(cid) && cid > 0 && tombstones[String(cid)]) {
+        if (tombstones[String(cid)].action === "delete" || !t.repeat) return true;
+      }
+      return false;
+    };
     const byId = new Map();
     for (const r of mirror) {
-      if (r?.id != null) byId.set(Number(r.id), r);
+      if (r?.id != null && !isTombstoned(r)) byId.set(Number(r.id), r);
     }
     for (const r of fromNative) {
-      if (r?.id != null) byId.set(Number(r.id), r);
+      if (r?.id != null && !isTombstoned(r)) {
+        const prev = byId.get(Number(r.id));
+        byId.set(Number(r.id), prev ? { ...prev, ...r, repeat: r.repeat ?? prev.repeat ?? null, syncRejected: Boolean(r.syncRejected ?? prev.syncRejected), syncError: r.syncError ?? prev.syncError ?? "" } : r);
+      }
     }
     return Array.from(byId.values()).sort((a, b) => {
       const ta = a.due_at ?? a.remind_at ?? Infinity;
@@ -238,6 +372,7 @@
 
   async function saveTaskToLocalStore(rec) {
     if (!rec || !rec.title) return rec;
+    const cleanRepeat = rec.repeat ? normalizeRepeatRule(rec.repeat) : null;
     let saved = {
       id: rec.id != null ? Number(rec.id) : (S.offlineLocalTaskSeq--),
       core_id: rec.core_id != null ? Number(rec.core_id) : (Number(rec.id) > 0 ? Number(rec.id) : 0),
@@ -247,14 +382,17 @@
       reminded_at: rec.reminded_at != null && Number.isFinite(Number(rec.reminded_at)) ? Number(rec.reminded_at) : null,
       status: rec.status || "pending",
       private: Boolean(rec.private),
+      repeat: cleanRepeat,
       synced_core: Boolean(rec.synced_core || Number(rec.core_id || rec.id) > 0),
+      syncRejected: Boolean(rec.syncRejected),
+      syncError: rec.syncError ? String(rec.syncError) : "",
       created_at: rec.created_at || (Date.now() / 1000),
     };
     if (typeof window.mekaSaveLocalTask === "function") {
       try {
         const nativeSaved = await Promise.resolve(window.mekaSaveLocalTask(saved));
         if (nativeSaved && typeof nativeSaved === "object" && nativeSaved.id != null) {
-          saved = { ...saved, ...nativeSaved };
+          saved = { ...saved, ...nativeSaved, repeat: cleanRepeat, syncRejected: saved.syncRejected, syncError: saved.syncError };
         }
       } catch (_) {}
     }
@@ -277,8 +415,10 @@
     const mirror = F.loadLocalTasksMirror();
     const idx = mirror.findIndex((it) => Number(it.id) === numId || Number(it.core_id) === numId);
     if (idx !== -1) {
-      if (action === "done") mirror[idx].status = "done";
-      else if (action === "reopen") mirror[idx].status = "pending";
+      if (action === "done") {
+        if (mirror[idx].repeat) mirror[idx].reminded_at = Date.now() / 1000;
+        else mirror[idx].status = "done";
+      } else if (action === "reopen") mirror[idx].status = "pending";
       else if (action === "delete") mirror.splice(idx, 1);
       else if (action === "reminded") mirror[idx].reminded_at = Date.now() / 1000;
       else if (action === "snooze") {
@@ -292,5 +432,10 @@
     return true;
   }
 
-  Object.assign(F, { foldTaskSpanText, replaceSpanishTimeNumberWords, formatQuickDurationHuman, parseQuickTaskSchedule, loadLocalTasksMirror, saveLocalTasksMirror, loadPendingTasksFromLocalStore, saveTaskToLocalStore, actOnLocalTaskStore });
+  Object.assign(F, {
+    foldTaskSpanText, replaceSpanishTimeNumberWords, formatQuickDurationHuman, parseQuickTaskSchedule,
+    normalizeRepeatRule, formatRepeatLabel, extractCoreErrorDetail, sortTasksByDue,
+    loadTaskTombstones, saveTaskTombstones, setTaskTombstone, clearTaskTombstone, replayPendingTaskTombstones,
+    loadLocalTasksMirror, saveLocalTasksMirror, loadPendingTasksFromLocalStore, saveTaskToLocalStore, actOnLocalTaskStore,
+  });
 })(typeof window !== "undefined" ? window : globalThis);

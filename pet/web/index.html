@@ -240,7 +240,20 @@
               <input type="time" class="task-quick-form__time" id="taskQuickTime" aria-label="Hora del recordatorio" title="Hora opcional (ej. 18:30)" />
               <button type="submit" class="task-quick-form__btn" id="taskQuickSubmit" title="Guardar recordatorio o tarea" aria-label="Guardar tarea" data-ui-icon="plus"></button>
             </div>
-            <div class="task-quick-form__chips" role="group" aria-label="Tiempos rápidos"><button type="button" class="task-time-chip" data-offset-min="5" aria-pressed="false">+5m</button><button type="button" class="task-time-chip" data-offset-min="15" aria-pressed="false">+15m</button><button type="button" class="task-time-chip" data-offset-min="30" aria-pressed="false">+30m</button><button type="button" class="task-time-chip" data-offset-min="60" aria-pressed="false">+1h</button></div>
+            <div class="task-quick-form__controls">
+              <div class="task-quick-form__chips" role="group" aria-label="Tiempos rápidos"><button type="button" class="task-time-chip" data-offset-min="5" aria-pressed="false">+5m</button><button type="button" class="task-time-chip" data-offset-min="15" aria-pressed="false">+15m</button><button type="button" class="task-time-chip" data-offset-min="30" aria-pressed="false">+30m</button><button type="button" class="task-time-chip" data-offset-min="60" aria-pressed="false">+1h</button></div>
+              <select class="task-repeat-select" id="taskQuickRepeat" aria-label="Repetición de la tarea" title="Frecuencia de repetición">
+                <option value="">Una vez</option>
+                <option value="daily">Diario</option>
+                <option value="weekdays">Lun–Vie</option>
+                <option value="weekly">Semanal</option>
+                <option value="monthly">Mensual</option>
+              </select>
+            </div>
+            <div class="task-repeat-extra" id="taskRepeatExtra" hidden>
+              <div class="task-repeat-weekdays" id="taskRepeatWeekdays" role="group" aria-label="Días de la semana" hidden><button type="button" class="task-weekday-btn" data-weekday="0" aria-pressed="false" aria-label="Lunes">L</button><button type="button" class="task-weekday-btn" data-weekday="1" aria-pressed="false" aria-label="Martes">M</button><button type="button" class="task-weekday-btn" data-weekday="2" aria-pressed="false" aria-label="Miércoles">X</button><button type="button" class="task-weekday-btn" data-weekday="3" aria-pressed="false" aria-label="Jueves">J</button><button type="button" class="task-weekday-btn" data-weekday="4" aria-pressed="false" aria-label="Viernes">V</button><button type="button" class="task-weekday-btn" data-weekday="5" aria-pressed="false" aria-label="Sábado">S</button><button type="button" class="task-weekday-btn" data-weekday="6" aria-pressed="false" aria-label="Domingo">D</button></div>
+              <div class="task-repeat-monthly" id="taskRepeatMonthly" hidden><label class="task-repeat-monthly__label" for="taskRepeatDay">Día del mes</label><input type="number" class="task-repeat-day" id="taskRepeatDay" min="1" max="31" value="1" aria-label="Día del mes (1 a 31)" /></div>
+            </div>
           </form>
           <div class="notif-scroll-area" id="notifScrollArea">
             <div class="tasks-section" id="proactiveTasksSection" hidden>

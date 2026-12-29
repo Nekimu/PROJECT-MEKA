@@ -229,12 +229,22 @@
     ws: null,
     connected: false,
     offline: false,
+    authError: false,
+    authErrorMsg: "",
     retry: 1000,
     timer: null,
     url: C.DEFAULT_CORE_URL,
     token: "",
   };
   S.core.send = (message) => {
-    if (S.core.connected && S.core.ws) S.core.ws.send(JSON.stringify(message));
+    const ws = S.core.ws;
+    if (!S.core.connected || !ws || typeof ws.send !== "function") return false;
+    if (typeof ws.readyState === "number" && ws.readyState !== 1) return false;
+    try {
+      ws.send(JSON.stringify(message));
+      return true;
+    } catch {
+      return false;
+    }
   };
 })(typeof window !== "undefined" ? window : globalThis);
