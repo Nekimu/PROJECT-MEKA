@@ -119,11 +119,10 @@ def test_de_un_cliente_externo_no_se_muestra_su_details_ni_controles(tmp_path):
     assert pending["action"] == "Borrar notastxt.exe ya fin"
 
 
-@pytest.mark.parametrize("headers", [REMOTE, AUTH])
-def test_la_isla_y_el_heredado_conservan_details(tmp_path, headers):
+def test_la_isla_conserva_details(tmp_path):
     app, engine, _ = make_app(tmp_path)
     with TestClient(app) as client, background(engine) as start:
-        start(ask, client, headers, action="a\nb", details={"preview": "texto"})
+        start(ask, client, AUTH, action="a\nb", details={"preview": "texto"})
         [pending] = wait_pending(engine)
     assert pending["details"] == {"preview": "texto"} and pending["action"] == "a\nb"
 

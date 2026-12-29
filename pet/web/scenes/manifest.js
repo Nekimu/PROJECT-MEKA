@@ -64,6 +64,22 @@ window.MEKA_SCENES = {
         "focus_glasses": "skins/kiriko/heads/focus_glasses.webp",
         "sleep_cozy": "skins/kiriko/heads/sleep_cozy.webp"
       },
+      "headExpressions": {
+        "default": {
+          "happy": "skins/kiriko/heads/default_happy.webp",
+          "surprise": "skins/kiriko/heads/default_surprise.webp",
+          "down": "skins/kiriko/heads/default_down.webp"
+        },
+        "gaming_headset": {
+          "happy": "skins/kiriko/heads/gaming_headset_happy.webp",
+          "surprise": "skins/kiriko/heads/gaming_headset_surprise.webp",
+          "down": "skins/kiriko/heads/gaming_headset_down.webp"
+        },
+        "focus_glasses": {
+          "happy": "skins/kiriko/heads/focus_glasses_happy.webp",
+          "down": "skins/kiriko/heads/focus_glasses_down.webp"
+        }
+      },
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
@@ -83,6 +99,22 @@ window.MEKA_SCENES = {
         "gaming_headset": "skins/hana/heads/gaming_headset.webp",
         "focus_glasses": "skins/hana/heads/focus_glasses.webp",
         "sleep_cozy": "skins/hana/heads/sleep_cozy.webp"
+      },
+      "headExpressions": {
+        "default": {
+          "happy": "skins/hana/heads/default_happy.webp",
+          "surprise": "skins/hana/heads/default_surprise.webp",
+          "down": "skins/hana/heads/default_down.webp"
+        },
+        "gaming_headset": {
+          "happy": "skins/hana/heads/gaming_headset_happy.webp",
+          "surprise": "skins/hana/heads/gaming_headset_surprise.webp",
+          "down": "skins/hana/heads/gaming_headset_down.webp"
+        },
+        "focus_glasses": {
+          "happy": "skins/hana/heads/focus_glasses_happy.webp",
+          "down": "skins/hana/heads/focus_glasses_down.webp"
+        }
       },
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
@@ -104,6 +136,22 @@ window.MEKA_SCENES = {
         "focus_glasses": "skins/2b/heads/focus_glasses.webp",
         "sleep_cozy": "skins/2b/heads/sleep_cozy.webp"
       },
+      "headExpressions": {
+        "default": {
+          "happy": "skins/2b/heads/default_happy.webp",
+          "surprise": "skins/2b/heads/default_surprise.webp",
+          "down": "skins/2b/heads/default_down.webp"
+        },
+        "gaming_headset": {
+          "happy": "skins/2b/heads/gaming_headset_happy.webp",
+          "surprise": "skins/2b/heads/gaming_headset_surprise.webp",
+          "down": "skins/2b/heads/gaming_headset_down.webp"
+        },
+        "focus_glasses": {
+          "happy": "skins/2b/heads/focus_glasses_happy.webp",
+          "down": "skins/2b/heads/focus_glasses_down.webp"
+        }
+      },
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
@@ -124,6 +172,22 @@ window.MEKA_SCENES = {
         "focus_glasses": "skins/marin/heads/focus_glasses.webp",
         "sleep_cozy": "skins/marin/heads/sleep_cozy.webp"
       },
+      "headExpressions": {
+        "default": {
+          "happy": "skins/marin/heads/default_happy.webp",
+          "surprise": "skins/marin/heads/default_surprise.webp",
+          "down": "skins/marin/heads/default_down.webp"
+        },
+        "gaming_headset": {
+          "happy": "skins/marin/heads/gaming_headset_happy.webp",
+          "surprise": "skins/marin/heads/gaming_headset_surprise.webp",
+          "down": "skins/marin/heads/gaming_headset_down.webp"
+        },
+        "focus_glasses": {
+          "happy": "skins/marin/heads/focus_glasses_happy.webp",
+          "down": "skins/marin/heads/focus_glasses_down.webp"
+        }
+      },
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
@@ -143,6 +207,22 @@ window.MEKA_SCENES = {
         "gaming_headset": "skins/yotsuba/heads/gaming_headset.webp",
         "focus_glasses": "skins/yotsuba/heads/focus_glasses.webp",
         "sleep_cozy": "skins/yotsuba/heads/sleep_cozy.webp"
+      },
+      "headExpressions": {
+        "default": {
+          "happy": "skins/yotsuba/heads/default_happy.webp",
+          "surprise": "skins/yotsuba/heads/default_surprise.webp",
+          "down": "skins/yotsuba/heads/default_down.webp"
+        },
+        "gaming_headset": {
+          "happy": "skins/yotsuba/heads/gaming_headset_happy.webp",
+          "surprise": "skins/yotsuba/heads/gaming_headset_surprise.webp",
+          "down": "skins/yotsuba/heads/gaming_headset_down.webp"
+        },
+        "focus_glasses": {
+          "happy": "skins/yotsuba/heads/focus_glasses_happy.webp",
+          "down": "skins/yotsuba/heads/focus_glasses_down.webp"
+        }
       },
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },

@@ -14,3 +14,13 @@ def _tokens_en_tmp(tmp_path_factory, monkeypatch):
     import core.tokens
 
     monkeypatch.setattr(core.tokens, "TOKEN_DIR", tmp_path_factory.mktemp("tokens"))
+
+
+@pytest.fixture(autouse=True)
+def _sin_procesos_reales(tmp_path_factory, monkeypatch):
+    """La suite nunca lanza Ollama ni comparte el bloqueo del bot real de este equipo."""
+    from ai import ollama_boot
+
+    monkeypatch.setenv(ollama_boot.ENV_SWITCH, "0")
+    monkeypatch.setenv("MEKA_LOCK_DIR", str(tmp_path_factory.mktemp("locks")))
+    ollama_boot.reset()

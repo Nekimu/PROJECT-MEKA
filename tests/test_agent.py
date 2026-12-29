@@ -130,6 +130,20 @@ def test_tools_respect_hands_rules(tmp_path, monkeypatch):
         assert denied["is_error"] is True
 
 
+def test_el_agente_no_ve_los_datos_de_meka(tmp_path, monkeypatch):
+    """Aunque la carpeta autorizada contenga el proyecto (misma guardia que las manos)."""
+    agent, _, _ = make_agent(tmp_path, FakeQuery(), monkeypatch)
+    data = tmp_path / "descargas" / "meka" / "data"
+    data.mkdir(parents=True)
+    (data / "registro.txt").write_text("SECRETO", encoding="utf-8")
+    monkeypatch.setattr("core.hands.policy.BASE_DIR", data.parent)
+    tools = {t.name: t for t in agent.tools(agent._folder("descargas"))}
+    assert run(tools["leer"].handler({"path": "meka/data/registro.txt"}))["is_error"] is True
+    assert run(tools["listar"].handler({"path": "meka/data"}))["is_error"] is True
+    found = run(tools["buscar"].handler({"query": "registro"}))["content"][0]["text"]
+    assert json.loads(found)["matches"] == []
+
+
 def test_private_folders_and_sensitive_tasks_never_reach_the_cloud(tmp_path, monkeypatch):
     query = FakeQuery(result())
     agent, _, _ = make_agent(tmp_path, query, monkeypatch)

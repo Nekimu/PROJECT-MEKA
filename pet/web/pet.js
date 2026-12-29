@@ -31,16 +31,16 @@
   };
 
   Object.assign(F, {
-    sendClientHello: (skinId) => S.core.send({ type: "client.hello", data: { client: "pet", skin: skinId } }),
-    sendUserMessage: (text, isPrivate) => S.core.send({ type: "user.message", data: { text, private: Boolean(isPrivate) } }),
-    sendUserConfirm: (id, approved) => S.core.send({ type: "user.confirm", data: { id, approved } }),
-    sendUserMedia: (action) => S.core.send({ type: "user.media", data: { action } }),
-    sendUserNotification: (id, action) => S.core.send({ type: "user.notification", data: { id, action } }),
-    sendUserFocus: (action, minutes) => S.core.send({
+    sendClientHello: (skinId) => Boolean(S.core.send({ type: "client.hello", data: { client: "pet", skin: skinId } })),
+    sendUserMessage: (text, isPrivate) => Boolean(S.core.send({ type: "user.message", data: { text, private: Boolean(isPrivate) } })),
+    sendUserConfirm: (id, approved) => Boolean(S.core.send({ type: "user.confirm", data: { id, approved } })),
+    sendUserMedia: (action) => Boolean(S.core.send({ type: "user.media", data: { action } })),
+    sendUserNotification: (id, action) => Boolean(S.core.send({ type: "user.notification", data: { id, action } })),
+    sendUserFocus: (action, minutes) => Boolean(S.core.send({
       type: "user.focus",
       data: minutes != null ? { action, minutes } : { action },
-    }),
-    sendUserTask: (payload) => S.core.send({ type: "user.task", data: payload }),
+    })),
+    sendUserTask: (payload) => Boolean(S.core.send({ type: "user.task", data: payload })),
   });
 
   function setSessionPrivateIndicator(isPrivate) {
@@ -99,6 +99,10 @@
     if (!cfg) return null;
     try {
       const res = await fetch(`${cfg.baseUrl}${C.REST_PATHS.budget}`, { headers: cfg.headers });
+      if (res.status === 401) {
+        F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
+        return null;
+      }
       if (!res.ok) return null;
       const data = await res.json();
       if (data && typeof data === "object") {
@@ -117,6 +121,10 @@
     if (!cfg) return null;
     try {
       const res = await fetch(`${cfg.baseUrl}${C.REST_PATHS.sessionState}`, { headers: cfg.headers });
+      if (res.status === 401) {
+        F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
+        return null;
+      }
       if (!res.ok) return null;
       const data = await res.json();
       if (data && typeof data.private === "boolean") {
@@ -144,7 +152,7 @@
     },
     "agent.done": (d) => {
       S.agentWorking = false;
-      if (!S.pet.sleeping) S.base = "idle";
+      if (!S.pet.sleeping) S.base = typeof F.computeEffectiveBase === "function" ? F.computeEffectiveBase() : "idle";
       if (!S.focusActive) {
         F.play("celebrate", d.summary || F.line("celebrate"), {
           directToDock: true,
@@ -152,12 +160,12 @@
           dockBadge: "✅ Completado",
         });
       } else {
-        F.show("idle");
+        F.show(S.base);
       }
     },
     "agent.error": (d) => {
       S.agentWorking = false;
-      if (!S.pet.sleeping) S.base = "idle";
+      if (!S.pet.sleeping) S.base = typeof F.computeEffectiveBase === "function" ? F.computeEffectiveBase() : "idle";
       F.play("error");
       F.say(d.message || F.line("error"), {
         forceExpand: Boolean(S.pet.autoExpandEvents),
@@ -167,68 +175,8 @@
         pulseState: "error",
       });
     },
-    "agent.confirm": (d) => {
-      const confirmId = d.id || `confirm-${Date.now()}`;
-      // Calcular duración precisa a partir de expires_at o timeout del Core
-      let durationMs = 120_000;
-      if (d.expires_at) {
-        const remainingSeconds = d.expires_at - (Date.now() / 1000);
-        durationMs = Math.max(2000, Math.round(remainingSeconds * 1000));
-      } else if (d.timeout) {
-        durationMs = Math.max(2000, d.timeout * 1000);
-      }
-      const details = d?.details && typeof d.details === "object" ? d.details : {};
-      const confirmDanger = Boolean(details.danger);
-      const confirmPreview = typeof details.preview === "string" ? details.preview : "";
-      F.play(
-        "thinking",
-        `¿Autorizas ${d.action || "ejecutar esta acción"}?`,
-        {
-          confirmId,
-          confirmPreview,
-          confirmDanger,
-          duration: durationMs,
-          pulseState: "surprise",
-          pulseText: `${confirmDanger ? "⚠️" : "🔐"} Autorizar: ${d.action || "acción"}`,
-        }
-      );
-    },
-    "agent.confirmed": (d) => {
-      // Cierra el diálogo de confirmación si se resolvió en otro cliente (ej. Telegram), API o timeout
-      if (S.pendingConfirmId && (!d.id || S.pendingConfirmId === d.id)) {
-        const hadQueued = S.pendingDockQueue.length > 0;
-        clearTimeout(S.bubbleTimer);
-        S.pendingConfirmId = null;
-        if (els.confirmBar) els.confirmBar.hidden = true;
-        if (els.bubbleTag) els.bubbleTag.hidden = true;
-        F.setConfirmDetailsUI("", false);
-        if (els.agentReplyDock) {
-          delete els.agentReplyDock.dataset.confirmPending;
-        }
-        F.ensureBubbleAlwaysHidden();
-        if (d.approved) {
-          F.play("celebrate", `Autorizado por ${d.by || "usuario"} ✨`, {
-            directToDock: true,
-            dockTone: "reply",
-            dockBadge: "✅ Autorizado",
-          });
-        } else {
-          F.play("idle", d.by === "timeout" ? "Tiempo de espera de autorización agotado." : "Acción cancelada.", {
-            directToDock: true,
-            dockTone: "idle",
-            dockBadge: "✕ Cancelado",
-          });
-        }
-        if (hadQueued) {
-          const seqAfterResolve = S.dockUpdateSeq;
-          setTimeout(() => {
-            if (!S.pendingConfirmId && S.dockUpdateSeq === seqAfterResolve) {
-              F.flushPendingDockQueue();
-            }
-          }, 1600);
-        }
-      }
-    },
+    "agent.confirm": (d) => F.enqueueConfirmation?.(d),
+    "agent.confirmed": (d) => F.handleConfirmationResolved?.(d),
     message: (d) => {
       const st = F.normalizeEmotion(d.emotion, d.text) || "happy";
       const avatarName = F.getCleanAvatarName(F.skin());
@@ -278,12 +226,13 @@
         void F.actOnLocalTaskStore(d.id, "reminded");
       }
       const avatarName = F.getCleanAvatarName(F.skin());
+      const repeatLabel = d.repeat ? (F.formatRepeatLabel?.(d.repeat) || "") : "";
       const reminderText = d.text || d.title || "Recordatorio pendiente";
       F.showProactiveAlert({
         kind: "reminder",
         taskId: d.id,
         title: d.title || d.text || "Recordatorio pendiente",
-        kicker: `⏰ Recordatorio de ${avatarName}`,
+        kicker: repeatLabel ? `⏰ ${repeatLabel}` : `⏰ Recordatorio de ${avatarName}`,
         icon: "⏰",
         showTaskActions: Boolean(d.id),
         mood: "surprise",
@@ -294,7 +243,9 @@
         forceExpand: Boolean(S.pet.autoExpandEvents),
         directToDock: true,
         dockTone: "reminder",
-        dockBadge: d.private ? "🔒 Recordatorio" : "⏰ Recordatorio",
+        dockBadge: d.private
+          ? (repeatLabel ? "🔒🔁 Recordatorio" : "🔒 Recordatorio")
+          : (repeatLabel ? "🔁 Recordatorio" : "⏰ Recordatorio"),
         pulseState: "surprise",
         pulseText: d.title || reminderText,
       });
@@ -328,22 +279,10 @@
       }
       F.fetchPendingTasks();
     },
-    "task.changed": (d) => {
-      const isSameAlert =
-        S.activeProactiveAlert &&
-        S.activeProactiveAlert.taskId != null &&
-        Number(S.activeProactiveAlert.taskId) === Number(d.id);
-      if (
-        isSameAlert &&
-        (d.status === "done" ||
-          d.action === "delete" ||
-          d.action === "deleted" ||
-          d.action === "snooze" ||
-          d.action === "snoozed")
-      ) {
-        F.hideProactiveAlert();
-      }
-      F.fetchPendingTasks();
+    "task.changed": (d) => F.handleTaskChangedEvent(d),
+    "backup.status": (d = {}) => {
+      const status = String(d?.status || d?.state || (d?.ok === false ? "error" : "ok"));
+      F.logActivity?.("backup.status", status);
     },
     "radar.alert": (d) => F.showRadarAlert(d),
   };
@@ -396,6 +335,12 @@
     if (els.proactiveBanner && !S.activeProactiveAlert) els.proactiveBanner.hidden = true;
     if (els.confirmBar && !S.pendingConfirmId) els.confirmBar.hidden = true;
     if (els.bubbleTag && !S.pendingConfirmId) els.bubbleTag.hidden = true;
+    if (!S.pendingConfirmId) {
+      if (els.confirmMetaRow) els.confirmMetaRow.hidden = true;
+      if (els.confirmClientBadge) els.confirmClientBadge.hidden = true;
+      if (els.confirmQueueBadge) els.confirmQueueBadge.hidden = true;
+      if (els.confirmPaths) els.confirmPaths.hidden = true;
+    }
     F.setStageView(F.briefToStageView(S.activeBrief));
     if (els.miniMusicBar) els.miniMusicBar.hidden = true;
     if (els.hudBatteryChip) els.hudBatteryChip.hidden = true;
@@ -488,7 +433,7 @@
     triggerIslandSubtlePulse: F.triggerIslandSubtlePulse, triggerIslandMediaGlow: F.triggerIslandMediaGlow, syncIslandIllumination: F.syncIslandIllumination, applySystemMedia: F.applySystemMedia,
     showProactiveAlert: F.showProactiveAlert, hideProactiveAlert: F.hideProactiveAlert, triggerMomentaryExpansion: F.triggerMomentaryExpansion, fetchPendingTasks: F.fetchPendingTasks, sendTaskAction: F.sendTaskAction,
     triggerProactiveCheck: F.triggerProactiveCheck, triggerSituationalProactivity: F.triggerSituationalProactivity, evaluateHannaProactivePulse: F.evaluateHannaProactivePulse,
-    parseQuickTaskSchedule: F.parseQuickTaskSchedule, createQuickTask: F.createQuickTask, schedulePendingTaskAlarm: F.schedulePendingTaskAlarm, HANNA_PROACTIVE_PRESETS: C.HANNA_PROACTIVE_PRESETS,
+    parseQuickTaskSchedule: F.parseQuickTaskSchedule, normalizeRepeatRule: F.normalizeRepeatRule, formatRepeatLabel: F.formatRepeatLabel, createQuickTask: F.createQuickTask, schedulePendingTaskAlarm: F.schedulePendingTaskAlarm, HANNA_PROACTIVE_PRESETS: C.HANNA_PROACTIVE_PRESETS,
     toggleSpeechListening: F.toggleSpeechListening, startFocus: F.startFocus, stopFocus: F.stopFocus, computeExpandedHeight: F.computeExpandedHeight,
     fetchCloudBudget: F.fetchCloudBudget, formatBudgetLowMessage: F.formatBudgetLowMessage, syncSessionPrivacy: F.syncSessionPrivacy,
   };

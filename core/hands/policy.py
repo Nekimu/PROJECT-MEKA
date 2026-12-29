@@ -10,12 +10,18 @@ Reglas (VISION.md, «Seguridad de las manos»):
 - Solo carpetas autorizadas. Cualquier ruta se resuelve (`..`, enlaces simbólicos) y si sale
   de la carpeta, se rechaza.
 - Archivos sensibles siempre denegados (`.env`, llaves, `.git`, gestores de contraseñas...).
+- Los datos del propio MEKA (`Guard`: su `data/`, `.env`, `.git`...) no se tocan jamás,
+  se llegue por donde se llegue.
 """
 
 import fnmatch
-from dataclasses import dataclass
+import os
+import stat
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from core import tokens
+from core.config import BASE_DIR, resolve_path
 from core.hands import names
 from core.logger import setup_logger
 
@@ -23,13 +29,15 @@ logger = setup_logger("Hands")
 
 # Nunca se listan ni se leen, en ninguna carpeta (se comparan sin distinguir mayúsculas)
 ALWAYS_DENIED = (
-    ".git", ".svn", ".hg", ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.kdbx",
+    ".git", ".svn", ".hg", ".env", ".env.*", "*.pem", "*.key", "backup_key*", "*.p12", "*.pfx", "*.kdbx",
     "*.keychain*", "id_rsa*", "id_ed25519*", "id_ecdsa*", "*.ovpn", ".ssh", ".gnupg", ".aws",
     "credentials*", "*.sqlite", "*.db", "*.db-wal", "*.db-shm",
     ".git-credentials", ".netrc", "_netrc", ".npmrc", ".pypirc", "*.ppk", "*.gpg", "*.asc",
     "*.tfstate", "*.tfstate.*", "*.tfvars", "*.tfvars.json", "secrets.*", "id_*", ".docker",
-    ".azure", ".kube",
+    ".azure", ".kube", "api_token*", "clients.json*", "config_local.yml*", "*.mekabk",
 )  # fmt: skip
+REPARSE = 0x400  # FILE_ATTRIBUTE_REPARSE_POINT (junctions, enlaces)
+PROTECTED_MESSAGE = "Ese archivo está protegido y MEKA nunca lo toca"
 # Se saltan al recorrer (pesados y sin interés), pero se pueden abrir a propósito
 SKIPPED_DIRS = frozenset(
     {"node_modules", "venv", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache"}
@@ -50,6 +58,7 @@ class Folder:
     root: Path
     private: bool = False
     writable: bool = False  # Solo lectura por defecto
+    protected: tuple[Path, ...] = field(default=(), repr=False)  # Datos en rutas configuradas
 
     def public(self) -> dict:
         return {
@@ -60,15 +69,28 @@ class Folder:
         }
 
 
+def configured_data(config: dict) -> tuple[Path, ...]:
+    """Los datos que la configuración puede llevar fuera de `data/` (rutas efectivas)."""
+    paths = config.get("paths") or {}
+    database = resolve_path(paths.get("memory_db") or "data/meka.db")
+    hands_dir = resolve_path(paths.get("hands_dir") or "data/hands")
+    sidecars = (database.with_name(database.name + end) for end in ("-wal", "-shm", "-journal"))
+    return tuple(p.resolve() for p in (hands_dir, database, *sidecars))
+
+
 def parse_folders(config: dict) -> dict[str, Folder]:
-    folders = {}
+    folders, protected = {}, configured_data(config)
     for name, entry in ((config.get("hands") or {}).get("folders") or {}).items():
         entry = {"path": entry} if isinstance(entry, str) else dict(entry or {})
         if not entry.get("path"):
             continue
         root = Path(entry["path"]).expanduser().resolve()
         folders[str(name)] = Folder(
-            str(name), root, bool(entry.get("private", False)), bool(entry.get("writable", False))
+            str(name),
+            root,
+            bool(entry.get("private", False)),
+            bool(entry.get("writable", False)),
+            protected,
         )
     return folders
 
@@ -92,6 +114,75 @@ def is_denied(relative: PurePosixPath, extra: tuple[str, ...] = ()) -> bool:
     )
 
 
+def _identity(info: os.stat_result) -> tuple[int, int]:
+    return info.st_dev, info.st_ino
+
+
+def _stat_identity(path: Path) -> tuple[int, int] | None:
+    try:
+        return _identity(path.stat())
+    except OSError:
+        return None  # No existe todavía
+
+
+class Guard:
+    """Lo que no se toca en una operación: los datos de MEKA y los nombres protegidos. Se
+    calcula una vez por operación (al listar y buscar se consulta miles de veces)."""
+
+    def __init__(self, folder: Folder, extra_denied: tuple[str, ...] = ()):
+        roots = (BASE_DIR / "data", BASE_DIR / ".env", BASE_DIR / ".git", tokens.TOKEN_DIR)
+        self.folder = folder
+        self.extra_denied = extra_denied
+        self.roots = (*(root.resolve() for root in roots), *folder.protected)
+        self.identities = {_stat_identity(root) for root in self.roots} - {None}
+        self._files: set[tuple[int, int]] | None = None
+
+    def protects(self, path: Path) -> bool:
+        """¿`path` (ya resuelta) es un dato de MEKA o está dentro de uno? Se compara la ruta
+        (sin mayúsculas en Windows) y la identidad en disco (otra forma de nombrarlo)."""
+        chain = (path, *path.parents)
+        if any(root in chain for root in self.roots):
+            return True
+        if any(_stat_identity(part) in self.identities for part in chain):
+            return True
+        try:
+            info = path.stat()
+        except OSError:
+            return False
+        return self._hard_linked(info)
+
+    def _hard_linked(self, info: os.stat_result) -> bool:
+        """Un archivo con varios nombres: ¿alguno está entre los datos?"""
+        if info.st_nlink < 2 or not stat.S_ISREG(info.st_mode):
+            return False
+        if self._files is None:
+            self._files = {
+                _stat_identity(found)
+                for root in self.roots
+                for found in (root.rglob("*") if root.is_dir() else (root,))
+            }
+        return _identity(info) in self._files
+
+    def allows(self, child: Path) -> bool:
+        """Una entrada de una carpeta ya comprobada. Solo los enlaces y junctions se resuelven:
+        lo demás está donde dice estar."""
+        try:
+            info = os.lstat(child)
+            if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & REPARSE:
+                return self._allows_target(child.resolve())
+        except OSError as e:
+            logger.debug(f"Ruta no resoluble ({type(e).__name__}): se omite")
+            return False
+        return _identity(info) not in self.identities and not self._hard_linked(info)
+
+    def _allows_target(self, target: Path) -> bool:
+        root = self.folder.root
+        if target != root and root not in target.parents:
+            return False
+        relative = PurePosixPath(target.relative_to(root).as_posix())
+        return not (is_denied(relative, self.extra_denied) or self.protects(target))
+
+
 def _check_names(parts):
     if (reason := names.problem(parts)) is not None:
         raise HandsError(reason, 400)
@@ -108,6 +199,6 @@ def resolve(folder: Folder, path: str, extra_denied: tuple[str, ...] = ()) -> tu
         raise HandsError("La ruta sale de la carpeta autorizada", 403)
     relative = PurePosixPath(target.relative_to(folder.root).as_posix())
     _check_names(relative.parts)  # También tras resolver (enlaces, nombres cortos)
-    if is_denied(relative, extra_denied):
-        raise HandsError("Ese archivo está protegido y MEKA nunca lo toca", 403)
+    if is_denied(relative, extra_denied) or Guard(folder).protects(target):
+        raise HandsError(PROTECTED_MESSAGE, 403)
     return target, "." if str(relative) == "." else str(relative)

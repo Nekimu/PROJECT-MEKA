@@ -116,16 +116,18 @@ class Proactive(WelcomeMixin):
         remote = self.remote()
         self.mark_leaving(now)
         reminded = []
-        # Sin nadie escuchando (la isla y Telegram aún no se conectaron tras arrancar), los avisos
-        # esperan: si se dieran ahora, se marcarían como avisados sin que nadie los viera
-        due = self.tasks.store.due_reminders(now) if self.bus.subscribers else []
-        for task in due:
+        for task in self.tasks.store.due_reminders(now):
             if self._failures.get(task.id, 0) >= MAX_REMIND_TRIES:
                 continue
             # Al móvil solo los del dueño del bot: el resto de usuarios no tienen su Telegram aquí
             to_phone = remote and not task.private and task.user_id == str(self.user)
+            # Sin quien pueda recibirlo (isla cerrada y es privada, o no toca el móvil) espera:
+            # si se diera ahora, se marcaría como avisado sin que nadie lo viera
+            if not self.bus.hears(phone=to_phone):
+                continue
             try:  # Una tarea mala no bloquea los avisos de las demás
                 reminded.append(self.tasks.remind(task, remote=to_phone, now=now))
+                self._failures.pop(task.id, None)  # Las recurrentes vuelven a avisar
             except Exception as e:
                 self._remind_failed(task.id, e, now)
                 continue
@@ -145,6 +147,7 @@ class Proactive(WelcomeMixin):
             logger.warning(f"Se abandona el aviso de la tarea {task_id} tras {tries} intentos")
             with contextlib.suppress(Exception):
                 self.tasks.store.mark_reminded(task_id, now)
+                self._failures.pop(task_id, None)
 
     def remote(self) -> bool:
         """¿Avisar también al móvil? Con `away`, solo si no estás frente al equipo."""
@@ -209,7 +212,7 @@ class Proactive(WelcomeMixin):
         # Lo que se acaba de avisar (última hora) no se repite en el resumen
         pending = [
             t for t in self.tasks.store.list(self.user)
-            if not (t.reminded_at and now - t.reminded_at < 3600)
+            if not any(at and now - at < 3600 for at in (t.reminded_at, t.handled_at))
         ]  # fmt: skip
         overdue = [t for t in pending if t.due_at is not None and t.due_at < now]
         soon = [t for t in pending if t.due_at is not None and now <= t.due_at <= horizon]

@@ -327,7 +327,7 @@ Los secretos van en `.env` y todo lo demás en [`config.yml`](config.yml).
 | `tasks.morning_hour` | `9` | Las tareas de un día sin hora (*«el viernes»*) se avisan a esta hora; *«antes del 15»*, la mañana anterior. |
 | `proactive.enabled` | `true` | **Hanna proactiva**: cada `check_seconds` (60) mira si toca un aviso (una consulta a SQLite, sin IA ni red). Los avisos que pediste llegan a su hora, también en modo concentración. |
 | `proactive.digest_minutes` / `max_per_day` / `repeat_hours` | `120` / `6` / `4` | El resumen por su cuenta (vencidas, lo de hoy, cuántas notificaciones nuevas) sale como mucho cada 2 h, 6 al día, sin repetir lo mismo, y solo si hay algo que contar. |
-| `proactive.remote` / `away_minutes` | `away` / `10` | **Avisos en el móvil (Telegram)**: con `away`, solo si no estás frente al equipo (la isla cerrada o 10 min sin tocar teclado ni ratón); `always` o `never`. Al móvil nunca van las tareas privadas ni las notificaciones de Windows. Llegan al primer ID de `ALLOWED_USER_IDS`, con botones *Hecho* y *Posponer*; `/tareas` lista lo pendiente. |
+| `proactive.remote` / `away_minutes` | `away` / `10` | **Avisos en el móvil (Telegram)**: con `away`, solo si no estás frente al equipo (la isla cerrada o 10 min sin tocar teclado ni ratón); `always` o `never`. Al móvil nunca van las tareas privadas ni las notificaciones de Windows. Llegan al primer ID de `ALLOWED_USER_IDS`, con botones *Hecho* y *Posponer*; `/tareas` lista lo pendiente y `/hoy` lo vencido, lo de hoy y los próximos 7 días (el bot solo atiende chats privados). |
 | `proactive.quiet_hours` / `idle_minutes` | `22:00–08:00` / `5` | Sin resúmenes de noche, en modo concentración, con el núcleo ocupado o si le hablaste hace menos de 5 min. De las notificaciones solo dice cuántas y de qué apps, nunca su texto. |
 | `proactive.welcome_minutes` | `20` | **«Mientras no estabas…»**: al volver al equipo tras este tiempo sin tocarlo, Hanna te resume en una frase los avisos que sonaron, lo vencido y cuántas notificaciones llegaron (solo en la isla). `0` lo desactiva. |
 | `system.media` | `true` | Lo que suena en cualquier reproductor de Windows, **con su carátula** (`GET /v1/system/media/artwork`, solo se lee al cambiar de canción y nunca sale del equipo). |
@@ -526,6 +526,32 @@ Se generan al ejecutar o son personales (ignorados por git): `data/` (la base de
 
 > [!WARNING]
 > **Clonación de voz:** usa como referencia tu propia voz o una para la que tengas permiso. Clonar la voz de actores o actrices reales puede vulnerar sus derechos.
+
+## 💾 Copias de seguridad
+
+Con `backup.enabled` (activado en `config.yml`), el Core guarda una copia al arrancar y después cada 24 h si la base cambió. La local va **sin cifrar** a `data/backups/`. Para tener además una copia **cifrada** fuera del equipo, pon en `config_local.yml` una carpeta sincronizada (Google Drive para escritorio u otra) que ya exista:
+
+```yaml
+backup:
+  cloud_dir: "ruta/a/tu/carpeta"
+```
+
+**Incluye:** la base de datos (conversaciones, recuerdos, tareas), `config_local.yml` sin sus valores secretos ni comentarios, y `coordinacion/`.
+**No incluye:** `.env`, tokens, `data/clients.json`, los puntos de restauración de las manos, voces ni modelos.
+
+```bash
+python scripts/copia.py clave                    # Crear o cambiar la frase (mínimo 12 caracteres)
+python scripts/copia.py crear                    # Copia ahora
+python scripts/copia.py verificar --con-frase    # Comprueba que la frase apuntada abre la de la nube
+python scripts/copia.py lista                    # Copias locales y en la nube
+python scripts/copia.py verificar [archivo]      # Comprueba una copia sin restaurar
+python scripts/copia.py restaurar archivo --a carpeta   # Extrae en una carpeta vacía
+```
+
+- **La frase no se puede recuperar.** Si la pierdes, las copias de la nube no se pueden abrir. Sin frase configurada no se sube nada.
+- Las copias hechas antes de cambiar la frase siguen abriéndose con la anterior.
+- Lo que borres con `/olvidar` **sigue en las copias** hasta que rotan (se conservan 7 diarias y 4 semanales: unas 5 semanas, o más si la base cambia poco, porque solo entonces se hacen copias nuevas).
+- `restaurar` no toca los datos en uso: al terminar dice cómo ponerlos, con el Core parado.
 
 ## 🩺 Problemas frecuentes
 

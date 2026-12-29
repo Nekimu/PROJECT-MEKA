@@ -89,27 +89,118 @@ func TestBuildCompanionURL(t *testing.T) {
 }
 
 func TestBuildWebViewInitScript(t *testing.T) {
-	emptyScript := buildWebViewInitScript("   ")
-	if strings.Contains(emptyScript, "__MEKA_API_TOKEN__") {
+	const islandOrigin = "http://127.0.0.1:8766"
+
+	emptyScript := buildWebViewInitScript("   ", islandOrigin)
+	if strings.Contains(emptyScript, `Object.defineProperty(window, "__MEKA_API_TOKEN__", { value: "`) {
 		t.Fatalf("token vacío no debe inyectar __MEKA_API_TOKEN__: %s", emptyScript)
 	}
 	if !strings.Contains(emptyScript, "window.MEKA_NATIVE = true") {
 		t.Fatalf("debe conservar flag MEKA_NATIVE: %s", emptyScript)
 	}
+	if !strings.Contains(emptyScript, `var allowedOrigin = "http://127.0.0.1:8766"`) || !strings.Contains(emptyScript, "window.location.origin === allowedOrigin") {
+		t.Fatalf("debe incluir guard de origen permitido: %s", emptyScript)
+	}
 
 	tok := "tok_abc-123"
-	script := buildWebViewInitScript(tok)
-	if !strings.Contains(script, `Object.defineProperty(window, "__MEKA_API_TOKEN__", { value: "tok_abc-123"`) {
-		t.Fatalf("script init inesperado: %s", script)
+	script := buildWebViewInitScript(tok, islandOrigin+"/index.html?desktop=1")
+	guardIdx := strings.Index(script, "window.location.origin === allowedOrigin")
+	tokIdx := strings.Index(script, `Object.defineProperty(window, "__MEKA_API_TOKEN__", { value: "tok_abc-123"`)
+	if guardIdx < 0 || tokIdx < 0 || tokIdx <= guardIdx {
+		t.Fatalf("inyección de token debe ocurrir solo tras el guard de origen: %s", script)
+	}
+	for _, want := range []string{
+		`enumerable: false`,
+		`delete window.__MEKA_API_TOKEN__`,
+		`window.stop()`,
+		`window.location.replace(allowedOrigin`,
+		`Object.defineProperty(window, "open"`,
+		`blockExternalLink`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("script init debe incluir %q: %s", want, script)
+		}
+	}
+
+	for _, badOrigin := range []string{"", "   ", "https://evil.com", "http://127.0.0.1.evil.com:8766", "javascript:alert(1)"} {
+		closedScript := buildWebViewInitScript("secret-should-never-leak", badOrigin)
+		if strings.Contains(closedScript, "secret-should-never-leak") {
+			t.Fatalf("origen inválido %q no debe exponer token en script: %s", badOrigin, closedScript)
+		}
+		if !strings.Contains(closedScript, `Object.defineProperty(window, "open"`) || !strings.Contains(closedScript, `delete window.__MEKA_API_TOKEN__`) {
+			t.Fatalf("script fail-closed para %q debe bloquear window.open y limpiar token: %s", badOrigin, closedScript)
+		}
 	}
 
 	tricky := "a\"b\\c\n</script><script>alert(1)</script>"
-	safeScript := buildWebViewInitScript(tricky)
+	safeScript := buildWebViewInitScript(tricky, islandOrigin)
 	if strings.Contains(safeScript, "</script>") || strings.Contains(safeScript, "\n") {
 		t.Fatalf("caracteres peligrosos no fueron escapados por json.Marshal: %s", safeScript)
 	}
 	if !strings.Contains(safeScript, `\u003c/script\u003e`) {
 		t.Fatalf("esperaba escape HTML-safe de </script>: %s", safeScript)
+	}
+}
+
+func TestNewWebHandlerHostValidation(t *testing.T) {
+	t.Parallel()
+
+	tmpDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tmpDir, "index.html"), []byte("<!doctype html>ok"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h := newWebHandler(tmpDir)
+
+	validHosts := []string{
+		"127.0.0.1:8766", "localhost:8766", "[::1]:8766",
+		"127.0.0.1", "localhost", "LOCALHOST:8766", "[::1]", "::1",
+	}
+	for _, host := range validHosts {
+		for _, path := range []string{"/healthz", "/"} {
+			req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8766"+path, nil)
+			req.Host = host
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK {
+				t.Errorf("GET %s con Host=%q devolvió %d, esperado 200", path, host, rec.Code)
+			}
+			if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+				t.Errorf("GET %s con Host=%q X-Content-Type-Options=%q, esperado nosniff", path, host, got)
+			}
+		}
+	}
+
+	invalidHosts := []string{
+		"", "   ", "evil.com:8766", "127.0.0.1.evil.com:8766", "127.0.0.1.evil.com",
+		"localhost.evil.com:8766", "evil.localhost:8766", "127.0.0.1:", "127.0.0.1:99999",
+		"127.0.0.1:abc", "[127.0.0.1]:8766", "127.0.0.2:8766", "0.0.0.0:8766", "127.0.0.1:8766 ",
+	}
+	for _, host := range invalidHosts {
+		for _, path := range []string{"/healthz", "/", "/index.html"} {
+			req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8766"+path, nil)
+			req.Host = host
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusForbidden {
+				t.Errorf("GET %s con Host=%q devolvió %d, esperado 403", path, host, rec.Code)
+			}
+			if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+				t.Errorf("GET %s con Host=%q X-Content-Type-Options=%q, esperado nosniff", path, host, got)
+			}
+		}
+	}
+
+	if got := extractAllowedOrigin("http://127.0.0.1:8766/index.html?desktop=1"); got != "http://127.0.0.1:8766" {
+		t.Fatalf("extractAllowedOrigin inesperado: %q", got)
+	}
+	if got := extractAllowedOrigin("http://127.0.0.1:80/index.html"); got != "http://127.0.0.1" {
+		t.Fatalf("extractAllowedOrigin puerto 80 inesperado: %q", got)
+	}
+	if got := extractAllowedOrigin("http://[::1]:8766/index.html"); got != "http://[::1]:8766" {
+		t.Fatalf("extractAllowedOrigin ipv6 inesperado: %q", got)
+	}
+	if got := extractAllowedOrigin("https://evil.com/index.html"); got != "" {
+		t.Fatalf("extractAllowedOrigin remoto debe ser vacío: %q", got)
 	}
 }
 
@@ -132,62 +223,6 @@ func TestNotchAndExpandedWindowConstants(t *testing.T) {
 	}
 	if NotchHeight > 60 {
 		t.Fatalf("El notch no debe exceder 60px para no estorbar en el borde superior: %d", NotchHeight)
-	}
-}
-
-func TestConfigureTransparentNilGuard(t *testing.T) {
-	err := configureTransparentWebView(nil)
-	if err == nil {
-		t.Fatal("se esperaba error al pasar webview nil")
-	}
-}
-
-func TestComputeFixedWindowPosition(t *testing.T) {
-	wa := winRect{Left: 0, Top: 0, Right: 1920, Bottom: 1040}
-
-	// 1. 100% DPI (escala 1.0)
-	x, y, w, h := computeFixedWindowPosition(wa, false, 1.0)
-	if w != FixedWindowWidth || h != FixedWindowHeight {
-		t.Fatalf("Esperado %dx%d a escala 1.0, obtenido %dx%d", FixedWindowWidth, FixedWindowHeight, w, h)
-	}
-	expectedX := (1920 - FixedWindowWidth) / 2
-	if x != expectedX || y != 0 {
-		t.Fatalf("Posición incorrecta a 1.0: got (%d,%d), want (%d,0)", x, y, expectedX)
-	}
-
-	// 2. 150% DPI (escala 1.5, común en pantallas de portátiles)
-	x150, y150, w150, h150 := computeFixedWindowPosition(wa, false, 1.5)
-	expectedW150 := int(float64(FixedWindowWidth) * 1.5)
-	expectedH150 := int(float64(FixedWindowHeight) * 1.5)
-	if w150 != expectedW150 || h150 != expectedH150 {
-		t.Fatalf("Dimensiones incorrectas a escala 1.5: got %dx%d, want %dx%d", w150, h150, expectedW150, expectedH150)
-	}
-	expectedX150 := (1920 - expectedW150) / 2
-	if x150 != expectedX150 || y150 != 0 {
-		t.Fatalf("Posición incorrecta a 1.5: got (%d,%d), want (%d,0)", x150, y150, expectedX150)
-	}
-
-	// 3. Evasión de Snipping Tool con escala
-	xDodge, yDodge, wDodge, hDodge := computeFixedWindowPosition(wa, true, 1.5)
-	if xDodge <= (1920/2 + int(140.0*1.5)) {
-		t.Fatalf("La evasión (%d) debe despejar la barra central", xDodge)
-	}
-	if xDodge+wDodge > 1920 {
-		t.Fatalf("La ventana esquivada (%d + %d) no debe salir de la pantalla (1920)", xDodge, wDodge)
-	}
-	if yDodge != 0 || wDodge != expectedW150 || hDodge != expectedH150 {
-		t.Fatalf("Dimensiones alteradas en evasión escalada: got (%d,%d)", wDodge, hDodge)
-	}
-
-	// 4. Monitor compacto o DPI alto: acotar altura al área de trabajo - 24*scale
-	compactWA := winRect{Left: 0, Top: 0, Right: 1366, Bottom: 728}
-	_, _, wCompact, hCompact := computeFixedWindowPosition(compactWA, false, 1.5)
-	expectedMaxH := int(compactWA.Bottom-compactWA.Top) - int(24.0*1.5)
-	if wCompact != expectedW150 {
-		t.Fatalf("Ancho inesperado en monitor compacto: got %d, want %d", wCompact, expectedW150)
-	}
-	if hCompact != expectedMaxH {
-		t.Fatalf("Altura no acotada en monitor compacto con 150%% DPI: got %d, want %d", hCompact, expectedMaxH)
 	}
 }
 
@@ -223,51 +258,6 @@ func TestInstallerExecutableNameDetection(t *testing.T) {
 	}
 	if isInstallerExecutableName(filepath.Join(tmp, "meka-desktop.exe")) {
 		t.Fatal("meka-desktop.exe no debe tratarse como instalador")
-	}
-}
-
-func TestResolveInstallPathsAndAppIcon(t *testing.T) {
-	dir, err := resolveWebDir("")
-	if err != nil {
-		t.Fatalf("resolveWebDir falló: %v", err)
-	}
-	root := resolveProjectRoot(dir)
-
-	iconPath := resolveAppIconPath(dir)
-	if iconPath == "" || !fileExists(iconPath) {
-		t.Fatalf("resolveAppIconPath no encontró icon.ico: %q", iconPath)
-	}
-	for _, asset := range []string{
-		filepath.Join(root, "pet", "desktop", "icons", "icon.png"),
-		filepath.Join(root, "pet", "desktop", "icons", "icon.ico"),
-		filepath.Join(root, "pet", "web", "favicon.ico"),
-		filepath.Join(root, "pet", "desktop", "rsrc_windows_amd64.syso"),
-	} {
-		if !fileExists(asset) {
-			t.Fatalf("falta recurso esperado: %s", asset)
-		}
-	}
-
-	tmp := t.TempDir()
-	if err := os.WriteFile(filepath.Join(tmp, "meka-root.txt"), []byte(root+"\r\n"), 0644); err != nil {
-		t.Fatalf("no se pudo escribir marcador temporal: %v", err)
-	}
-	if got := readRootMarker(tmp); got != root {
-		t.Fatalf("readRootMarker = %q, want %q", got, root)
-	}
-
-	localApp := filepath.Join(tmp, "LocalApp")
-	roaming := filepath.Join(tmp, "Roaming")
-	profile := filepath.Join(tmp, "Profile")
-	paths := resolveInstallPaths(localApp, roaming, profile)
-	if !strings.HasSuffix(paths.InstalledExe, filepath.Join("Programs", "MEKA", "MEKA.exe")) {
-		t.Fatalf("InstalledExe inesperado: %s", paths.InstalledExe)
-	}
-	if !strings.HasSuffix(paths.DesktopLnk, filepath.Join("Desktop", "MEKA.lnk")) {
-		t.Fatalf("DesktopLnk inesperado: %s", paths.DesktopLnk)
-	}
-	if !strings.HasSuffix(paths.StartMenuLnk, filepath.Join("Start Menu", "Programs", "MEKA.lnk")) {
-		t.Fatalf("StartMenuLnk inesperado: %s", paths.StartMenuLnk)
 	}
 }
 
@@ -346,28 +336,6 @@ func TestEnsureProjectAPIToken(t *testing.T) {
 	tok3, err := ensureProjectAPIToken(tmpRoot)
 	if err != nil || tok3 != "custom-token-abc" {
 		t.Fatalf("esperaba custom-token-abc, obtenido (%q, %v)", tok3, err)
-	}
-}
-
-func TestRedactUserPathGDrive(t *testing.T) {
-	cases := []struct {
-		in   string
-		want string
-	}{
-		{`G:\Mi unidad\Novedades\index.html`, `<GDRIVE>\Novedades\index.html`},
-		{`d:\My Drive\Trabajo\radar.html`, `<GDRIVE>\Trabajo\radar.html`},
-		{`G:\Mi unidad`, `<GDRIVE>`},
-		{`G:\Mi unidad2\Otro\index.html`, `G:\Mi unidad2\Otro\index.html`},
-	}
-	for _, tc := range cases {
-		if got := redactUserPath(tc.in); got != tc.want {
-			t.Errorf("redactUserPath(%q) = %q, want %q", tc.in, got, tc.want)
-		}
-	}
-	msg := `open G:\Mi unidad\Novedades\js\data.js: access denied`
-	wantMsg := `open <GDRIVE>\Novedades\js\data.js: access denied`
-	if got := sanitizeTextPaths(msg); got != wantMsg {
-		t.Fatalf("sanitizeTextPaths(%q) = %q, want %q", msg, got, wantMsg)
 	}
 }
 
@@ -476,7 +444,7 @@ func TestNewWebHandlerETagAndNotModified(t *testing.T) {
 	}
 	h := newWebHandler(tmpDir)
 
-	req1 := httptest.NewRequest(http.MethodGet, "/app.js", nil)
+	req1 := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8766/app.js", nil)
 	rec1 := httptest.NewRecorder()
 	h.ServeHTTP(rec1, req1)
 	if rec1.Code != http.StatusOK {
@@ -487,7 +455,7 @@ func TestNewWebHandlerETagAndNotModified(t *testing.T) {
 		t.Fatal("esperaba ETag en respuesta estática")
 	}
 
-	req2 := httptest.NewRequest(http.MethodGet, "/app.js", nil)
+	req2 := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8766/app.js", nil)
 	req2.Header.Set("If-None-Match", etag)
 	rec2 := httptest.NewRecorder()
 	h.ServeHTTP(rec2, req2)

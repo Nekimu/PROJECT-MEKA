@@ -224,8 +224,7 @@
   outline: none;
 }
 
-.prompt__mic,
-#promptMic {
+.prompt__mic {
   inline-size: 26px;
   block-size: 26px;
   border-radius: 50%;
@@ -245,22 +244,19 @@
   padding: 0;
 }
 
-.prompt__mic:hover,
-#promptMic:hover {
+.prompt__mic:hover {
   background: rgba(168, 85, 247, 0.35);
   border-color: rgba(192, 132, 252, 0.5);
   color: #ffffff;
   transform: scale(1.08);
 }
 
-.prompt__mic:active,
-#promptMic:active {
+.prompt__mic:active {
   transform: scale(0.94);
 }
 
 /* Pulsing state (.is-listening) */
 .prompt__mic.is-listening,
-#promptMic.is-listening,
 .is-listening.prompt__mic {
   background: linear-gradient(135deg, #ff453a, #ff2d55) !important;
   border-color: rgba(255, 69, 58, 0.8) !important;
@@ -281,8 +277,7 @@
 }
 
 .chat__send,
-.prompt__send,
-#promptSend {
+.prompt__send {
   inline-size: 26px;
   block-size: 26px;
   border-radius: 50%;
@@ -305,15 +300,13 @@
 }
 
 .chat__send:hover,
-.prompt__send:hover,
-#promptSend:hover {
+.prompt__send:hover {
   background: var(--accent-light, #c084fc);
   transform: scale(1.08);
 }
 
 .chat__send:active,
-.prompt__send:active,
-#promptSend:active {
+.prompt__send:active {
   transform: scale(0.94);
 }
 

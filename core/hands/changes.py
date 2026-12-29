@@ -112,6 +112,7 @@ class ChangesMixin:
             operation = self.restore_points and self.restore_points.last_undoable(folder.name)
             if not operation:
                 raise HandsError("No hay nada que deshacer en esta carpeta", 404)
+            self.restore_points.check_protected(folder, operation, self.denied)
             paths = visible(", ".join(operation.paths))
             summary = f"Deshacer: {operation.op} de {paths} en {folder.name}"
             approved = await self.confirmations.ask(

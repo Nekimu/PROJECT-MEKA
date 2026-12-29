@@ -13,9 +13,16 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from core.hands.policy import Folder, HandsError, inside
+from core.hands.policy import (
+    PROTECTED_MESSAGE,
+    Folder,
+    Guard,
+    HandsError,
+    inside,
+    is_denied,
+)
 from core.logger import setup_logger
 
 logger = setup_logger("Restore")
@@ -184,6 +191,16 @@ class RestorePoints:
         except Exception as e:
             logger.warning(f"git gc de '{folder.name}' falló: {e}")
 
+    def check_protected(self, folder: Folder, operation: Operation, denied=()):
+        """Una operación anotada antes de proteger algo no permite tocarlo al deshacer."""
+        guard = Guard(folder, denied)
+        for path in operation.paths:
+            target = (folder.root / path).resolve()
+            if is_denied(PurePosixPath(path), denied) or (
+                inside(folder, target) and guard.protects(target)
+            ):
+                raise HandsError(PROTECTED_MESSAGE, 403)
+
     def restore(self, folder: Folder, operation: Operation):
         """Deja las rutas como estaban antes de la operación."""
         with self._lock:
@@ -200,6 +217,7 @@ class RestorePoints:
         # enlace que sale de la carpeta autorizada, se aborta sin deshacer ni una ruta
         for path in operation.paths:
             self._ensure_inside(folder, path)
+        self.check_protected(folder, operation)
         for path in operation.paths:
             self._ensure_inside(folder, path)  # Otra vez, justo antes de tocar cada ruta
             target = folder.root / path

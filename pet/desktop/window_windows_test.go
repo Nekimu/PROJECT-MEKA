@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -236,5 +237,155 @@ func TestComputeIslandRegionBoundsClientScaleAndHalo(t *testing.T) {
 	l3, _, r3, _, _, ok3 := computeIslandRegionBounds(pill, 0, 0, 1.0)
 	if !ok3 || l3 != 70 || r3 != 330 {
 		t.Fatalf("respaldo dpiScale inesperado: (%d..%d), ok=%v", l3, r3, ok3)
+	}
+}
+
+func TestConfigureTransparentNilGuard(t *testing.T) {
+	err := configureTransparentWebView(nil)
+	if err == nil {
+		t.Fatal("se esperaba error al pasar webview nil")
+	}
+}
+
+func TestConfigureWebViewNavigationGuardNilAndEvalScript(t *testing.T) {
+	if err := configureWebViewNavigationGuard(nil, "http://127.0.0.1:8766", "http://127.0.0.1:8766/index.html?desktop=1"); err == nil {
+		t.Fatal("se esperaba error al pasar webview nil")
+	}
+	if got := buildNavigationGuardEvalScript("https://evil.com", "https://evil.com/p"); got != "" {
+		t.Fatalf("origen ajeno no debe generar eval guard: %q", got)
+	}
+	script := buildNavigationGuardEvalScript("http://127.0.0.1:8766", "http://127.0.0.1:8766/index.html?desktop=1&skin=hana")
+	for _, want := range []string{
+		`var allowedOrigin = "http://127.0.0.1:8766"`,
+		`window.location.origin !== allowedOrigin`,
+		`delete window.__MEKA_API_TOKEN__`,
+		`window.stop()`,
+		`window.location.replace(targetUrl)`,
+		`http://127.0.0.1:8766/index.html?desktop=1\u0026skin=hana`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("eval guard debe contener %q: %s", want, script)
+		}
+	}
+	// fallbackURL de otro origen debe descartarse y caer al destino seguro de la isla.
+	fallbackSafe := buildNavigationGuardEvalScript("http://127.0.0.1:8766", "https://evil.com/steal")
+	if strings.Contains(fallbackSafe, "evil.com") || !strings.Contains(fallbackSafe, `targetUrl = "http://127.0.0.1:8766/index.html?desktop=1"`) {
+		t.Fatalf("fallbackURL ajeno no fue saneado: %s", fallbackSafe)
+	}
+}
+
+func TestComputeFixedWindowPosition(t *testing.T) {
+	wa := winRect{Left: 0, Top: 0, Right: 1920, Bottom: 1040}
+
+	// 1. 100% DPI (escala 1.0)
+	x, y, w, h := computeFixedWindowPosition(wa, false, 1.0)
+	if w != FixedWindowWidth || h != FixedWindowHeight {
+		t.Fatalf("Esperado %dx%d a escala 1.0, obtenido %dx%d", FixedWindowWidth, FixedWindowHeight, w, h)
+	}
+	expectedX := (1920 - FixedWindowWidth) / 2
+	if x != expectedX || y != 0 {
+		t.Fatalf("Posición incorrecta a 1.0: got (%d,%d), want (%d,0)", x, y, expectedX)
+	}
+
+	// 2. 150% DPI (escala 1.5, común en pantallas de portátiles)
+	x150, y150, w150, h150 := computeFixedWindowPosition(wa, false, 1.5)
+	expectedW150 := int(float64(FixedWindowWidth) * 1.5)
+	expectedH150 := int(float64(FixedWindowHeight) * 1.5)
+	if w150 != expectedW150 || h150 != expectedH150 {
+		t.Fatalf("Dimensiones incorrectas a escala 1.5: got %dx%d, want %dx%d", w150, h150, expectedW150, expectedH150)
+	}
+	expectedX150 := (1920 - expectedW150) / 2
+	if x150 != expectedX150 || y150 != 0 {
+		t.Fatalf("Posición incorrecta a 1.5: got (%d,%d), want (%d,0)", x150, y150, expectedX150)
+	}
+
+	// 3. Evasión de Snipping Tool con escala
+	xDodge, yDodge, wDodge, hDodge := computeFixedWindowPosition(wa, true, 1.5)
+	if xDodge <= (1920/2 + int(140.0*1.5)) {
+		t.Fatalf("La evasión (%d) debe despejar la barra central", xDodge)
+	}
+	if xDodge+wDodge > 1920 {
+		t.Fatalf("La ventana esquivada (%d + %d) no debe salir de la pantalla (1920)", xDodge, wDodge)
+	}
+	if yDodge != 0 || wDodge != expectedW150 || hDodge != expectedH150 {
+		t.Fatalf("Dimensiones alteradas en evasión escalada: got (%d,%d)", wDodge, hDodge)
+	}
+
+	// 4. Monitor compacto o DPI alto: acotar altura al área de trabajo - 24*scale
+	compactWA := winRect{Left: 0, Top: 0, Right: 1366, Bottom: 728}
+	_, _, wCompact, hCompact := computeFixedWindowPosition(compactWA, false, 1.5)
+	expectedMaxH := int(compactWA.Bottom-compactWA.Top) - int(24.0*1.5)
+	if wCompact != expectedW150 {
+		t.Fatalf("Ancho inesperado en monitor compacto: got %d, want %d", wCompact, expectedW150)
+	}
+	if hCompact != expectedMaxH {
+		t.Fatalf("Altura no acotada en monitor compacto con 150%% DPI: got %d, want %d", hCompact, expectedMaxH)
+	}
+}
+
+func TestResolveInstallPathsAndAppIcon(t *testing.T) {
+	dir, err := resolveWebDir("")
+	if err != nil {
+		t.Fatalf("resolveWebDir falló: %v", err)
+	}
+	root := resolveProjectRoot(dir)
+
+	iconPath := resolveAppIconPath(dir)
+	if iconPath == "" || !fileExists(iconPath) {
+		t.Fatalf("resolveAppIconPath no encontró icon.ico: %q", iconPath)
+	}
+	for _, asset := range []string{
+		filepath.Join(root, "pet", "desktop", "icons", "icon.png"),
+		filepath.Join(root, "pet", "desktop", "icons", "icon.ico"),
+		filepath.Join(root, "pet", "web", "favicon.ico"),
+		filepath.Join(root, "pet", "desktop", "rsrc_windows_amd64.syso"),
+	} {
+		if !fileExists(asset) {
+			t.Fatalf("falta recurso esperado: %s", asset)
+		}
+	}
+
+	tmp := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tmp, "meka-root.txt"), []byte(root+"\r\n"), 0644); err != nil {
+		t.Fatalf("no se pudo escribir marcador temporal: %v", err)
+	}
+	if got := readRootMarker(tmp); got != root {
+		t.Fatalf("readRootMarker = %q, want %q", got, root)
+	}
+
+	localApp := filepath.Join(tmp, "LocalApp")
+	roaming := filepath.Join(tmp, "Roaming")
+	profile := filepath.Join(tmp, "Profile")
+	paths := resolveInstallPaths(localApp, roaming, profile)
+	if !strings.HasSuffix(paths.InstalledExe, filepath.Join("Programs", "MEKA", "MEKA.exe")) {
+		t.Fatalf("InstalledExe inesperado: %s", paths.InstalledExe)
+	}
+	if !strings.HasSuffix(paths.DesktopLnk, filepath.Join("Desktop", "MEKA.lnk")) {
+		t.Fatalf("DesktopLnk inesperado: %s", paths.DesktopLnk)
+	}
+	if !strings.HasSuffix(paths.StartMenuLnk, filepath.Join("Start Menu", "Programs", "MEKA.lnk")) {
+		t.Fatalf("StartMenuLnk inesperado: %s", paths.StartMenuLnk)
+	}
+}
+
+func TestRedactUserPathGDrive(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{`G:\Mi unidad\Novedades\index.html`, `<GDRIVE>\Novedades\index.html`},
+		{`d:\My Drive\Trabajo\radar.html`, `<GDRIVE>\Trabajo\radar.html`},
+		{`G:\Mi unidad`, `<GDRIVE>`},
+		{`G:\Mi unidad2\Otro\index.html`, `G:\Mi unidad2\Otro\index.html`},
+	}
+	for _, tc := range cases {
+		if got := redactUserPath(tc.in); got != tc.want {
+			t.Errorf("redactUserPath(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+	msg := `open G:\Mi unidad\Novedades\js\data.js: access denied`
+	wantMsg := `open <GDRIVE>\Novedades\js\data.js: access denied`
+	if got := sanitizeTextPaths(msg); got != wantMsg {
+		t.Fatalf("sanitizeTextPaths(%q) = %q, want %q", msg, got, wantMsg)
 	}
 }

@@ -17,6 +17,7 @@ from core.tasks.proactive import Proactive
 class AgendaMixin:
     def _setup_agenda(self, config: dict):
         self.tasks = TaskService(config, TaskStore(self.memory.db_path), self.bus, self.persona)
+        self.tasks.confirmations = self.confirmations
         self.last_activity = 0.0  # Última vez que el usuario habló (la proactiva no interrumpe)
         self.clients: collections.Counter = collections.Counter()  # Conectados por WebSocket
         desk = set((config.get("proactive") or {}).get("desk_clients") or ["pet"])

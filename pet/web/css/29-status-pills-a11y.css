@@ -5,7 +5,7 @@
 }
 
 /* Proteger #skinBadge contra aplastamiento por #focusBadge / status pills */
-.stage__badge { min-inline-size: 92px; flex: 1 1 92px; }
+.stage.is-expanded .stage__badge { min-inline-size: 96px; flex: 1 1 96px; }
 .stage__top-actions { min-inline-size: 0; }
 .stage:has(#focusBadge:not([hidden])) .stage__focus-badge-text,
 .stage[data-focus="true"] .stage__focus-badge-text { max-inline-size: 56px; overflow: hidden; text-overflow: ellipsis; }
@@ -25,6 +25,10 @@
 .stage__status-pill--budget[data-exhausted="true"] { background: rgba(244, 63, 94, 0.22); border-color: rgba(251, 113, 133, 0.5); color: #ffe4e6; }
 .stage__status-pill--offline { background: rgba(239, 68, 68, 0.2); border-color: rgba(248, 113, 113, 0.48); color: #fee2e2; cursor: pointer; }
 .stage__status-pill-dot { inline-size: 6px; block-size: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.stage__status-pill--private,
+.stage__status-pill--offline { inline-size: 22px; block-size: 22px; padding: 0; justify-content: center; }
+.stage__status-pill--private .stage__status-pill-text,
+.stage__status-pill--offline .stage__status-pill-text,
 .stage:has(#focusBadge:not([hidden])) .stage__status-pill-text { display: none; }
 
 .core-budget-meter { display: flex; flex-direction: column; gap: 4px; margin-block-end: 8px; font-size: 11px; color: rgba(226, 232, 240, 0.9); }
@@ -48,7 +52,8 @@
 }
 
 /* Containment & content-visibility (Paquete 1) */
-.stage__hero, .stage__notif-card, .stage__skins-card, .stage__focus-card, .stage__settings-card, .hud-media.nowbar-player {
+.stage__hero, .stage__notif-card { contain: layout style; }
+.stage__skins-card, .stage__focus-card, .stage__settings-card, .hud-media.nowbar-player {
   contain: layout style paint;
 }
 .notif-item, .task-item { content-visibility: auto; contain-intrinsic-block-size: auto 64px; }
@@ -81,9 +86,17 @@
   .notif-card__ask-btn.is-active { anchor-name: --active-notif-tab; }
 }
 
-/* UX-11: Composite 2-layer outfit thumb + 4-col head grid */
-.skin-card__thumb-wrap { position: relative; inline-size: 40px; block-size: 40px; flex: none; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,0.06); }
-.skin-card__thumb-wrap .skin-card__thumb { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+/* UX-11: Composite 2-layer outfit thumb + 5-col head grid */
+.stage__skins-card .skin-card__thumb-wrap {
+  position: relative; inline-size: 28px; block-size: 28px; flex: none;
+  border-radius: 7px; overflow: hidden; background: rgba(0, 0, 0, 0.35);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.38));
+}
+.stage__skins-card .skin-card__thumb-wrap .skin-card__thumb {
+  position: absolute; inset: 0; inline-size: 100%; block-size: 100%;
+  padding: 0; background: transparent; border-radius: 0; filter: none; object-fit: contain;
+}
+html[data-theme="light"] .stage__skins-card .skin-card__thumb-wrap { background: rgba(15, 23, 42, 0.08); }
 .skin-card__thumb--head { z-index: 2; }
 .head-selector { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; align-items: center; }
 .head-selector__label { grid-column: 1 / -1; }
@@ -96,17 +109,16 @@
 }
 @keyframes quiet-hairline-breath { 0%, 100% { border-color: rgba(129, 140, 248, 0.35); } 50% { border-color: rgba(129, 140, 248, 0.65); } }
 
-/* UX-13: Actionable empty states + Scroll edge fade */
+/* UX-13: Actionable empty states */
 .notif-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-block-start: 8px; }
 .notif-empty__cta {
   padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer;
   background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.42); color: #e0f2fe;
 }
-@supports (animation-timeline: scroll()) {
-  .settings-scroll-area, .notif-scroll-area { mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 10px), transparent 100%); }
-}
 
-/* UX-14: Top-layer menu @starting-style */
+/* UX-14: Top-layer menu positioning & @starting-style */
+.menu[popover] { position: fixed; inset: auto; margin: 0; }
+.menu[popover]:not(:popover-open) { display: none; }
 .menu[popover]:popover-open {
   opacity: 1; transform: scale(1);
   transition: opacity 160ms ease-out, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), overlay 160ms allow-discrete, display 160ms allow-discrete;
@@ -114,7 +126,11 @@
 @starting-style { .menu[popover]:popover-open { opacity: 0; transform: scale(0.95); } }
 
 /* Light Liquid & Light Normal Contrast Fixes (Paquete 0 + UX-07) */
-html[data-theme="light"] .stage:not(.is-expanded) #stateLabel { color: #334155; }
+html[data-theme="light"] .stage:not(.is-expanded) #briefAvatar #stateLabel {
+  color: #0f172a;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.55);
+}
+html[data-theme="light"] .stage:not(.is-expanded) #briefAvatar #skinNameLabel,
 html[data-theme="light"] .stage:not(.is-expanded) #skinNameLabel,
 html[data-theme="light"] .stage__skins-title { color: #0f172a; }
 html[data-theme="light"] .notif-card__ask-btn.is-active { color: #4c1d95 !important; border-color: rgba(109, 40, 217, 0.45) !important; background: rgba(139, 92, 246, 0.16) !important; }
@@ -171,4 +187,9 @@ html[data-theme="light"][data-glass="normal"] .settings-group__title { color: #0
     background: Canvas !important; color: CanvasText !important; border: 1px solid ButtonBorder !important;
   }
   :focus-visible { outline: 2px solid Highlight !important; }
+}
+
+/* Invariante final de cascada: ningun display posterior puede pisar [hidden] */
+[hidden] {
+  display: none !important;
 }

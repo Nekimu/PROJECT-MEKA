@@ -102,7 +102,7 @@ html[data-theme="light"] .notif-card__item-dismiss:focus-visible {
 .agent-dock.has-stack:has(#confirmBar:not([hidden])) .brief-stack__card[data-stack-pos="0"] .brief-stack__card-text,
 .agent-dock.has-stack:has(#confirmBar:not([hidden])) .brief-stack__card[data-stack-pos="0"] .brief-stack__text,
 .agent-dock.has-stack:has(#confirmBar:not([hidden])) .brief-stack__card[data-stack-pos="0"] p {
-  max-block-size: 44px;
+  max-block-size: 76px;
 }
 
 .agent-dock[data-tone="reply"] {

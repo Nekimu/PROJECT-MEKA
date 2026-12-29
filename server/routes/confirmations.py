@@ -4,6 +4,7 @@ import unicodedata
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from core import caller
 from server.deps import AUTH, get_engine, pending_limit, require_confirmation_slot
 from server.schemas import ConfirmationAnswer, ConfirmationRequest
 from server.security import require_full
@@ -38,8 +39,8 @@ async def ask(body: ConfirmationRequest, request: Request):
     """Pide permiso al usuario y **espera** su respuesta (la mascota muestra el diálogo).
     Sin respuesta a tiempo, `approved` es false."""
     action, details = body.action, body.details
-    if request.state.caller.external:
-        # Un cliente solo pone el texto de la acción: `details` (preview, danger) lo pinta
+    if request.state.caller.name != caller.LOCAL_NAME:
+        # Un cliente (también el token remoto heredado) solo pone el texto de la acción: `details` (preview, danger) lo pinta
         # la isla como si fuera de MEKA. El de las manos o la memoria lo construye el núcleo
         action, details = one_line(action), {}
         if not action:

@@ -78,11 +78,9 @@
           if (S.pet.sleeping) {
             F.wake();
           } else {
-            const restoredBase = S.agentWorking
-              ? "working"
-              : (S.activeWindowsContext === "gaming"
-                ? "gaming"
-                : (S.activeWindowsContext === "coding" || S.activeWindowsContext === "meeting" ? "focus" : "idle"));
+            const restoredBase = typeof F.computeEffectiveBase === "function"
+              ? F.computeEffectiveBase()
+              : (S.agentWorking ? "working" : "idle");
             F.setBase(restoredBase, { interrupt: true });
             F.show(S.base);
           }
@@ -183,7 +181,10 @@
         }
         S.isAutoSleeping = false;
         S.pet.sleeping = false;
-        F.setBase(S.agentWorking ? "working" : "idle", { interrupt: true });
+        const nextBase = typeof F.computeEffectiveBase === "function"
+          ? F.computeEffectiveBase()
+          : (S.agentWorking ? "working" : "idle");
+        F.setBase(nextBase, { interrupt: true });
         F.triggerTempBodyMotion("peek", 1800);
         F.save();
         void handleUserReturnFromAbsence("win_session", absenceMs);
@@ -211,7 +212,7 @@
         S.contextFocusStartedAt = 0;
       }
 
-      if (S.pet.sleeping || S.isAutoSleeping || S.agentWorking || S.pendingConfirmId || S.activeMedia?.playing) {
+      if (S.pet.sleeping || S.isAutoSleeping || S.agentWorking || S.pendingConfirmId) {
         return;
       }
 
@@ -279,7 +280,10 @@
       S.activeWindowsApp = "";
       S.activeWindowsContextSpec = null;
       if (S.base === "gaming" || S.base === "focus" || S.current === "gaming" || S.current === "focus") {
-        F.setBase(S.agentWorking ? "working" : "idle", { interrupt: true });
+        const nextBase = typeof F.computeEffectiveBase === "function"
+          ? F.computeEffectiveBase()
+          : (S.agentWorking ? "working" : "idle");
+        F.setBase(nextBase, { interrupt: true });
         F.show(S.base);
       }
     },
@@ -416,6 +420,7 @@
 
       if (hasPercent && (pct !== prevPercent || prevMuted === true)) {
         const volText = `Volumen ${pct}%`;
+        F.triggerTransientHeadExpression?.("nod", 900);
         if (!S.notchExpanded) {
           F.triggerIslandSubtlePulse(S.current || "idle", volText);
         } else if (!S.activeMedia?.playing && !S.agentWorking && !S.pendingConfirmId) {

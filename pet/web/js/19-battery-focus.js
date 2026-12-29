@@ -243,6 +243,11 @@
     if (summaryEl) summaryEl.hidden = true;
 
     F.updateFocusUI();
+    if (!S.pet?.sleeping && !S.isAutoSleeping && !S.agentWorking) {
+      const nextBase = typeof F.computeEffectiveBase === "function" ? F.computeEffectiveBase() : "focus";
+      F.setBase?.(nextBase);
+    }
+    F.syncAvatarScene?.();
     F.scheduleFocusRenewal();
     F.requestExpandedHeightUpdate();
   }
@@ -290,6 +295,11 @@
     S.focusUntil = null;
     F.stopFocusRenewal();
     F.updateFocusUI();
+    if (!S.pet?.sleeping && !S.isAutoSleeping) {
+      const nextBase = typeof F.computeEffectiveBase === "function" ? F.computeEffectiveBase() : "idle";
+      F.setBase?.(nextBase);
+    }
+    F.syncAvatarScene?.();
     const summaryMsg = `Mientras te concentrabas: ${d.notifications || 0} notificaciones ✨`;
     const summaryEl = els.focusSummaryText || F.$("focusSummaryText");
     if (summaryEl) {

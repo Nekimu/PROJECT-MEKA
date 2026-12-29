@@ -2,6 +2,8 @@
 
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -63,6 +65,9 @@ def _iter_scene_skin_paths(scenes_manifest: dict) -> set[str]:
             paths.add(part["hairBack"])
         paths.update(part.get("bodies", {}).values())
         paths.update(part.get("heads", {}).values())
+        for expr_map in part.get("headExpressions", {}).values():
+            if isinstance(expr_map, dict):
+                paths.update(expr_map.values())
     for outfit in scenes_manifest.get("outfits", {}).values():
         if outfit.get("fullBody"):
             paths.add(outfit["fullBody"])
@@ -128,6 +133,22 @@ def test_skin_parts_and_outfits_inheritance():
             hdp = WEB / rel
             assert hdp.is_file(), f"falta head {rel}"
             assert hdp.stat().st_size <= 80 * 1024
+        head_exprs = parts.get("headExpressions", {})
+        expected_exprs = {
+            "default": {"happy", "surprise", "down"},
+            "gaming_headset": {"happy", "surprise", "down"},
+            "focus_glasses": {"happy", "down"},
+        }
+        for style, expr_keys in expected_exprs.items():
+            assert style in head_exprs, f"falta headExpressions.{style} en {skin_id}"
+            assert expr_keys.issubset(head_exprs[style]), (
+                f"faltan arquetipos {expr_keys} en {skin_id}.headExpressions.{style}"
+            )
+            for rel in head_exprs[style].values():
+                ep = WEB / rel
+                assert ep.is_file(), f"falta headExpression {rel}"
+                assert ep.stat().st_size <= 80 * 1024, f"{rel} supera 80 KB"
+                assert _webp_frame_count(ep.read_bytes()) >= 3, f"{rel} requiere >= 3 frames ANMF"
         assert f"{skin_id}_pijama" in SCENES_MANIFEST.get("outfits", {}), (
             f"falta outfit pijama para {skin_id}"
         )
@@ -220,3 +241,22 @@ def test_paperdoll_parts_motion_architecture():
         assert n_frames == 1, (
             f"{p.relative_to(WEB)} debe ser WebP estático anclado de 1 frame (n_frames={n_frames})"
         )
+
+
+def test_web_js_css_invariants_suite():
+    """Ejecuta la suite nativa Node (`node:test`) de invariantes JS/CSS/bridge en pet/web/tests/."""
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("Node.js no disponible en PATH para ejecutar pet/web/tests/*.test.mjs")
+    test_files = sorted(str(p) for p in (WEB / "tests").glob("*.test.mjs"))
+    assert test_files, "no se encontraron archivos *.test.mjs en pet/web/tests/"
+    res = subprocess.run(
+        [node_bin, "--test", *test_files],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    assert res.returncode == 0, f"Fallo suite JS/CSS:\n{res.stdout}\n{res.stderr}"

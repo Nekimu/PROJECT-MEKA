@@ -114,6 +114,7 @@ class AI(Section):
     vision_provider: MaybeProvider = None
     fallback_provider: MaybeProvider = None
     local_only: bool = None
+    ollama_autostart: bool = None
     history_size: Count = None
     routing: Routing | None = None
     privacy: Privacy | None = None

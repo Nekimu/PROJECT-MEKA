@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="css/19-media-rail-popup.css">
   <link rel="stylesheet" href="css/20-avatar-chibi-particles.css">
   <link rel="stylesheet" href="css/20b-avatar-scenes.css">
+  <link rel="stylesheet" href="css/20c-head-expressions.css">
   <link rel="stylesheet" href="css/21-media-backdrop-light.css">
   <link rel="stylesheet" href="css/22-settings-scroll-prompt.css">
   <link rel="stylesheet" href="css/23-liquid-glass-dark.css">
@@ -62,7 +63,7 @@
           <div class="brief-viewport" id="briefViewport">
             <div class="brief-track" id="briefTrack">
               <div class="brief-card brief-card--avatar is-active" id="briefAvatar" data-brief="avatar" aria-label="Resumen de compañera">
-                <div class="stage__island-left brief-card__leading"><img class="stage__mini-thumb" id="miniThumb" src="skins/hana/heads/mini_static.webp" width="24" height="24" alt="" decoding="async" aria-hidden="true"><div class="stage__mini-particles" id="miniParticles" aria-hidden="true"></div></div>
+                <div class="stage__island-left brief-card__leading"><img class="stage__mini-thumb" id="miniThumb" src="skins/hana/idle.webp" width="28" height="28" data-skin="hana" data-mini-framed="fullbody" alt="" decoding="async" aria-hidden="true"><div class="stage__mini-particles" id="miniParticles" aria-hidden="true"></div></div>
                 <div class="stage__island-center brief-card__center"><strong class="brief-card__title" id="skinNameLabel">Hana</strong><small class="brief-card__subtitle" id="stateLabel">En línea</small></div>
               </div>
               <div class="brief-card brief-card--media" id="briefMedia" data-brief="media" aria-label="Control multimedia">
@@ -83,7 +84,7 @@
           </div>
         </div>
         <div class="stage__top-actions">
-          <span class="stage__status-pill stage__status-pill--private" id="privateBadge" title="Modo privado activo" hidden><span class="ui-inline-icon" data-settings-icon="private" aria-hidden="true"></span><span class="stage__status-pill-text">Privado</span></span>
+          <span class="stage__status-pill stage__status-pill--private" id="privateBadge" title="Modo privado activo" aria-label="Modo privado activo" hidden><span class="ui-inline-icon" data-settings-icon="private" aria-hidden="true"></span><span class="stage__status-pill-text">Privado</span></span>
           <span class="stage__status-pill stage__status-pill--budget" id="budgetBadge" title="Uso de presupuesto API nube" hidden><span class="stage__status-pill-dot" aria-hidden="true"></span><span class="stage__status-pill-text" id="budgetBadgeText">API</span></span>
           <button type="button" class="stage__status-pill stage__status-pill--offline" id="coreOfflineBadge" title="Core desconectado (clic para reintentar)" aria-label="Core desconectado, reintentar conexión" hidden><span class="stage__status-pill-dot" aria-hidden="true"></span><span class="stage__status-pill-text">Sin Core</span></button>
           <span class="stage__focus-badge" id="focusBadge" title="Modo concentración activo" hidden><span class="stage__focus-badge-icon" data-ui-icon="focus" aria-hidden="true"></span><span class="stage__focus-badge-text" id="focusTimerText">Enfoque</span></span>
@@ -141,7 +142,7 @@
           <div class="bubble" id="bubble" hidden aria-hidden="true"><div class="bubble__header"><span class="bubble__speaker" id="bubbleSpeaker">Hana</span></div><p class="bubble__text" id="bubbleText"></p></div>
           <div class="pet is-smooth" id="pet" tabindex="0" aria-label="Compañera: clic para interactuar, arrastrar para mover, clic derecho para menú">
             <div class="pet__aura" aria-hidden="true"></div>
-            <div class="pet__body" id="petBody" data-motion="breathe"><img class="pet__scene-layer pet__scene-layer--bg" id="petSceneBg" alt="" draggable="false" decoding="async" hidden><img class="pet__scene-layer pet__part--hair-back" id="petHairBack" alt="" draggable="false" decoding="async" hidden><img class="pet__sprite pet__img" id="petImg" width="208" height="208" alt="" loading="lazy" decoding="async" draggable="false"><canvas class="pet__sprite pet__sprite--pixel" id="pixelSprite" width="64" height="64" hidden></canvas><img class="pet__scene-layer pet__part--head" id="petHead" alt="" draggable="false" decoding="async" hidden><img class="pet__scene-layer pet__scene-layer--fg" id="petSceneFg" alt="" draggable="false" decoding="async" hidden><div class="pet__scene-layer pet__scene-layer--fx" id="petSceneFx" aria-hidden="true" hidden></div></div>
+            <div class="pet__body" id="petBody" data-motion="breathe"><img class="pet__scene-layer pet__scene-layer--bg" id="petSceneBg" alt="" draggable="false" decoding="async" hidden><img class="pet__scene-layer pet__part--hair-back" id="petHairBack" alt="" draggable="false" decoding="async" hidden><img class="pet__sprite pet__img" id="petImg" width="208" height="208" alt="" loading="lazy" decoding="async" draggable="false"><canvas class="pet__sprite pet__sprite--pixel" id="pixelSprite" width="64" height="64" hidden></canvas><img class="pet__scene-layer pet__part--head" id="petHead" alt="" draggable="false" decoding="async" hidden><div class="pet__scene-layer pet__head-emote" id="petHeadEmote" aria-hidden="true" hidden></div><img class="pet__scene-layer pet__scene-layer--fg" id="petSceneFg" alt="" draggable="false" decoding="async" hidden><div class="pet__scene-layer pet__scene-layer--fx" id="petSceneFx" aria-hidden="true" hidden></div></div>
             <div class="pet__shadow"></div>
             <div class="pet__particles" id="particles" aria-hidden="true"></div>
           </div>
@@ -149,8 +150,13 @@
             <div class="agent-dock__head"><span class="agent-dock__speaker"><span class="agent-dock__dot" aria-hidden="true"></span><span id="agentDockSpeaker">Hana</span></span><span class="agent-dock__badge" id="agentDockBadge">En reposo</span><span class="brief-stack__counter" id="agentStackCounter" hidden>1/1</span><span class="agent-dock__meta" id="agentDockMeta"></span></div>
             <div class="brief-stack-wrap" id="agentStackWrap"><div class="brief-stack brief-stack--hanna" id="agentMessageStack" tabindex="0" role="region" aria-label="Últimos mensajes de Hana"></div></div>
             <div class="agent-dock__body" id="agentDockBody"><p class="agent-dock__text" id="agentDockText">Lista por aquí. Escríbeme o usa el micrófono cuando quieras.</p></div>
-            <span class="bubble__tag" id="bubbleTag" hidden>Autorización</span>
+            <div class="confirm-meta" id="confirmMetaRow" hidden>
+              <span class="bubble__tag" id="bubbleTag" hidden>Autorización</span>
+              <span class="confirm-client-badge" id="confirmClientBadge" hidden></span>
+              <span class="confirm-queue-badge" id="confirmQueueBadge" hidden></span>
+            </div>
             <span class="confirm-danger-badge" id="confirmDangerBadge" hidden>Acción sensible</span>
+            <div class="confirm-paths" id="confirmPaths" hidden></div>
             <pre class="confirm-preview" id="confirmPreview" hidden></pre>
             <div class="bubble__confirm" id="confirmBar" hidden><button type="button" class="bubble__btn bubble__btn--approve" id="confirmApprove">Permitir</button><button type="button" class="bubble__btn bubble__btn--reject" id="confirmReject">Cancelar</button></div>
           </div>
@@ -234,7 +240,20 @@
               <input type="time" class="task-quick-form__time" id="taskQuickTime" aria-label="Hora del recordatorio" title="Hora opcional (ej. 18:30)" />
               <button type="submit" class="task-quick-form__btn" id="taskQuickSubmit" title="Guardar recordatorio o tarea" aria-label="Guardar tarea" data-ui-icon="plus"></button>
             </div>
-            <div class="task-quick-form__chips" role="group" aria-label="Tiempos rápidos"><button type="button" class="task-time-chip" data-offset-min="5" aria-pressed="false">+5m</button><button type="button" class="task-time-chip" data-offset-min="15" aria-pressed="false">+15m</button><button type="button" class="task-time-chip" data-offset-min="30" aria-pressed="false">+30m</button><button type="button" class="task-time-chip" data-offset-min="60" aria-pressed="false">+1h</button></div>
+            <div class="task-quick-form__controls">
+              <div class="task-quick-form__chips" role="group" aria-label="Tiempos rápidos"><button type="button" class="task-time-chip" data-offset-min="5" aria-pressed="false">+5m</button><button type="button" class="task-time-chip" data-offset-min="15" aria-pressed="false">+15m</button><button type="button" class="task-time-chip" data-offset-min="30" aria-pressed="false">+30m</button><button type="button" class="task-time-chip" data-offset-min="60" aria-pressed="false">+1h</button></div>
+              <select class="task-repeat-select" id="taskQuickRepeat" aria-label="Repetición de la tarea" title="Frecuencia de repetición">
+                <option value="">Una vez</option>
+                <option value="daily">Diario</option>
+                <option value="weekdays">Lun–Vie</option>
+                <option value="weekly">Semanal</option>
+                <option value="monthly">Mensual</option>
+              </select>
+            </div>
+            <div class="task-repeat-extra" id="taskRepeatExtra" hidden>
+              <div class="task-repeat-weekdays" id="taskRepeatWeekdays" role="group" aria-label="Días de la semana" hidden><button type="button" class="task-weekday-btn" data-weekday="0" aria-pressed="false" aria-label="Lunes">L</button><button type="button" class="task-weekday-btn" data-weekday="1" aria-pressed="false" aria-label="Martes">M</button><button type="button" class="task-weekday-btn" data-weekday="2" aria-pressed="false" aria-label="Miércoles">X</button><button type="button" class="task-weekday-btn" data-weekday="3" aria-pressed="false" aria-label="Jueves">J</button><button type="button" class="task-weekday-btn" data-weekday="4" aria-pressed="false" aria-label="Viernes">V</button><button type="button" class="task-weekday-btn" data-weekday="5" aria-pressed="false" aria-label="Sábado">S</button><button type="button" class="task-weekday-btn" data-weekday="6" aria-pressed="false" aria-label="Domingo">D</button></div>
+              <div class="task-repeat-monthly" id="taskRepeatMonthly" hidden><label class="task-repeat-monthly__label" for="taskRepeatDay">Día del mes</label><input type="number" class="task-repeat-day" id="taskRepeatDay" min="1" max="31" value="1" aria-label="Día del mes (1 a 31)" /></div>
+            </div>
           </form>
           <div class="notif-scroll-area" id="notifScrollArea">
             <div class="tasks-section" id="proactiveTasksSection" hidden>
@@ -327,6 +346,7 @@
   <script src="js/03-stage-views.js" defer></script>
   <script src="js/04-avatar-states.js" defer></script>
   <script src="js/04b-avatar-scenes.js" defer></script>
+  <script src="js/04c-avatar-expressions.js" defer></script>
   <script src="js/05-avatar-living-fx.js" defer></script>
   <script src="js/06-stack-dom.js" defer></script>
   <script src="js/07-stack-nav.js" defer></script>

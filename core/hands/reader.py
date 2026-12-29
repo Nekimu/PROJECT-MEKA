@@ -5,7 +5,14 @@ import time
 from pathlib import Path, PurePosixPath
 
 from core.documents import DOCUMENT_EXTENSIONS, extract_text
-from core.hands.policy import SKIPPED_DIRS, Folder, HandsError, inside, is_denied, resolve
+from core.hands.policy import (
+    SKIPPED_DIRS,
+    Folder,
+    Guard,
+    HandsError,
+    is_denied,
+    resolve,
+)
 from core.logger import setup_logger
 
 logger = setup_logger("Hands")
@@ -33,12 +40,12 @@ def list_dir(folder: Folder, path: str, *, pattern: str | None, limit: int, deni
     target, relative = resolve(folder, path, denied)
     if not target.is_dir():
         raise HandsError("No es una carpeta", 404)
-    entries = []
+    entries, guard = [], Guard(folder, denied)
     for child in sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
         rel = PurePosixPath(child.relative_to(folder.root).as_posix())
         if is_denied(rel, denied) or (pattern and not child.match(pattern)):
             continue
-        if not inside(folder, child):  # Enlace simbólico que apunta fuera: ni se muestra
+        if not guard.allows(child):  # Enlace que sale o apunta a algo protegido
             continue
         entries.append(_entry(child, folder))
         if len(entries) >= limit:
@@ -77,17 +84,23 @@ def search(
     needle = query.lower().strip()
     if not needle:
         raise HandsError("La búsqueda está vacía", 400)
+    resolve(folder, ".", denied)  # La propia carpeta autorizada puede ser un dato de MEKA
     matches, scanned, started = [], 0, time.monotonic()
+    guard = Guard(folder, denied)
     for dirpath, dirnames, filenames in os.walk(folder.root):
         base = Path(dirpath)
         rel_dir = PurePosixPath(base.relative_to(folder.root).as_posix())
         dirnames[:] = [
-            d for d in dirnames if d not in SKIPPED_DIRS and not is_denied(rel_dir / d, denied)
+            d
+            for d in dirnames  # os.walk sigue las junctions de Windows: se miran también
+            if d not in SKIPPED_DIRS
+            and not is_denied(rel_dir / d, denied)
+            and guard.allows(base / d)
         ]
         for name in filenames:
             rel = rel_dir / name
-            if is_denied(rel, denied) or not inside(folder, base / name):
-                continue  # Protegido, o enlace simbólico que apunta fuera de la carpeta
+            if is_denied(rel, denied) or not guard.allows(base / name):
+                continue  # Protegido, o enlace que apunta fuera de la carpeta o a algo protegido
             scanned += 1
             hit = {"path": str(rel).removeprefix("./"), "line": None}
             if needle in name.lower():

@@ -27,18 +27,10 @@
   }
 
   function resolveMiniThumbHeadKey(state) {
-    const skinId = S.pet?.skin || "hana";
-    const heads = root.MEKA_SCENES?.skinParts?.[skinId]?.heads;
-    const st = String(state || S.current || "idle");
-    const explicitHead = S.manualHeadOverride || S.pet?.headVariant || "";
-    if (!heads) return explicitHead || "default";
-    return (
-      (explicitHead && heads[explicitHead] && explicitHead) ||
-      ((st === "sleeping" || st === "yawn") && heads.sleep_cozy && "sleep_cozy") ||
-      (st === "gaming" && heads.gaming_headset && "gaming_headset") ||
-      ((st === "focus" || st === "working") && heads.focus_glasses && "focus_glasses") ||
-      "default"
-    );
+    if (typeof F.resolveHeadStyle === "function") {
+      return F.resolveHeadStyle(state || S.current || "idle");
+    }
+    return S.manualHeadOverride || S.pet?.headVariant || "default";
   }
 
   function getActiveHeadKey() {
@@ -51,30 +43,23 @@
   }
 
   function miniThumbSrcFor(state, fallbackSrc = "") {
+    return fallbackSrc || spriteFor(state || S.current || "idle") || F.skin()?.sprites?.idle || "";
+  }
+
+  function syncMiniThumb(fallbackSrc = "") {
+    const miniEl = els.miniThumb || F.$("miniThumb");
+    if (!miniEl) return;
     const skinId = S.pet?.skin || "hana";
-    const heads = root.MEKA_SCENES?.skinParts?.[skinId]?.heads;
-    if (heads) {
-      const key = resolveMiniThumbHeadKey(state);
-      const isIdleCollapsed =
-        !S.notchExpanded &&
-        !S.islandPulseTimer &&
-        !F.isStageHovered?.() &&
-        key === "default";
-      if (isIdleCollapsed) {
-        return `skins/${skinId}/heads/mini_static.webp`;
-      }
-      if (heads[key]) return heads[key];
-    }
-    return fallbackSrc || F.skin()?.sprites?.idle || "";
+    const headKey = resolveMiniThumbHeadKey(S.current);
+    const miniSrc = miniThumbSrcFor(S.current, fallbackSrc);
+    miniEl.dataset.skin = skinId;
+    miniEl.dataset.headVariant = headKey;
+    miniEl.dataset.miniFramed = "fullbody";
+    if (miniSrc && miniEl.getAttribute("src") !== miniSrc) miniEl.src = miniSrc;
   }
 
   function setSprite(src) {
-    const miniEl = els.miniThumb || F.$("miniThumb");
-    const miniSrc = miniThumbSrcFor(S.current, src);
-    if (miniEl) {
-      miniEl.dataset.headVariant = resolveMiniThumbHeadKey(S.current);
-      if (miniSrc && miniEl.getAttribute("src") !== miniSrc) miniEl.src = miniSrc;
-    }
+    syncMiniThumb(src);
     const imgEl = els.img || F.$("petImg") || F.$("sprite");
     if (imgEl && imgEl.getAttribute("src") !== src) imgEl.src = src;
     else F.renderPixel();
@@ -110,7 +95,7 @@
     }
   }
 
-  Object.assign(F, { spriteFor, miniThumbSrcFor, setSprite, preload, renderPixel, setStateLabelContent, computeMoodSpec, computeMoodLabel, updateStageBadges, triggerTransientAvatarReaction, clearTempBodyMotion, triggerTempBodyMotion, syncAvatarParticlesForState, getActiveHeadKey, getActiveHeadFx, show, play, setBase, setState, sleep, wake });
+  Object.assign(F, { spriteFor, miniThumbSrcFor, syncMiniThumb, setSprite, preload, renderPixel, setStateLabelContent, computeMoodSpec, computeMoodLabel, updateStageBadges, triggerTransientAvatarReaction, clearTempBodyMotion, triggerTempBodyMotion, syncAvatarParticlesForState, getActiveHeadKey, getActiveHeadFx, show, play, setBase, setState, sleep, wake });
 
   els.img?.addEventListener("load", F.renderPixel);
 
@@ -311,6 +296,7 @@
     if (restore && els.body) {
       const fx = C.FX[S.current] || C.FX.idle;
       els.body.dataset.motion = fx.motion;
+      F.syncHeadExpression?.({ state: S.current || "idle" });
     }
   }
 
@@ -319,12 +305,14 @@
     clearTimeout(S.tempBodyMotionTimer);
     S.activeTempBodyMotion = motion;
     els.body.dataset.motion = motion;
+    F.syncHeadExpression?.({ motion });
     S.tempBodyMotionTimer = setTimeout(() => {
       S.tempBodyMotionTimer = null;
       S.activeTempBodyMotion = null;
       if (els.body) {
         const fx = C.FX[S.current] || C.FX.idle;
         els.body.dataset.motion = fx.motion;
+        F.syncHeadExpression?.({ state: S.current || "idle" });
       }
     }, Math.max(300, Number(ms) || 1800));
   }
@@ -367,6 +355,7 @@
     F.syncAvatarParticlesForState(state);
     F.updateStageBadges();
     F.syncAvatarScene?.();
+    F.syncHeadExpression?.({ state });
   }
 
   function play(state, text, opts = {}) {
