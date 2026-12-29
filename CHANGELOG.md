@@ -4,6 +4,11 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Estado visible y carpetas seguras (T-125, T-128, T-130; contrato 1.21)
+- **Estado de las copias**: `GET /v1/backup/status` y el evento `backup.status`, que avisa a la isla si falta la frase, Drive no está, una copia falla o es antigua. Como mucho un aviso al día por destino.
+- **Diagnóstico**: `brain_status` en `GET /v1/health` (si el cerebro puede responder y, si no, por qué) y `GET /v1/clients` (clientes, permisos y gasto del mes). Los tres, solo con el token completo.
+- **Manos**: una carpeta con escritura que sea, contenga o esté dentro del proyecto, sus datos o su Python queda en solo lectura, con aviso al arrancar y en `python run.py config`.
+
 ### Agenda, arranque y auditoría de diciembre (T-115, T-116, T-120, T-122; contrato 1.20)
 - **Tareas recurrentes**: «cada día a las 9», «cada lunes y jueves», «de lunes a viernes», «el día 1 de cada mes», desde el chat, MCP y la API (`repeat`). «Hecho» cierra solo esa vez; «deja de recordarme…» o borrarla termina la serie. Tras una ausencia, un único aviso. La base se migra al arrancar; la versión anterior no puede leerla después.
 - **Ollama se arranca solo** (`ai.ollama_autostart`) si es de este equipo y no responde; si falta o falla, el chat lo explica.
