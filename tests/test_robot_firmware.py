@@ -1,7 +1,7 @@
 """El cliente del robot (C++, el mismo código que lleva el ESP32) contra MEKA Core de verdad.
 
 Necesita los programas de prueba del firmware compilados (robot/firmware/test/CMakeLists.txt) y
-su carpeta en MEKA_ROBOT_BUILD; sin ellos se salta. En CI lo hace el trabajo «Robot».
+su carpeta en MEKA_ROBOT_BUILD; sin ellos se salta. En CI lo hace el trabajo «Tests».
 """
 
 import os
@@ -72,7 +72,9 @@ def core(tmp_path):
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
+    limit = time.monotonic() + 30
     while not server.started:
+        assert thread.is_alive() and time.monotonic() < limit, "MEKA Core no arrancó"
         time.sleep(0.02)
     yield port, heard
     server.should_exit = True
