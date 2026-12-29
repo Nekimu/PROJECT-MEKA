@@ -16,7 +16,7 @@ from ai.providers import (
 from ai.recall import Recall
 from ai.routing import PrivacyError, Router
 from ai.spend import SpendMixin
-from ai.text_utils import split_into_messages
+from ai.text_utils import DEFAULT_EMOTION, extract_mood, split_into_messages, without_mood
 from core.budget import Budget, ClientBudgetExhausted
 from core.config import resolve_path, settings
 from core.history import ConversationStore
@@ -217,6 +217,7 @@ class AIService(MultimodalMixin, SpendMixin):
         requested = private or (task == "document" and self.private_documents)
         private = self._privacy(chat_id, user_text, requested, epoch)
         self._log("User", user_text, private=private)  # Tras detectar lo sensible, no antes
+        user_text = without_mood(user_text)
         context = (
             await self.recaller.context(
                 user_id,
@@ -243,20 +244,22 @@ class AIService(MultimodalMixin, SpendMixin):
             line = explained or self.persona.line("error")
             return Answer([line], ok=False, private=private)
 
-        if not reply.text:
+        text, mood = extract_mood(reply.text)  # Antes de guardar, dividir o registrar
+        if not text:
             return Answer([self.persona.line("empty_reply")], False, used, private=private)
 
         # Solo se guarda en el historial si la llamada tuvo éxito
-        self.history.add_exchange(chat_id, user_text, reply.text, epoch=epoch)
-        bot_messages = split_into_messages(reply.text)
+        self.history.add_exchange(chat_id, user_text, text, epoch=epoch)
+        bot_messages = split_into_messages(text)
 
         logger.info(f"Respuesta generada en {latency_ms}ms | {used}")
         self._log(
             self.persona.name, f"({latency_ms}ms) " + " | ".join(bot_messages), private=private
         )
         return Answer(
-            bot_messages, True, used, self.providers[used].model, latency_ms, private, local_voice
-        )
+            bot_messages, True, used, self.providers[used].model, latency_ms, private, local_voice,
+            emotion=mood or DEFAULT_EMOTION,
+        )  # fmt: skip
 
     # Compatibilidad: devuelven solo los mensajes
     async def generate_response(self, chat_id, user_id, user_text, *, use_memory=True) -> list[str]:

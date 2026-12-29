@@ -4,7 +4,26 @@ import re
 from dataclasses import dataclass
 
 MESSAGE_DELIMITER = "---"
-TAG_PATTERN = re.compile(r"\[(STICKER|GIF|AUDIO)\]", re.IGNORECASE)
+# El modelo local a veces añade algo tras dos puntos: [STICKER: 😎]
+TAG_PATTERN = re.compile(r"\[(STICKER|GIF|AUDIO)(?:[ \t]*:[^\[\]\n]{0,40})?\]", re.IGNORECASE)
+# Emoción opcional de una respuesta: [MOOD:x]. El modelo solo elige emociones conversacionales;
+# los estados del sistema (error, thinking, working, sleeping...) los pone el núcleo
+MOOD_EMOTIONS = frozenset({
+    "happy", "sad", "celebrate", "greet", "love", "sigh", "surprise", "excited", "shy",
+    "chill", "curious", "proud", "dance",
+})  # fmt: skip
+DEFAULT_EMOTION = "happy"
+# Toda forma de la etiqueta: cerrada, sin cerrar ([MOOD:hap), cortada al final ([MO) o, como
+# a veces la escribe el modelo local, sin «MOOD» ([excited], [EXCITE], [laugh]). Esta última
+# no se toca dentro de código o enlaces: caras[happy], [love](https://…)
+_BARE_MOODS = "|".join(sorted(MOOD_EMOTIONS | {"excite", "laugh"}))
+_EXPLICIT = r"\[+[ \t]*MOOD(?![A-Za-z])(?:([^\[\]\n]{0,40})\]+|([ \t]*[:=]?[ \t]*[\w-]*))"
+USER_MOOD_PATTERN = re.compile(_EXPLICIT, re.IGNORECASE)
+MOOD_PATTERN = re.compile(
+    _EXPLICIT + r"|\[+[ \t]*M(?:O(?:O)?)?\s*\Z"
+    rf"|(?<![\w\[\])])\[+[ \t]*({_BARE_MOODS})[ \t]*\]+(?![\[\](\w])",
+    re.IGNORECASE,
+)
 # Descripciones de rol como "(se sonroja)" o "*sonríe*"
 ROLEPLAY_PATTERN = re.compile(r"\([^()\n]*\)|\*[^*\n]*\*")
 # Emojis y símbolos que el TTS no debe leer (se conserva la puntuación expresiva)
@@ -24,8 +43,32 @@ class ParsedMessage:
     wants_gif: bool = False
 
 
+def extract_mood(text: str) -> tuple[str, str | None]:
+    """Quita toda etiqueta [MOOD] y devuelve (texto, última emoción válida o None)."""
+    found = [
+        (m[1] or m[2] or m[3] or "").strip(" \t:=*_\"'").lower()
+        for m in MOOD_PATTERN.finditer(text)
+    ]
+    if not found:
+        return text, None
+    # Si la etiqueta iba sola en su burbuja, sobra también el delimitador
+    cleaned = MOOD_PATTERN.sub("", text).strip()
+    while cleaned.endswith(MESSAGE_DELIMITER):
+        cleaned = cleaned.removesuffix(MESSAGE_DELIMITER).rstrip()
+    valid = [mood for mood in found if mood in MOOD_EMOTIONS]
+    return cleaned, valid[-1] if valid else None
+
+
+def without_mood(text: str) -> str:
+    """Mensaje del usuario sin [MOOD:x]: así el modelo no la copia ni fija su emoción. Lo
+    demás que escriba entre corchetes es suyo y no se toca."""
+    if not USER_MOOD_PATTERN.search(text):
+        return text
+    return USER_MOOD_PATTERN.sub("", text).strip() or "..."
+
+
 def strip_tags(text: str) -> str:
-    return TAG_PATTERN.sub("", text)
+    return TAG_PATTERN.sub("", extract_mood(text)[0])
 
 
 def strip_roleplay(text: str) -> str:

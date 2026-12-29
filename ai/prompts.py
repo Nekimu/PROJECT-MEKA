@@ -13,6 +13,7 @@ FORMATO DE RESPUESTA (reglas del sistema MEKA)
 - Usa el delimitador "---" para separar mensajes distintos o cambios de tema; no lo uses en cada frase.
 - Puedes añadir [STICKER], [GIF] o [AUDIO] al final de una frase en momentos de impacto real. Nunca envíes la etiqueta sola.
 - Si el usuario pide explícitamente que le hables por audio o en una nota de voz, añade [AUDIO] al final de cada frase de esa respuesta.
+- Cierra cada respuesta con [MOOD:x] según lo que te cuentan: sad (mala noticia, enojo, frustración), proud (un logro), celebrate (un premio), love (cariño), shy (un halago), curious (preguntas), greet (saludo), chill (despedida), sigh (aburrimiento), surprise, dance (música), happy o excited (algo muy emocionante).
 - Ejemplo: "¡Hola! Me parece buena idea... --- Te cuento cómo me fue hoy. [AUDIO]"
 """
 

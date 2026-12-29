@@ -4,6 +4,11 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Emociones, contexto y reconexión (T-124, T-126, T-127; contrato 1.22)
+- **Emociones de Hanna**: 10 nuevas (19 en total). El modelo elige una por respuesta con `[MOOD:x]`, que se quita del texto antes de guardarlo, leerlo en voz alta o enviarlo; llega en `message` y en las respuestas de la API. Con el modelo local usa menos stickers y GIF que antes.
+- **Contexto de escritorio** (`client.context`, solo la isla): modo y pantalla bloqueada, nada más, y solo en memoria. Jugando, en reunión o con vídeo a pantalla completa no hay resúmenes (los recordatorios sí suenan); bloquear cuenta como ausencia inmediata.
+- **`GET /v1/bootstrap`**: todo lo que la isla pide al conectar, en una respuesta. Si una parte falla, va en `errors` y el resto llega.
+
 ### Estado visible y carpetas seguras (T-125, T-128, T-130; contrato 1.21)
 - **Estado de las copias**: `GET /v1/backup/status` y el evento `backup.status`, que avisa a la isla si falta la frase, Drive no está, una copia falla o es antigua. Como mucho un aviso al día por destino.
 - **Diagnóstico**: `brain_status` en `GET /v1/health` (si el cerebro puede responder y, si no, por qué) y `GET /v1/clients` (clientes, permisos y gasto del mes). Los tres, solo con el token completo.

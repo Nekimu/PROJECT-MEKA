@@ -58,13 +58,22 @@ Historial:
        llega a la isla) y `GET /v1/backup/status`. Diagnóstico (T-128): campo opcional
        `brain_status` en `GET /v1/health` (con el token completo) y `GET /v1/clients`. Las dos
        rutas, solo con el token completo. Aditivo.
+- 1.22 Emociones de Hanna (T-124): greet, love, sigh, surprise, excited, shy, chill, curious,
+       proud y dance; `message` lleva la de la respuesta, y `/v1/chat`, `/v1/voice` y
+       `/v1/files`, el campo `emotion` en cada respuesta. Contexto de escritorio (T-126):
+       evento entrante `client.context` (solo la isla) y campos opcionales `context_mode` y
+       `locked` en `GET /v1/proactive`. `GET /v1/bootstrap` (T-127), solo con el token
+       completo. Aditivo.
 """
 
-CONTRACT_VERSION = "1.21"
+CONTRACT_VERSION = "1.22"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",
+    "greet", "love", "sigh", "surprise", "excited", "shy", "chill", "curious", "proud", "dance",
 })  # fmt: skip
+
+CONTEXT_MODES = frozenset({"normal", "coding", "gaming", "meeting", "media_fullscreen"})
 
 # Del núcleo a los clientes: tipo → campos de `data`
 OUTBOUND: dict[str, dict[str, str]] = {
@@ -169,6 +178,8 @@ INBOUND: dict[str, dict[str, str]] = {
     "user.notification": {"id": "int", "action": "str"},  # dismiss | open
     "user.focus": {"action": "str", "minutes": "int?"},  # start | stop
     "user.task": {"id": "int", "action": "str", "minutes": "int?"},  # done|reopen|snooze|delete
+    # Solo la isla (T-126): mode es uno de CONTEXT_MODES. Nada más (ni ventanas ni procesos)
+    "client.context": {"mode": "str?", "locked": "bool?"},
 }
 
 # Solo los emite el núcleo: llevan un id del registro de confirmaciones (core/confirmations.py).

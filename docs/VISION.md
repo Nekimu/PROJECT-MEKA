@@ -72,7 +72,7 @@ Un agente externo puede publicar estos eventos con `POST /v1/events` o con las h
 | `emotion` | `{"emotion": "thinking"}` | Cambia de expresión |
 | `budget.low` | `{}` | Se pone triste: se acaban los créditos de la API |
 
-Emociones válidas: `idle`, `happy`, `working`, `thinking`, `sleeping`, `eating`, `error`, `celebrate`, `sad`.
+Emociones válidas: `idle`, `happy`, `working`, `thinking`, `sleeping`, `eating`, `error`, `celebrate`, `sad`, `greet`, `love`, `sigh`, `surprise`, `excited`, `shy`, `chill`, `curious`, `proud`, `dance`.
 
 ### De los clientes a MEKA Core
 

@@ -111,7 +111,8 @@ class ClientSession:
             if not self.engine.broadcast or focused:
                 text = " ".join(r.text for r in replies)
                 private = any(r.private for r in replies)
-                self.send(event("message", text=text, emotion="happy", private=private))
+                mood = replies[0].emotion if replies else "happy"
+                self.send(event("message", text=text, emotion=mood, private=private))
                 if focused and self.engine.broadcast:
                     self.engine.focus.delivered("message")  # La respuesta sí te llegó
         elif type_ == "user.focus":
@@ -141,6 +142,8 @@ class ClientSession:
                 )
             except (ValueError, TypeError) as e:
                 logger.info(f"user.task no válido: {e}")
+        elif type_ == "client.context":  # Solo llega aquí el token completo (la isla)
+            self.engine.proactive.set_context(self, data)
         elif type_ == "user.confirm" and data.get("id"):
             approved = data.get("approved")
             if not isinstance(approved, bool):  # "false" o 1 no deciden un permiso
@@ -215,6 +218,7 @@ class ClientSession:
             logger.debug("Cliente WebSocket desconectado")
         finally:
             self.engine.bus.unsubscribe(queue)
+            self.engine.proactive.context.drop(self)  # Que no se quede «jugando» o «bloqueado»
             if self.counted:
                 self.engine.clients[self.name] -= 1
             for task in [sender, *chats]:

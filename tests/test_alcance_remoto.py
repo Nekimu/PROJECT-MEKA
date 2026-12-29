@@ -78,6 +78,7 @@ SOLO_ISLA = [
     ("POST", "/v1/system/media", {"action": "next"}),
     ("GET", "/v1/runs", None),
     ("GET", "/v1/focus", None),
+    ("GET", "/v1/bootstrap", None),
     ("POST", "/v1/focus", {"minutes": 5}),
     ("DELETE", "/v1/focus", None),
     ("GET", "/v1/proactive", None),

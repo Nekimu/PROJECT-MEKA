@@ -33,6 +33,7 @@ FINGERPRINTS = {
     "1.19": "cd069901e2fd8102",  # Agente de carpetas, `speak_all` y audio en WAV
     "1.20": "56aa3469e634ad0e",  # `repeat` en reminder.due y `private` en message
     "1.21": "621eedecaac9da00",  # backup.status, GET /v1/backup/status y /v1/clients (T-125, T-128)
+    "1.22": "64d0f125c0d154d4",  # Emociones, client.context y GET /v1/bootstrap (T-124, T-126, T-127)
 }
 
 
@@ -64,6 +65,7 @@ def test_contract_is_public_and_complete(tmp_path):
         "user.notification",
         "user.focus",
         "user.task",
+        "client.context",
     }
     rest = {(r["method"], r["path"]): r["auth"] for r in document["rest"]}
     assert rest[("GET", "/v1/health")] is False and rest[("GET", "/v1/contract")] is False

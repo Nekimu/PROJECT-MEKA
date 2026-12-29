@@ -256,9 +256,10 @@ class MekaEngine(MediaMixin, AgendaMixin):
             replies = await self._build_replies(
                 parsed, with_audio=audio, private=answer.private,
                 local_voice=answer.local_voice, speak_all=speak_all,
+                emotion=answer.emotion,
             )  # fmt: skip
         island = session.startswith("ws:") and not remote
-        self._say(replies, "happy" if answer.ok else "error", island=island)
+        self._say(replies, answer.emotion, island=island)
         return replies
 
     def reset(self, session: str):

@@ -65,8 +65,9 @@ class MediaMixin:
             replies = await self._build_replies(
                 parsed, with_audio=audio, private=answer.private,
                 local_voice=answer.local_voice, speak_all=speak_all,
+                emotion=answer.emotion,
             )  # fmt: skip
-        self._say_elsewhere(session, remote, replies, answer.ok)
+        self._say_elsewhere(session, remote, replies, answer.emotion)
         return transcription, replies
 
     def _ticket(self, session: str, private: bool) -> tuple[int, bool]:
@@ -110,6 +111,7 @@ class MediaMixin:
         private: bool = False,
         local_voice: bool = False,
         speak_all: bool = False,
+        emotion: str = "happy",
     ) -> list[Reply]:
         """Genera todos los audios de una tanda y libera el TTS una sola vez al final. Lo
         privado (o `local_voice`: la respuesta usó datos privados) solo con motor local."""
@@ -121,7 +123,8 @@ class MediaMixin:
                     local = private or local_voice or self._sensitive(message.text)
                     path = await self.tts.generate_audio(message.text, private=local)
                     audio_id = self.audio.store(path)
-                replies.append(Reply.from_message(message, audio_id, private=private))
+                reply = Reply.from_message(message, audio_id, private=private, emotion=emotion)
+                replies.append(reply)
         finally:
             if with_audio:
                 self.tts.release()
@@ -177,18 +180,22 @@ class MediaMixin:
                     )  # fmt: skip
         # Los análisis conservan los paréntesis ("200 € (IVA incluido)") y no llevan audio
         replies = [
-            Reply.from_message(parse_message(m, remove_roleplay=False), private=answer.private)
+            Reply.from_message(
+                parse_message(m, remove_roleplay=False),
+                private=answer.private,
+                emotion=answer.emotion,
+            )
             for m in answer.messages
             if m
         ]
-        self._say_elsewhere(session, remote, replies, answer.ok)
+        self._say_elsewhere(session, remote, replies, answer.emotion)
         return replies
 
-    def _say_elsewhere(self, session: str, remote: bool, replies: list[Reply], ok: bool):
+    def _say_elsewhere(self, session: str, remote: bool, replies: list[Reply], emotion: str):
         """Voz y archivos que sube la isla (`ws:*`, solo con su token) ya los recibe en la
         respuesta HTTP: difundirlos se los daría dos veces."""
         if remote or not session.startswith("ws:"):
-            self._say(replies, "happy" if ok else "error")
+            self._say(replies, emotion)
 
     def new_upload_path(self, suffix: str) -> Path:
         self.uploads_dir.mkdir(parents=True, exist_ok=True)

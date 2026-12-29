@@ -17,7 +17,13 @@ solo va a cerebros locales salvo que `ai.privacy.audio_to_cloud` lo permita.
 """
 
 from ai.answer import Answer
-from ai.text_utils import split_into_messages, split_paragraphs
+from ai.text_utils import (
+    DEFAULT_EMOTION,
+    extract_mood,
+    split_into_messages,
+    split_paragraphs,
+    without_mood,
+)
 from core.budget import ClientBudgetExhausted
 from core.logger import setup_logger
 
@@ -39,14 +45,15 @@ class MultimodalMixin:
         except Exception as e:
             logger.warning(f"Ruta nativa de '{need}' no disponible ({e}); se usa la clásica")
             return None
-        if not reply.text:
+        text, mood = extract_mood(reply.text)
+        if not text:
             return None
-        self.history.add_exchange(chat_id, history_text, reply.text, epoch=epoch)
+        self.history.add_exchange(chat_id, history_text, text, epoch=epoch)
         logger.info(f"Respuesta con {need} nativo en {latency_ms}ms | {used}")
-        self._log(f"{self.persona.name} ({need})", f"({latency_ms}ms) {reply.text}")
+        self._log(f"{self.persona.name} ({need})", f"({latency_ms}ms) {text}")
         return Answer(
-            split_into_messages(reply.text), True, used, self.providers[used].model,
-            latency_ms, private,
+            split_into_messages(text), True, used, self.providers[used].model,
+            latency_ms, private, emotion=mood or DEFAULT_EMOTION,
         )  # fmt: skip
 
     def hears_natively(self, *, private: bool = False) -> bool:
@@ -78,6 +85,7 @@ class MultimodalMixin:
         if not self.router.can("document", "pdf", private=private):
             return None
         self._log("User (PDF)", f"{request} [PDF]")
+        request = without_mood(request)
         messages = [
             *self.history.get(chat_id),
             {"role": "user", "content": request, "documents": [str(pdf_path)]},
@@ -94,6 +102,7 @@ class MultimodalMixin:
         epoch = self.history.epoch(chat_id) if epoch is None else epoch
         private = self._privacy(chat_id, user_text, private or self.private_images, epoch)
         self._log("User (Multimodal)", f"{user_text} [Imagen]", private=private)
+        user_text = without_mood(user_text)
         messages = [{"role": "user", "content": user_text, "images": [str(image_path)]}]
         try:
             logger.info("Enviando imagen al modelo para análisis...")
@@ -109,12 +118,14 @@ class MultimodalMixin:
         # El archivo de la imagen se borra tras procesarse: en el historial guardamos solo
         # texto. Guardar la ruta hacía fallar todas las respuestas posteriores del chat.
         history_text = f"[Te envié una imagen] {user_text}"
-        self.history.add_exchange(chat_id, history_text, reply.text, epoch=epoch)
+        text, mood = extract_mood(reply.text)
+        self.history.add_exchange(chat_id, history_text, text, epoch=epoch)
         logger.info(f"Análisis multimodal completado en {latency_ms}ms | {used}")
-        self._log(
-            f"{self.persona.name} (visión)", f"({latency_ms}ms) {reply.text}", private=private
-        )
-        paragraphs = split_paragraphs(reply.text)
+        self._log(f"{self.persona.name} (visión)", f"({latency_ms}ms) {text}", private=private)
+        paragraphs = split_paragraphs(text)
         if not paragraphs:
             return Answer([self.persona.line("empty_reply")], False, used, private=private)
-        return Answer(paragraphs, True, used, self.providers[used].model, latency_ms, private)
+        return Answer(
+            paragraphs, True, used, self.providers[used].model, latency_ms, private,
+            emotion=mood or DEFAULT_EMOTION,
+        )  # fmt: skip

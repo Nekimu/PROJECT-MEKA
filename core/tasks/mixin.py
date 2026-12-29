@@ -7,7 +7,7 @@ config, memory, bus, persona, focus, system, lock y ai.
 import collections
 import time
 
-from ai.text_utils import ParsedMessage, parse_message
+from ai.text_utils import ParsedMessage, parse_message, without_mood
 from core.config import default_user
 from core.system.presence import idle_seconds
 from core.tasks import TaskService, TaskStore
@@ -50,6 +50,7 @@ class AgendaMixin:
         self.last_activity = time.time()
         private = self.ai.decide_privacy(session, text, private, epoch=epoch)
         self.ai.check_client_budget("chat", private)  # Un 429 no deja nada apuntado
+        text = without_mood(text)  # Un [MOOD] escrito por el usuario no llega a agenda ni cerebro
         # Lo privado solo entra en el prompt si lo lee un cerebro local Y la respuesta no sale
         # del equipo (Telegram o MCP la llevarían fuera)
         local = self.ai.stays_local("chat", private) and not remote

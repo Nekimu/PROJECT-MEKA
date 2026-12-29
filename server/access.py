@@ -58,6 +58,7 @@ REMOTE_ACCESS: dict[tuple[str, str], bool] = {
     ("GET", "/v1/backup/status"): False,  # Si tus datos tienen copia: asunto de este equipo
     ("GET", "/v1/agent"): False,  # Agente de carpetas: lee archivos y gasta en la nube
     ("POST", "/v1/agent/tasks"): False,
+    ("GET", "/v1/bootstrap"): False,  # Reúne lo de las rutas de la isla
     ("GET", "/v1/focus"): False,
     ("POST", "/v1/focus"): False,  # Podría silenciar avisos
     ("DELETE", "/v1/focus"): False,

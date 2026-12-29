@@ -9,7 +9,8 @@ Diseñada para **no estorbar ni gastar**:
   hay algo que contar (vencidas, de hoy o notificaciones nuevas); no es hora de silencio
   (`quiet_hours`); no estás concentrado; no le estás hablando ahora (`idle_minutes`); el
   núcleo no está ocupado; pasó `digest_minutes` desde el anterior; no lo ha repetido en
-  `repeat_hours`, y no superó `max_per_day`.
+  `repeat_hours`, y no superó `max_per_day`. Tampoco jugando, en reunión o viendo algo a
+  pantalla completa; con la pantalla bloqueada no estás (core/tasks/desktop.py).
 - Las notificaciones solo cuentan (cuántas y de qué apps), nunca su texto.
 
 Al móvil (Telegram), con `remote: away` (por defecto), solo si no estás frente al equipo: la
@@ -25,6 +26,7 @@ from datetime import datetime
 
 from core.events import EventBus
 from core.logger import setup_logger
+from core.tasks.desktop import DesktopContext, DesktopMixin
 from core.tasks.welcome import WelcomeMixin
 
 logger = setup_logger("Proactive")
@@ -37,7 +39,7 @@ def _minutes(value: str) -> int:
     return int(hours) * 60 + int(minutes)
 
 
-class Proactive(WelcomeMixin):
+class Proactive(DesktopMixin, WelcomeMixin):
     def __init__(
         self,
         config: dict,
@@ -67,6 +69,7 @@ class Proactive(WelcomeMixin):
             raise ValueError("proactive.remote debe ser away, always o never")
         self.away_seconds = float(cfg.get("away_minutes", 10)) * 60
         self._setup_welcome(cfg)
+        self.context = DesktopContext()  # Lo que cuenta la isla; solo en memoria
         quiet = cfg.get("quiet_hours", ["22:00", "08:00"])  # [] o null: sin horas de silencio
         self.quiet = (_minutes(quiet[0]), _minutes(quiet[1])) if quiet else None
         self.tasks, self.bus, self.user = tasks, bus, user
@@ -149,15 +152,6 @@ class Proactive(WelcomeMixin):
                 self.tasks.store.mark_reminded(task_id, now)
                 self._failures.pop(task_id, None)
 
-    def remote(self) -> bool:
-        """¿Avisar también al móvil? Con `away`, solo si no estás frente al equipo."""
-        if self.remote_mode != "away":
-            return self.remote_mode == "always"
-        if not self.at_desk():
-            return True  # La isla no está conectada
-        idle = self.idle()
-        return idle is not None and idle >= self.away_seconds
-
     # ------------------------------------------------------------------ el resumen
 
     def why_not(self, now: float) -> str | None:
@@ -170,6 +164,8 @@ class Proactive(WelcomeMixin):
             return "horas de silencio"
         if self.focus is not None and self.focus.active:
             return "modo concentración"
+        if self.busy_mode():
+            return "modo ocupado"
         if self.busy():
             return "ocupada"
         if now - self.last_activity() < self.idle_seconds:
@@ -279,6 +275,7 @@ class Proactive(WelcomeMixin):
             "remote_mode": self.remote_mode,
             "at_desk": self.at_desk(),
             "idle_seconds": self.idle(),
+            **self.context.public(),
         }
 
 

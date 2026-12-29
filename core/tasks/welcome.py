@@ -3,8 +3,10 @@
 `WelcomeMixin` es parte de `Proactive` (core/tasks/proactive.py). Usa la inactividad de Windows
 (core/system/presence.py): si llevas `welcome_minutes` sin tocar teclado ni ratón cuentas como
 fuera; al volver a tocarlo, resume los avisos que sonaron, lo vencido y cuántas notificaciones
-llegaron (nunca su texto). Un solo `nudge` (`kind: welcome`) por regreso, y solo si hay algo.
-Respeta las horas de silencio, el modo concentración y el límite diario.
+llegaron (nunca su texto). Bloquear la pantalla (`client.context`) es irse al momento, pero una
+ausencia más corta que `welcome_minutes` solo se cuenta si entretanto sonó algún aviso.
+Un solo `nudge` (`kind: welcome`) por regreso, y solo si hay algo.
+Respeta las horas de silencio, el modo concentración, el modo ocupado y el límite diario.
 """
 
 
@@ -17,17 +19,18 @@ class WelcomeMixin:
     def track_presence(self, now: float) -> dict | None:
         """Anota si te fuiste o volviste. Al volver, publica el resumen (si hay algo)."""
         idle = self.idle()
-        if idle is None or self.welcome_seconds <= 0:
+        if self.welcome_seconds <= 0:
             return None
-        if self.away_since is None:
-            if idle >= self.welcome_seconds:
-                self.away_since = now - idle
+        if self.away_since is None or self.context.locked:
+            self.mark_leaving(now)
             return None
-        if idle >= max(self.check_seconds * 1.5, 90):
+        if idle is not None and idle >= max(self.check_seconds * 1.5, 90):
             return None  # Sigues fuera
         since, self.away_since = self.away_since, None
         missed, self.missed = self.missed, []
-        if self._quiet(now) or (self.focus is not None and self.focus.active):
+        if not missed and now - since < self.welcome_seconds:
+            return None  # Bloqueaste un momento: nada que contar
+        if self._quiet(now) or self.busy_mode() or (self.focus is not None and self.focus.active):
             return None
         if self.sent_today.get(self._day(now), 0) >= self.max_per_day:
             return None
@@ -35,9 +38,11 @@ class WelcomeMixin:
 
     def mark_leaving(self, now: float):
         """Antes de los avisos: así los que suenen ahora ya cuentan como «mientras no estabas»."""
+        if self.away_since is not None or self.welcome_seconds <= 0:
+            return
         idle = self.idle()
-        if self.away_since is None and idle is not None and 0 < self.welcome_seconds <= idle:
-            self.away_since = now - idle
+        if self.context.locked or (idle is not None and idle >= self.welcome_seconds):
+            self.away_since = now - (idle or 0)
 
     def note_missed(self, title: str):
         if self.away_since is not None:
