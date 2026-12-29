@@ -25,6 +25,9 @@
     confirmations: "/v1/confirmations",
     health: "/v1/health",
     contract: "/v1/contract",
+    bootstrap: "/v1/bootstrap?session=ws%3Apet",
+    backupStatus: "/v1/backup/status",
+    clients: "/v1/clients",
     system: "/v1/system",
     systemMedia: "/v1/system/media",
     focus: "/v1/focus",
@@ -32,6 +35,13 @@
 
   Object.assign(F, {
     sendClientHello: (skinId) => Boolean(S.core.send({ type: "client.hello", data: { client: "pet", skin: skinId } })),
+    sendClientContext: ({ mode, locked } = {}) => Boolean(S.core.send({
+      type: "client.context",
+      data: {
+        ...(mode != null ? { mode: String(mode) } : {}),
+        ...(typeof locked === "boolean" ? { locked } : {}),
+      },
+    })),
     sendUserMessage: (text, isPrivate) => Boolean(S.core.send({ type: "user.message", data: { text, private: Boolean(isPrivate) } })),
     sendUserConfirm: (id, approved) => Boolean(S.core.send({ type: "user.confirm", data: { id, approved } })),
     sendUserMedia: (action) => Boolean(S.core.send({ type: "user.media", data: { action } })),
@@ -116,6 +126,13 @@
     }
   }
 
+  function applySessionPrivacyData(data) {
+    if (data && typeof data.private === "boolean") {
+      setSessionPrivateIndicator(data.private);
+      if (Boolean(S.pet.privateMode) !== data.private) F.setPrivateMode?.(data.private, { persist: false });
+    }
+  }
+
   async function syncSessionPrivacy() {
     const cfg = F.coreHttpConfig?.();
     if (!cfg) return null;
@@ -127,15 +144,12 @@
       }
       if (!res.ok) return null;
       const data = await res.json();
-      if (data && typeof data.private === "boolean") {
-        setSessionPrivateIndicator(data.private);
-        if (Boolean(S.pet.privateMode) !== data.private) F.setPrivateMode?.(data.private, { persist: false });
-      }
+      applySessionPrivacyData(data);
       return data;
     } catch (_) { return null; }
   }
 
-  Object.assign(F, { setSessionPrivateIndicator, formatBudgetLowMessage, handleBudgetLow, fetchCloudBudget, syncSessionPrivacy });
+  Object.assign(F, { setSessionPrivateIndicator, formatBudgetLowMessage, handleBudgetLow, fetchCloudBudget, applySessionPrivacyData, syncSessionPrivacy });
 
   C.EVENTS = {
     "agent.working": (d) => {
@@ -178,7 +192,7 @@
     "agent.confirm": (d) => F.enqueueConfirmation?.(d),
     "agent.confirmed": (d) => F.handleConfirmationResolved?.(d),
     message: (d) => {
-      const st = F.normalizeEmotion(d.emotion, d.text) || "happy";
+      const st = F.normalizeEmotion(d.emotion) || "happy";
       const avatarName = F.getCleanAvatarName(F.skin());
       if (typeof d.private === "boolean") {
         setSessionPrivateIndicator(d.private);
@@ -202,7 +216,7 @@
       }
     },
     emotion: (d) => {
-      const state = F.normalizeEmotion(d.emotion, d.text);
+      const state = F.normalizeEmotion(d.emotion);
       if (state) F.play(state);
     },
     "budget.low": (d) => handleBudgetLow(d),
@@ -281,8 +295,12 @@
     },
     "task.changed": (d) => F.handleTaskChangedEvent(d),
     "backup.status": (d = {}) => {
-      const status = String(d?.status || d?.state || (d?.ok === false ? "error" : "ok"));
-      F.logActivity?.("backup.status", status);
+      if (typeof F.handleBackupStatusEvent === "function") {
+        F.handleBackupStatusEvent(d);
+      } else {
+        const status = String(d?.state || d?.status || (d?.ok === false ? "error" : "ok"));
+        F.logActivity?.("backup.status", status);
+      }
     },
     "radar.alert": (d) => F.showRadarAlert(d),
   };
@@ -383,7 +401,15 @@
         window.mekaNotifyReady();
       } catch (_) {}
     }
-    void F.fetchPendingTasks();
+    if (typeof F.loadPendingTasksFromLocalStore === "function") {
+      void F.loadPendingTasksFromLocalStore().then((localItems) => {
+        if (!S.core.connected && Array.isArray(localItems) && localItems.length > 0 && S.pendingTasks.length === 0) {
+          S.pendingTasks = F.sortTasksByDue ? F.sortTasksByDue(localItems) : localItems;
+          F.renderPendingTasks();
+          F.schedulePendingTaskAlarm();
+        }
+      });
+    }
     void F.seedRadarRecentFromNative();
     clearInterval(S.taskTickTimer);
     S.taskTickTimer = setInterval(() => {

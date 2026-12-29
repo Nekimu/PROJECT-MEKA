@@ -300,6 +300,21 @@
     return run;
   }
 
+  async function applyTasksSnapshotData(data) {
+    const remainingTombstones = F.loadTaskTombstones?.() || {};
+    const coreTasks = (Array.isArray(data?.tasks) ? data.tasks : []).filter((ct) => {
+      if (!ct || ct.id == null) return false;
+      const t = remainingTombstones[String(Number(ct.id))];
+      return !(t && (t.action === "delete" || !ct.repeat));
+    });
+    const offlinePending = (await F.loadPendingTasksFromLocalStore()).filter((t) => !t.synced_core && Number(t.id) < 0);
+    for (const ct of coreTasks) await F.saveTaskToLocalStore({ ...ct, core_id: Number(ct.id), synced_core: true });
+    S.pendingTasks = F.sortTasksByDue([...coreTasks, ...offlinePending]);
+    F.renderPendingTasks();
+    F.schedulePendingTaskAlarm();
+    return S.pendingTasks;
+  }
+
   async function fetchPendingTasks(wsUrlOverride, tokenOverride) {
     if (S.tasksFetchPromise) return S.tasksFetchPromise;
     const run = (async () => {
@@ -323,16 +338,7 @@
           console.warn(`[MEKA] GET /v1/users/${S.proactiveUser}/tasks respondió HTTP ${res.status}`);
           return (localItems.length > 0 && S.pendingTasks.length === 0) ? applyTasks(localItems) : S.pendingTasks;
         }
-        const data = await res.json();
-        const remainingTombstones = F.loadTaskTombstones?.() || {};
-        const coreTasks = (Array.isArray(data?.tasks) ? data.tasks : []).filter((ct) => {
-          if (!ct || ct.id == null) return false;
-          const t = remainingTombstones[String(Number(ct.id))];
-          return !(t && (t.action === "delete" || !ct.repeat));
-        });
-        const offlinePending = (await F.loadPendingTasksFromLocalStore()).filter((t) => !t.synced_core && Number(t.id) < 0);
-        for (const ct of coreTasks) await F.saveTaskToLocalStore({ ...ct, core_id: Number(ct.id), synced_core: true });
-        return applyTasks(F.sortTasksByDue([...coreTasks, ...offlinePending]));
+        return await applyTasksSnapshotData(await res.json());
       } catch (err) {
         F.reportCoreFetchError(`/v1/users/${S.proactiveUser}/tasks`, err);
         return applyTasks(await F.loadPendingTasksFromLocalStore());
@@ -439,6 +445,6 @@
   Object.assign(F, {
     buildTaskReminderKey, wasTaskReminderRecentlyFiredLocally, fireDueTaskReminder, schedulePendingTaskAlarm,
     formatTaskDue, renderPendingTasks, syncOfflineLocalTasksToCore,
-    fetchPendingTasks, sendTaskAction, handleTaskChangedEvent,
+    applyTasksSnapshotData, fetchPendingTasks, sendTaskAction, handleTaskChangedEvent,
   });
 })(typeof window !== "undefined" ? window : globalThis);

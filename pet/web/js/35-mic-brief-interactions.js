@@ -80,7 +80,7 @@
       const replies = Array.isArray(data.replies) ? data.replies : [];
       const texts = replies.map((r) => (r && typeof r.text === "string" ? r.text.trim() : "")).filter(Boolean);
       const firstReply = replies.find((r) => r && (r.text || r.emotion)) || {};
-      const st = F.normalizeEmotion(firstReply.emotion, firstReply.text) || "happy";
+      const st = F.normalizeEmotion(firstReply.emotion) || "happy";
 
       if (texts.length > 0) {
         F.play(st, texts.join("\n\n"), {

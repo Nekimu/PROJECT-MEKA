@@ -210,7 +210,10 @@
               <summary><span class="ui-inline-icon" data-ui-icon="cpu" aria-hidden="true"></span><span>Cerebro y conexión Core</span></summary>
               <div class="stage__settings-body">
                 <p class="stage__core-summary" id="coreRunsSummary" hidden></p>
+                <p class="core-brain-status" id="coreBrainStatus" hidden></p>
                 <div class="core-budget-meter" id="coreBudgetMeter" hidden><div class="core-budget-meter__head"><span id="coreBudgetLabel">Presupuesto API</span><span id="coreBudgetPct">0%</span></div><progress class="core-budget-meter__bar" id="coreBudgetBar" max="100" value="0"></progress></div>
+                <div class="core-diag-box" id="coreBackupBox" hidden><span class="core-diag-box__title">Copias de seguridad</span><p class="core-diag-line" id="coreBackupLocal"></p><p class="core-diag-line" id="coreBackupCloud"></p></div>
+                <div class="core-diag-box" id="coreClientsBox" hidden><span class="core-diag-box__title">Clientes conectados</span><div class="core-clients-list" id="coreClientsList"></div></div>
                 <form class="row stage__core-form" id="coreForm"><input id="coreUrl" type="text" value="ws://127.0.0.1:8765/v1/events" aria-label="URL del WebSocket"><input id="coreToken" type="password" placeholder="Token" aria-label="Token MEKA_API_TOKEN" class="input-token"><button type="submit" class="btn-primary">Conectar</button></form>
                 <div class="settings-disclosure__actions"><button type="button" class="settings-action-btn" id="coreResetSessionBtn" title="Limpiar historial de esta sesión en Core"><span class="ui-inline-icon" data-ui-icon="reset" aria-hidden="true"></span><span>Reiniciar sesión</span></button></div>
                 <p class="hint" id="coreHealthInfo" hidden></p>
@@ -344,7 +347,7 @@
   <script src="icons.js" defer></script>
   <script src="js/00-core-state.js" defer></script>
   <script src="js/01-dom-els.js" defer></script>
-  <script src="js/02b-svg-safe.js" defer></script>
+  <script src="js/01b-svg-safe.js" defer></script>
   <script src="js/02-emotions.js" defer></script>
   <script src="js/03-stage-views.js" defer></script>
   <script src="js/04-avatar-states.js" defer></script>
@@ -377,7 +380,9 @@
   <script src="js/26-hanna-proactive-pulse.js" defer></script>
   <script src="js/27-native-events.js" defer></script>
   <script src="js/28-core-health-audio.js" defer></script>
+  <script src="js/28b-core-diagnostics.js" defer></script>
   <script src="js/29-core-tasks-ws.js" defer></script>
+  <script src="js/29b-core-bootstrap.js" defer></script>
   <script src="js/30-controls-settings-chat.js" defer></script>
   <script src="js/31-controls-media-notifs.js" defer></script>
   <script src="js/32-island-height-measure.js" defer></script>

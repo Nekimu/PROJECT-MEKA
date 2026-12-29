@@ -111,7 +111,7 @@ function bootExpressionsEnv() {
     "scenes/manifest.js",
     "js/00-core-state.js",
     "js/01-dom-els.js",
-    "js/02b-svg-safe.js",
+    "js/01b-svg-safe.js",
     "js/04c-avatar-expressions.js",
     "js/04b-avatar-scenes.js",
     "js/10-settings-theme.js",

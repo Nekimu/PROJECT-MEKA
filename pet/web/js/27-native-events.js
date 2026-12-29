@@ -163,6 +163,8 @@
     "win.session": (d = {}) => {
       const st = String(d.state || d.action || "").toLowerCase();
       if (st === "locked" || st === "suspend") {
+        S.desktopSessionLocked = true;
+        F.syncClientContextToCore?.();
         S.lastNativeIdleAt = Date.now();
         if (!S.awaySinceAt) S.awaySinceAt = S.lastNativeIdleAt;
         if (S.compactNotifActive) {
@@ -172,6 +174,8 @@
         return;
       }
       if (st === "unlocked" || st === "resume") {
+        S.desktopSessionLocked = false;
+        F.syncClientContextToCore?.();
         S.lastNativeIdleAt = Date.now();
         const absenceMs = S.awaySinceAt > 0 ? Math.max(0, S.lastNativeIdleAt - S.awaySinceAt) : 0;
         F.scheduleInactivityTimer();
@@ -198,10 +202,15 @@
       S.activeWindowsApp = String(d.app || "").trim();
       S.activeWindowsContextSpec =
         window.MEKA_ICONS?.resolveContextAppIcon?.(mode, S.activeWindowsApp, d.title || "") || null;
+      F.syncClientContextToCore?.();
       if (els.stage) {
         if (S.focusActive) els.stage.dataset.quietMode = "focus";
-        else if (mode === "gaming") els.stage.dataset.quietMode = "gaming";
+        else if (mode === "gaming" || mode === "media_fullscreen") els.stage.dataset.quietMode = mode;
         else delete els.stage.dataset.quietMode;
+      }
+      if (mode === "media_fullscreen") {
+        S.contextFocusStartedAt = 0;
+        return;
       }
 
       if (mode === "coding" || mode === "gaming") {
@@ -448,14 +457,17 @@
       return false;
     }
     const data = event.data && typeof event.data === "object" ? event.data : event;
-    const detail =
-      data.phase ||
-      data.mode ||
-      data.state ||
-      data.source ||
-      data.title ||
-      (typeof data.online === "boolean" ? (data.online ? "online" : "offline") : "") ||
-      (typeof data.percent === "number" ? `${Math.round(data.percent)}%` : "");
+    const detail = type === "win.context"
+      ? String(data.mode || "normal")
+      : (
+        data.phase ||
+        data.mode ||
+        data.state ||
+        data.source ||
+        data.title ||
+        (typeof data.online === "boolean" ? (data.online ? "online" : "offline") : "") ||
+        (typeof data.percent === "number" ? `${Math.round(data.percent)}%` : "")
+      );
     F.logActivity(type, String(detail || ""));
     handler(data);
     return true;

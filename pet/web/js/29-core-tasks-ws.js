@@ -157,7 +157,91 @@
     return true;
   }
 
-  async function fetchSystemSnapshot(wsUrl, token = "", { silent = false } = {}) {
+  function applySystemSnapshotData(data, { silent = false } = {}) {
+    if (!data || typeof data !== "object") return;
+    if (data.media && (data.media.title || data.media.playing)) {
+      const nextPlaying = Boolean(data.media.playing);
+      const nextTitle = data.media.title || "Sin título";
+      const nextArtist = data.media.artist || "";
+      const nextArt = data.media.artwork || null;
+      const mediaChanged = !S.activeMedia
+        ? true
+        : (
+            nextPlaying !== Boolean(S.activeMedia.playing) ||
+            nextTitle !== S.activeMedia.title ||
+            nextArtist !== S.activeMedia.artist ||
+            (nextArt !== null && nextArt !== S.activeMedia.artwork)
+          );
+      if (mediaChanged || !silent) {
+        F.updateMedia(data.media);
+      } else if (typeof data.media.position === "number" && S.activeMedia) {
+        S.activeMediaSyncedPos = data.media.position;
+        S.activeMediaSyncedAt = S.activeMedia.playing ? Date.now() : 0;
+        if (Math.abs((S.activeMedia.position || 0) - data.media.position) > 2.5) {
+          S.activeMedia.position = data.media.position;
+          if (typeof data.media.duration === "number") S.activeMedia.duration = data.media.duration;
+          F.renderMediaProgress();
+        }
+      }
+    } else if (S.activeMedia !== null || !silent) {
+      F.updateMedia(null);
+    }
+    if (data.battery) F.updateBattery(data.battery);
+  }
+
+  function applyNotificationsSnapshotData(notifData, { silent = false } = {}) {
+    const list = Array.isArray(notifData?.notifications) ? notifData.notifications : [];
+    if (!S.initialNotificationsLoaded) {
+      S.initialNotificationsLoaded = true;
+      S.notificationInbox.length = 0;
+      const seenInitialFp = new Set();
+      for (const item of list) {
+        if (!item || typeof item !== "object") continue;
+        if (item?.id != null) S.seenNotificationIds.add(Number(item.id));
+        const normalized = F.ensureNotifTimestamps({
+          ...item,
+          title: F.stripNotificationUrls(item.title || ""),
+          body: F.stripNotificationUrls(item.body || ""),
+        });
+        const fp = F.buildNotifContentFingerprint ? F.buildNotifContentFingerprint(normalized) : "";
+        if (fp) {
+          normalized.fp = fp;
+          if (seenInitialFp.has(fp)) continue;
+          seenInitialFp.add(fp);
+        }
+        S.notificationInbox.push(normalized);
+      }
+      F.seedNotifInboxLedger?.(S.notificationInbox);
+      F.mergeLocalRadarIntoInbox();
+      F.renderNotifBrief();
+      F.renderNotifInbox();
+    } else {
+      const serverIds = new Set(list.map((it) => Number(it?.id)).filter(Number.isFinite));
+      const revList = typeof list.toReversed === "function" ? list.toReversed() : [...list].reverse();
+      for (const item of revList) {
+        if (!item || item.id == null) continue;
+        const nid = Number(item.id);
+        if (!S.seenNotificationIds.has(nid)) {
+          const itemMs = F.resolveNotifReceivedAtMs ? F.resolveNotifReceivedAtMs(item, Date.now()) : Date.now();
+          const forceSilent = Boolean(silent) || (Date.now() - itemMs > (C.STALE_NOTIF_SILENT_AGE_MS || 60_000));
+          F.onNotification(forceSilent ? { ...item, silent: true } : item);
+        }
+      }
+      const existingSnapshot = S.notificationInbox.slice();
+      for (const existingItem of existingSnapshot) {
+        const oldId = Number(existingItem?.id);
+        if (F.isRadarNotificationItem(existingItem) || oldId < 0) continue;
+        if (!serverIds.has(oldId)) {
+          F.onNotificationRemoved({ id: oldId });
+        }
+      }
+      F.mergeLocalRadarIntoInbox();
+      F.renderNotifBrief();
+      F.renderNotifInbox();
+    }
+  }
+
+  async function fetchSystemSnapshot(wsUrl, token = "", { silent = false, includeNotifications = true } = {}) {
     S.lastSystemSnapshotAt = Date.now();
     try {
       const u = new URL(wsUrl);
@@ -165,37 +249,7 @@
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const res = await fetch(`${httpProto}//${u.host}/v1/system`, { headers, cache: "no-store" });
       if (res.ok) {
-        const data = await res.json();
-        if (data && typeof data === "object") {
-          if (data.media && (data.media.title || data.media.playing)) {
-            const nextPlaying = Boolean(data.media.playing);
-            const nextTitle = data.media.title || "Sin título";
-            const nextArtist = data.media.artist || "";
-            const nextArt = data.media.artwork || null;
-            const mediaChanged = !S.activeMedia
-              ? true
-              : (
-                  nextPlaying !== Boolean(S.activeMedia.playing) ||
-                  nextTitle !== S.activeMedia.title ||
-                  nextArtist !== S.activeMedia.artist ||
-                  (nextArt !== null && nextArt !== S.activeMedia.artwork)
-                );
-            if (mediaChanged || !silent) {
-              F.updateMedia(data.media);
-            } else if (typeof data.media.position === "number" && S.activeMedia) {
-              S.activeMediaSyncedPos = data.media.position;
-              S.activeMediaSyncedAt = S.activeMedia.playing ? Date.now() : 0;
-              if (Math.abs((S.activeMedia.position || 0) - data.media.position) > 2.5) {
-                S.activeMedia.position = data.media.position;
-                if (typeof data.media.duration === "number") S.activeMedia.duration = data.media.duration;
-                F.renderMediaProgress();
-              }
-            }
-          } else if (S.activeMedia !== null || !silent) {
-            F.updateMedia(null);
-          }
-          if (data.battery) F.updateBattery(data.battery);
-        }
+        applySystemSnapshotData(await res.json(), { silent });
       } else if (res.status === 401) {
         F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
         return;
@@ -206,62 +260,15 @@
       F.reportCoreFetchError("GET /v1/system", err);
     }
 
+    if (!includeNotifications) return;
+
     try {
       const u = new URL(wsUrl);
       const httpProto = u.protocol === "wss:" ? "https:" : "http:";
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const notifRes = await fetch(`${httpProto}//${u.host}/v1/system/notifications`, { headers, cache: "no-store" });
       if (notifRes.ok) {
-        const notifData = await notifRes.json();
-        const list = Array.isArray(notifData.notifications) ? notifData.notifications : [];
-        if (!S.initialNotificationsLoaded) {
-          S.initialNotificationsLoaded = true;
-          S.notificationInbox.length = 0;
-          const seenInitialFp = new Set();
-          for (const item of list) {
-            if (!item || typeof item !== "object") continue;
-            if (item?.id != null) S.seenNotificationIds.add(Number(item.id));
-            const normalized = F.ensureNotifTimestamps({
-              ...item,
-              title: F.stripNotificationUrls(item.title || ""),
-              body: F.stripNotificationUrls(item.body || ""),
-            });
-            const fp = F.buildNotifContentFingerprint ? F.buildNotifContentFingerprint(normalized) : "";
-            if (fp) {
-              normalized.fp = fp;
-              if (seenInitialFp.has(fp)) continue;
-              seenInitialFp.add(fp);
-            }
-            S.notificationInbox.push(normalized);
-          }
-          F.seedNotifInboxLedger?.(S.notificationInbox);
-          F.mergeLocalRadarIntoInbox();
-          F.renderNotifBrief();
-          F.renderNotifInbox();
-        } else {
-          const serverIds = new Set(list.map((it) => Number(it?.id)).filter(Number.isFinite));
-          const revList = typeof list.toReversed === "function" ? list.toReversed() : [...list].reverse();
-          for (const item of revList) {
-            if (!item || item.id == null) continue;
-            const nid = Number(item.id);
-            if (!S.seenNotificationIds.has(nid)) {
-              const itemMs = F.resolveNotifReceivedAtMs ? F.resolveNotifReceivedAtMs(item, Date.now()) : Date.now();
-              const forceSilent = Boolean(silent) || (Date.now() - itemMs > (C.STALE_NOTIF_SILENT_AGE_MS || 60_000));
-              F.onNotification(forceSilent ? { ...item, silent: true } : item);
-            }
-          }
-          const existingSnapshot = S.notificationInbox.slice();
-          for (const existingItem of existingSnapshot) {
-            const oldId = Number(existingItem?.id);
-            if (F.isRadarNotificationItem(existingItem) || oldId < 0) continue;
-            if (!serverIds.has(oldId)) {
-              F.onNotificationRemoved({ id: oldId });
-            }
-          }
-          F.mergeLocalRadarIntoInbox();
-          F.renderNotifBrief();
-          F.renderNotifInbox();
-        }
+        applyNotificationsSnapshotData(await notifRes.json(), { silent });
       } else if (notifRes.status === 401) {
         F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
         return;
@@ -333,14 +340,20 @@
       F.setCoreStatus("conectado", true);
       F.logActivity("ws.open", cleanUrl);
       F.sendClientHello(S.pet.skin);
-      F.inspectCoreHealthAndContract(cleanUrl, effectiveToken);
-      F.fetchCoreDiagnosticsSummary(cleanUrl, effectiveToken);
-      F.fetchPendingConfirmations(cleanUrl, effectiveToken);
-      F.fetchSystemSnapshot(cleanUrl, effectiveToken, { silent: false });
-      F.fetchFocusStatus(cleanUrl, effectiveToken);
-      F.fetchPendingTasks(cleanUrl, effectiveToken);
-      void F.fetchCloudBudget?.();
-      void F.syncSessionPrivacy?.();
+      S.lastSentClientContext = null;
+      F.syncClientContextToCore?.({ force: true });
+      if (typeof F.bootstrapCoreOnOpen === "function") {
+        void F.bootstrapCoreOnOpen(cleanUrl, effectiveToken);
+      } else {
+        F.inspectCoreHealthAndContract(cleanUrl, effectiveToken);
+        F.fetchCoreDiagnosticsSummary(cleanUrl, effectiveToken);
+        F.fetchPendingConfirmations(cleanUrl, effectiveToken);
+        F.fetchSystemSnapshot(cleanUrl, effectiveToken, { silent: false });
+        F.fetchFocusStatus(cleanUrl, effectiveToken);
+        F.fetchPendingTasks(cleanUrl, effectiveToken);
+        void F.fetchCloudBudget?.();
+        void F.syncSessionPrivacy?.();
+      }
       clearInterval(S.systemSyncTimer);
       S.systemSyncTimer = null;
     };
@@ -354,6 +367,7 @@
     ws.onclose = (event) => {
       S.core.connected = false;
       S.core.offline = true;
+      S.lastSentClientContext = null;
       clearInterval(S.systemSyncTimer);
       S.systemSyncTimer = null;
       const code = Number(event?.code);
@@ -370,5 +384,5 @@
     };
   }
 
-  Object.assign(F, { sendCoreMessage, createQuickTask, fetchSystemSnapshot, sanitizeWsUrl, buildWsUrl: sanitizeWsUrl, connectCore });
+  Object.assign(F, { sendCoreMessage, createQuickTask, applySystemSnapshotData, applyNotificationsSnapshotData, fetchSystemSnapshot, sanitizeWsUrl, buildWsUrl: sanitizeWsUrl, connectCore });
 })(typeof window !== "undefined" ? window : globalThis);

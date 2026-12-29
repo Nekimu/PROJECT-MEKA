@@ -381,3 +381,62 @@
   display: none !important;
 }
 
+.core-brain-status,
+.core-diag-box {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.84);
+}
+.core-brain-status[data-tone="ok"] { border-color: rgba(48, 209, 88, 0.32); color: #bbf7d0; }
+.core-brain-status[data-tone="warn"] { border-color: rgba(245, 158, 11, 0.38); color: #fde68a; }
+.core-brain-status[data-tone="error"] { border-color: rgba(255, 69, 58, 0.42); color: #fecaca; }
+
+.core-diag-box,
+.core-clients-list,
+.core-client-item { display: flex; flex-direction: column; gap: 3px; }
+.core-clients-list { gap: 4px; }
+.core-client-item { gap: 1px; padding: 4px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); }
+.core-diag-box__title {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.56);
+}
+.core-diag-line { margin: 0; font-size: 9.5px; line-height: 1.35; color: rgba(255, 255, 255, 0.82); }
+.core-diag-line[data-tone="ok"] { color: #bbf7d0; }
+.core-diag-line[data-tone="warn"] { color: #fde68a; }
+.core-diag-line[data-tone="error"] { color: #fecaca; }
+.core-diag-line[data-tone="muted"] { color: rgba(255, 255, 255, 0.58); }
+
+.core-client-item__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.core-client-item__name { font-size: 9.5px; font-weight: 700; color: rgba(255, 255, 255, 0.92); }
+.core-client-item__status { font-size: 8.5px; font-weight: 600; color: #86efac; }
+.core-client-item__status[data-active="false"] { color: #fca5a5; }
+.core-client-item__meta { font-size: 8.8px; color: rgba(255, 255, 255, 0.64); word-break: break-word; }
+
+html[data-theme="light"] .core-brain-status,
+html[data-theme="light"] .core-diag-box {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #1e293b;
+}
+html[data-theme="light"] .core-brain-status[data-tone="ok"],
+html[data-theme="light"] .core-diag-line[data-tone="ok"],
+html[data-theme="light"] .core-client-item__status { color: #15803d; }
+html[data-theme="light"] .core-brain-status[data-tone="warn"],
+html[data-theme="light"] .core-diag-line[data-tone="warn"] { color: #b45309; }
+html[data-theme="light"] .core-brain-status[data-tone="error"],
+html[data-theme="light"] .core-diag-line[data-tone="error"],
+html[data-theme="light"] .core-client-item__status[data-active="false"] { color: #b91c1c; }
+html[data-theme="light"] .core-diag-box__title,
+html[data-theme="light"] .core-diag-line[data-tone="muted"],
+html[data-theme="light"] .core-client-item__meta { color: #475569; }
+html[data-theme="light"] .core-client-item { background: rgba(15, 23, 42, 0.04); }
+html[data-theme="light"] .core-client-item__name { color: #0f172a; }
+

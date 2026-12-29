@@ -391,16 +391,25 @@
     }
   }
 
+  function applyFocusSnapshot(data) {
+    if (data && data.active && data.until) {
+      F.handleFocusStarted({ until: data.until, minutes: 240 });
+    } else if (data && data.active === false && S.focusActive) {
+      S.focusActive = false;
+      S.focusUntil = null;
+      F.stopFocusRenewal();
+      F.updateFocusUI();
+      F.syncAvatarScene?.();
+    }
+  }
+
   async function fetchFocusStatus(wsUrl, token = "") {
     try {
       const cfg = F.coreHttpConfig(wsUrl, token);
       if (!cfg) return;
       const res = await fetch(`${cfg.baseUrl}/v1/focus`, { headers: cfg.headers });
       if (res.ok) {
-        const data = await res.json();
-        if (data && data.active && data.until) {
-          F.handleFocusStarted({ until: data.until, minutes: 240 });
-        }
+        applyFocusSnapshot(await res.json());
       } else {
         console.warn(`[MEKA] GET /v1/focus respondió HTTP ${res.status}`);
       }
@@ -409,5 +418,5 @@
     }
   }
 
-  Object.assign(F, { updateBattery, sanitizeFriendlyUserMessage, notifyFriendlyError, runSafeUiAction, sendMediaAction, stopFocusRenewal, renewFocusSilently, scheduleFocusRenewal, updateFocusUI, handleFocusStarted, refreshNotificationsFromCore, handleFocusEnded, startFocus, stopFocus, fetchFocusStatus });
+  Object.assign(F, { updateBattery, sanitizeFriendlyUserMessage, notifyFriendlyError, runSafeUiAction, sendMediaAction, stopFocusRenewal, renewFocusSilently, scheduleFocusRenewal, updateFocusUI, handleFocusStarted, refreshNotificationsFromCore, handleFocusEnded, startFocus, stopFocus, applyFocusSnapshot, fetchFocusStatus });
 })(typeof window !== "undefined" ? window : globalThis);

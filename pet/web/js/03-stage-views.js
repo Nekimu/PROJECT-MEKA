@@ -194,8 +194,9 @@
       els.menuBtn.setAttribute("aria-expanded", String(view === "settings"));
     }
 
-    if (view === "settings" && S.core.connected && typeof F.fetchCoreDiagnosticsSummary === "function") {
-      F.fetchCoreDiagnosticsSummary();
+    if (view === "settings" && S.core.connected) {
+      if (typeof F.refreshSettingsDiagnostics === "function") F.refreshSettingsDiagnostics();
+      else if (typeof F.fetchCoreDiagnosticsSummary === "function") F.fetchCoreDiagnosticsSummary();
     }
 
     if (els.chatForm) {
