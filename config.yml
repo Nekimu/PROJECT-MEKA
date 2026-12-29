@@ -206,7 +206,9 @@ hands:                       # Las "manos" de MEKA (fase 3): leer carpetas que t
   #  notas: {path: "~/Documents/Notas", private: true}   # private: el MCP (nube) no la ve
   # Escritura (T-042): cada cambio pide permiso, deja un punto de restauración y lo ejecuta un
   #  proceso de integridad baja que Windows solo deja escribir en estas carpetas
-  #  (docs/MANOS_AISLAMIENTO.md). Fuera de Windows, writable se rechaza.
+  #  (docs/MANOS_AISLAMIENTO.md). Fuera de Windows, writable se rechaza. Una carpeta que sea,
+  #  contenga o esté dentro de MEKA (código, data/, tokens, base de datos o su Python) queda
+  #  en solo lectura aunque diga writable.
   #  ordenar: {path: "~/Ordenar", writable: true}       # Admite cambios: cada uno pide permiso
   #                                                     # y deja un punto de restauración
   restore_keep: 200          # Operaciones deshacibles que se conservan por carpeta; las más antiguas se podan

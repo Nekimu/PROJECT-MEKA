@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.hands.names import HIDDEN, is_executable
-from core.hands.policy import Folder, HandsError, resolve
+from core.hands.policy import Folder, HandsError, blocked_message, resolve
 
 PREVIEW_CHARS = 300
 
@@ -55,6 +55,8 @@ def _destination(rel: str):
 
 
 def _writable(folder: Folder):
+    if folder.blocked:
+        raise HandsError(blocked_message(folder), 403)
     if not folder.writable:
         raise HandsError(
             f"La carpeta {folder.name!r} es de solo lectura (añade writable: true en config.yml)",

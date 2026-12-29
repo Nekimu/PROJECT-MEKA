@@ -69,6 +69,7 @@ class Report:
     fatal: bool = False
     problems: list[Problem] = field(default_factory=list)
     base: dict = field(default_factory=dict)  # config.yml sin lo local (para restaurar)
+    merged: dict = field(default_factory=dict)  # Lo efectivo: config.yml con lo local
 
 
 def _lookup(data, path: tuple) -> tuple[bool, object]:
@@ -194,7 +195,7 @@ def check_config(config_path: str | Path | None = None) -> Report:
     except ValueError as e:
         report.errors, report.fatal = [str(e)], True
         return report
-    merged = deep_merge(copy.deepcopy(report.base), local)
+    merged = report.merged = deep_merge(copy.deepcopy(report.base), local)
 
     def origin(where: tuple) -> str:
         return local_path.name if _lookup(local, where)[0] else path.name
@@ -254,7 +255,10 @@ def startup_check(settings: dict, config_path: str | Path | None = None) -> bool
 
 def run_command(config_path: str | Path | None = None) -> int:
     """`python run.py config`: 0 si no hay errores (los avisos no cuentan), 1 si los hay."""
+    from core.hands.policy import write_warnings  # Al usarlo: las manos no hacen falta antes
+
     report = check_config(config_path)
+    report.warnings += write_warnings(report.merged)  # Al arrancar ya avisa `Hands`
     for label, messages in (("AVISO", report.warnings), ("ERROR", report.errors)):
         for message in messages:
             print(f"{label}  {message}")

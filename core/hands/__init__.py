@@ -48,8 +48,15 @@ class Hands(ChangesMixin):
         self.restore_points = restore_points
         self.sandbox = sandbox.build(config)  # 2.ª capa: el sistema operativo limita la escritura
         for folder in self.folders.values():
+            if folder.blocked:  # Sin rutas: este aviso también va al archivo de log
+                logger.warning(
+                    f"Carpeta '{folder.name}': writable ignorado, queda en solo lectura porque "
+                    "alcanza a MEKA (docs/MANOS_AISLAMIENTO.md)"
+                )
             if not folder.root.is_dir():
-                logger.warning(f"Carpeta autorizada '{folder.name}' no existe: {folder.root}")
+                missing = f"Carpeta autorizada '{folder.name}' no existe"
+                # La ruta, solo en la consola: en el archivo de log no van datos personales
+                logger.warning(f"{missing}: {folder.root}", extra={"file_msg": missing})
 
     def list_folders(self, *, include_private: bool = True) -> list[dict]:
         return [f.public() for f in self.folders.values() if include_private or not f.private]

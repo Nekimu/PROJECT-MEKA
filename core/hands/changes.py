@@ -15,7 +15,7 @@ import time
 from core.confirmations import TooManyPending
 from core.hands import writer
 from core.hands.names import visible
-from core.hands.policy import HandsError
+from core.hands.policy import HandsError, blocked_message
 
 MAX_BACKUP_BYTES = 50 * 1024 * 1024  # Un punto de restauración no guarda más de 50 MB
 
@@ -109,6 +109,8 @@ class ChangesMixin:
         start, error = time.perf_counter(), None
         try:
             folder = self._folder(name, include_private)
+            if folder.blocked:  # Deshacer también escribe
+                raise HandsError(blocked_message(folder), 403)
             operation = self.restore_points and self.restore_points.last_undoable(folder.name)
             if not operation:
                 raise HandsError("No hay nada que deshacer en esta carpeta", 404)

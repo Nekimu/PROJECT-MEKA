@@ -39,6 +39,43 @@ Equipo de referencia: i5-8265U, 16 GB, sin GPU dedicada, Windows 11.
 Comprobado en `tests/test_hands_sandbox.py`: simulando un fallo del Core que deja pasar una ruta
 de fuera, el trabajador la acepta pero Windows la deniega (HTTP 403).
 
+## Carpetas que nunca admiten cambios
+
+Etiquetar una carpeta afecta a todo lo que contiene. Por eso, una carpeta que **sea, contenga o
+esté dentro** de cualquiera de estas queda en **solo lectura** aunque diga `writable: true`, y
+`icacls` no se ejecuta sobre ella:
+
+- el proyecto de MEKA (el código que el Core ejecuta), `data/`, `.env` y `.git`;
+- la carpeta de tokens y las rutas configuradas `paths.memory_db` y `paths.hands_dir`;
+- el Python que ejecuta MEKA (el entorno virtual y la instalación base).
+
+Ejemplos típicos: tu carpeta de usuario o el Escritorio si MEKA está instalado ahí. Se comprueba
+al cargar la configuración y otra vez justo antes de `icacls`, comparando rutas resueltas e
+identidad en disco. La lectura sigue igual, con sus protecciones. Lo avisan el log al arrancar y
+`python run.py config`. Para escribir, autoriza una subcarpeta aparte (p. ej. `~/Ordenar`).
+
+### Si una versión anterior ya etiquetó MEKA
+
+MEKA no revierte etiquetas por su cuenta. Para comprobarlo, en PowerShell (cambia las rutas):
+
+```powershell
+icacls "C:\ruta\PROJECT-MEKA"
+icacls "C:\ruta\PROJECT-MEKA\data" /T /C | Select-String "Low Mandatory|obligatorio bajo"
+```
+
+Está etiquetado si aparece `Mandatory Label\Low Mandatory Level` (en español, «Nivel
+obligatorio bajo»). Mira también el proyecto entero, la carpeta que autorizaste y, si las
+moviste, las de `memory_db` y `hands_dir`. Para revertirlo, cierra MEKA y ejecuta sobre la
+carpeta que se etiquetó (la que tenía `writable: true`):
+
+```powershell
+icacls "C:\ruta\carpeta" /setintegritylevel "(OI)(CI)M" /T /C
+```
+
+Las comillas son necesarias en PowerShell. Después vuelve a comprobarlo. Si la etiqueta estuvo
+puesta, un proceso de integridad baja pudo escribir en esos archivos: conviene revisar los
+cambios del código (`git status`) y, ante la duda, generar tokens nuevos.
+
 ## Límites conocidos
 
 - Un proceso bajo **puede leer** lo que tu usuario puede leer. La lectura ya la controla la capa
@@ -49,6 +86,8 @@ de fuera, el trabajador la acepta pero Windows la deniega (HTTP 403).
   `hands.sandbox: off` quita la capa 4 y solo existe para pruebas.
 - Quitar la etiqueta de una carpeta si dejas de autorizarla:
   `icacls <carpeta> /setintegritylevel (OI)(CI)M /T`.
+- `icacls /T` no sigue las junctions (comprobado en Windows 11), pero un **enlace duro** dentro de
+  una carpeta `writable` comparte la etiqueta con el archivo original, esté donde esté.
 
 ## Endurecimiento (paquete B)
 

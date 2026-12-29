@@ -12,11 +12,14 @@ Reglas (VISION.md, «Seguridad de las manos»):
 - Archivos sensibles siempre denegados (`.env`, llaves, `.git`, gestores de contraseñas...).
 - Los datos del propio MEKA (`Guard`: su `data/`, `.env`, `.git`...) no se tocan jamás,
   se llegue por donde se llegue.
+- Ninguna carpeta que alcance el código, los datos o el Python de MEKA admite cambios
+  (`write_block`): queda en solo lectura aunque diga `writable: true`.
 """
 
 import fnmatch
 import os
 import stat
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -59,6 +62,7 @@ class Folder:
     private: bool = False
     writable: bool = False  # Solo lectura por defecto
     protected: tuple[Path, ...] = field(default=(), repr=False)  # Datos en rutas configuradas
+    blocked: bool = False  # Pedía `writable`, pero alcanza a MEKA (`write_block`)
 
     def public(self) -> dict:
         return {
@@ -85,14 +89,62 @@ def parse_folders(config: dict) -> dict[str, Folder]:
         if not entry.get("path"):
             continue
         root = Path(entry["path"]).expanduser().resolve()
+        writable = bool(entry.get("writable", False))
+        blocked = writable and write_block(root, protected)
         folders[str(name)] = Folder(
             str(name),
             root,
             bool(entry.get("private", False)),
-            bool(entry.get("writable", False)),
+            writable and not blocked,
             protected,
+            blocked,
         )
     return folders
+
+
+def data_roots(protected: tuple[Path, ...] = ()) -> tuple[Path, ...]:
+    """Los datos de MEKA que no se tocan: los de siempre y los de rutas configuradas."""
+    roots = (BASE_DIR / "data", BASE_DIR / ".env", BASE_DIR / ".git", tokens.TOKEN_DIR)
+    return (*(root.resolve() for root in roots), *protected)
+
+
+def write_block(root: Path, protected: tuple[Path, ...] = ()) -> bool:
+    """¿`root` (resuelta) es, contiene o está dentro de algo que ningún proceso aislado debe
+    poder escribir? Datos de MEKA, su proyecto (código que el Core ejecuta) y su Python."""
+    code = (Path(p).resolve() for p in (BASE_DIR, sys.prefix, sys.base_prefix))
+    return any(
+        _within(root, other) or _within(other, root) for other in (*data_roots(protected), *code)
+    )
+
+
+def _within(path: Path, root: Path) -> bool:
+    """`path` es `root` o está dentro: por ruta o por identidad en disco."""
+    chain = (path, *path.parents)
+    if root in chain:
+        return True
+    identity = _stat_identity(root)
+    return identity is not None and any(_stat_identity(part) == identity for part in chain)
+
+
+def blocked_message(folder: Folder) -> str:
+    return (
+        f"MEKA está protegido: la carpeta {folder.name!r} coincide con su código, sus datos o su "
+        "Python (lo es, lo contiene o está dentro) y queda en solo lectura. Autoriza otra carpeta"
+    )
+
+
+def write_warnings(config: dict) -> list[str]:
+    """Avisos para `run.py config`: carpetas cuyo `writable` se ignora. Sin rutas."""
+    try:
+        if not (config.get("hands") or {}).get("enabled", True):
+            return []
+        return [
+            f"hands.folders.{folder.name}.writable se ignora: {blocked_message(folder)}"
+            for folder in parse_folders(config).values()
+            if folder.blocked
+        ]
+    except (AttributeError, TypeError, ValueError, OSError):
+        return []  # Forma inválida: ya la señala el esquema
 
 
 def inside(folder: Folder, path: Path) -> bool:
@@ -130,10 +182,9 @@ class Guard:
     calcula una vez por operación (al listar y buscar se consulta miles de veces)."""
 
     def __init__(self, folder: Folder, extra_denied: tuple[str, ...] = ()):
-        roots = (BASE_DIR / "data", BASE_DIR / ".env", BASE_DIR / ".git", tokens.TOKEN_DIR)
         self.folder = folder
         self.extra_denied = extra_denied
-        self.roots = (*(root.resolve() for root in roots), *folder.protected)
+        self.roots = data_roots(folder.protected)
         self.identities = {_stat_identity(root) for root in self.roots} - {None}
         self._files: set[tuple[int, int]] | None = None
 

@@ -28,7 +28,7 @@ import uuid
 from pathlib import Path
 
 from core.hands import lowproc
-from core.hands.policy import Folder, HandsError
+from core.hands.policy import Folder, HandsError, blocked_message, write_block
 from core.logger import setup_logger
 
 logger = setup_logger("Hands")
@@ -73,6 +73,9 @@ class LowIntegritySandbox:
     def prepare(self, folder: Folder):
         """Etiqueta la carpeta (y lo que contiene) como de integridad baja. Una vez por carpeta."""
         root = folder.root.resolve()
+        # Segunda defensa, justo antes de icacls: la carpeta pudo cambiar (enlace, junction)
+        if folder.blocked or write_block(root, folder.protected):
+            raise HandsError(blocked_message(folder), 403)
         if root in self._prepared:
             return
         result = subprocess.run(
