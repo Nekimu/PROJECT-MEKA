@@ -13,6 +13,7 @@ from core.config_schema_modules import (
     STT,
     TTS,
     Agent,
+    Backup,
     Documents,
     Focus,
     Proactive,
@@ -44,6 +45,7 @@ SECURITY_PATHS = (
     "memory.semantic.local",
     "cloud.budget",
     "system.notifications",
+    "backup",
 )
 
 
@@ -125,6 +127,7 @@ class Telegram(Section):
     typing_delay: Number = None
     allow_everyone: bool = None
     alerts: bool = None
+    with_core: bool = None
     stickers: list[str | None] | None = None
     gifs: list[str | None] | None = None
 
@@ -150,6 +153,7 @@ class Config(Section):
     proactive: Proactive | None = None
     hands: Hands | None = None
     agent: Agent | None = None
+    backup: Backup | None = None
     stt: STT = None
     tts: TTS = None
     documents: Documents = None

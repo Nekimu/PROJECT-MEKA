@@ -20,6 +20,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from core import logfile
+from core.backup import Backups, BackupService
 from core.clients import ClientStore
 from core.config import default_user
 from core.engine import MekaEngine
@@ -84,6 +85,8 @@ def create_app(
         free_games = FreeGamesRadar(config, engine.bus)  # Opt-in: no hace nada si está apagado
         await free_games.start()
         mark("juegos")
+        backup = BackupService(Backups(config))  # Solo crea la tarea: no retrasa el arranque
+        await backup.start()
         total = f"{time.perf_counter() - t0:.1f}".replace(".", ",")
         detail = " · ".join(phases)
         logger.info(f"Arranque listo en {total} s ({detail})")
@@ -99,6 +102,7 @@ def create_app(
             if checks is not None and not checks.done():
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await asyncio.wait_for(checks, 5)
+            await backup.stop()
             await free_games.stop()
             await engine.proactive.stop()
             await engine.system.stop()

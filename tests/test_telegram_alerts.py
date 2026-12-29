@@ -128,7 +128,8 @@ def button(data, core, user_id=20, allowed=(20,)):
 
     query = SimpleNamespace(data=data, answer=answer, edit_message_text=edit,
                             message=SimpleNamespace(text="⏰ pagar la luz"))  # fmt: skip
-    update = SimpleNamespace(callback_query=query, effective_user=SimpleNamespace(id=user_id))
+    update = SimpleNamespace(callback_query=query, effective_user=SimpleNamespace(id=user_id),
+                             effective_chat=SimpleNamespace(type="private"))  # fmt: skip
     context = SimpleNamespace(
         application=SimpleNamespace(bot_data={"core": core, "allowed_ids": set(allowed)})
     )

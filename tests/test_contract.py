@@ -31,6 +31,7 @@ FINGERPRINTS = {
     "1.17": "23112ecf4f542230",  # GET /v1/client/me (T-110)
     "1.18": "8c1faab1457a9074",  # `client` en agent.confirm (T-111)
     "1.19": "cd069901e2fd8102",  # Agente de carpetas, `speak_all` y audio en WAV
+    "1.20": "56aa3469e634ad0e",  # `repeat` en reminder.due y `private` en message
 }
 
 

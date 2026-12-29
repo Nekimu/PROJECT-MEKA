@@ -8,6 +8,7 @@ import asyncio
 import contextlib
 from collections.abc import Callable
 
+from core import caller
 from core.contract import CORE_ONLY_EVENTS, EMOTIONS, OUTBOUND
 from core.logger import setup_logger
 
@@ -36,7 +37,8 @@ class EventBus:
 
     def __init__(self, queue_size: int = 100):
         self.queue_size = queue_size
-        self._subscribers: set[asyncio.Queue] = set()
+        # Cada cola con quién la abrió (`core.caller`): la isla o un canal de fuera
+        self._subscribers: dict[asyncio.Queue, caller.Caller] = {}
         self._loop: asyncio.AbstractEventLoop | None = None  # El de los suscriptores
         # Filtro opcional (modo concentración, core/focus.py): si devuelve False, el evento
         # se retiene en lugar de enviarse
@@ -50,11 +52,20 @@ class EventBus:
         queue: asyncio.Queue = asyncio.Queue(self.queue_size)
         with contextlib.suppress(RuntimeError):
             self._loop = asyncio.get_running_loop()
-        self._subscribers.add(queue)
+        self._subscribers[queue] = caller.current()
         return queue
 
     def unsubscribe(self, queue: asyncio.Queue):
-        self._subscribers.discard(queue)
+        self._subscribers.pop(queue, None)
+
+    def hears(self, *, phone: bool) -> bool:
+        """¿Puede alguien recibir ahora un aviso? Un suscriptor local (la isla) lo recibe todo;
+        uno remoto (Telegram), solo lo que sale al móvil (`phone`) y si puede leer tareas."""
+        return any(
+            who.name == caller.LOCAL_NAME
+            or (phone and who.has("avisos") and who.has("tareas:leer") and who.still_valid())
+            for who in list(self._subscribers.values())
+        )
 
     def publish(self, type_: str, **data) -> bool:
         """Envía el evento a todos los clientes. False si el filtro lo retuvo."""

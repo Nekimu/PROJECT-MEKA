@@ -205,15 +205,83 @@
         btn.setAttribute?.("aria-pressed", String(active));
       });
     };
+    const syncTaskRepeatUI = () => {
+      const repeatSel = F.$("taskQuickRepeat");
+      const extraRow = F.$("taskRepeatExtra");
+      const weekdaysBox = F.$("taskRepeatWeekdays");
+      const monthlyBox = F.$("taskRepeatMonthly");
+      const dayInput = F.$("taskRepeatDay");
+      const freq = String(repeatSel?.value || "").trim().toLowerCase();
+      if (extraRow) extraRow.hidden = freq !== "weekly" && freq !== "monthly";
+      if (weekdaysBox) {
+        weekdaysBox.hidden = freq !== "weekly";
+        if (freq === "weekly") {
+          const btns = weekdaysBox.querySelectorAll?.(".task-weekday-btn") || [];
+          const hasAny = Array.from(btns).some(
+            (b) => b.getAttribute?.("aria-pressed") === "true" || b.classList?.contains?.("is-active")
+          );
+          if (!hasAny) {
+            const todayWd = (new Date().getDay() + 6) % 7;
+            btns.forEach((b) => {
+              const isToday = Number(b.dataset?.weekday ?? b.getAttribute?.("data-weekday")) === todayWd;
+              b.classList?.toggle?.("is-active", isToday);
+              b.setAttribute?.("aria-pressed", String(isToday));
+            });
+          }
+        }
+      }
+      if (monthlyBox) {
+        monthlyBox.hidden = freq !== "monthly";
+        if (freq === "monthly" && dayInput) {
+          const v = Number(dayInput.value);
+          if (!Number.isInteger(v) || v < 1 || v > 31) dayInput.value = String(new Date().getDate());
+        }
+      }
+      F.requestExpandedHeightUpdate?.();
+    };
+    const resetTaskRepeatUI = () => {
+      const repeatSel = F.$("taskQuickRepeat");
+      if (repeatSel) repeatSel.value = "";
+      F.$("taskRepeatWeekdays")?.querySelectorAll?.(".task-weekday-btn")?.forEach((b) => {
+        b.classList?.remove?.("is-active");
+        b.setAttribute?.("aria-pressed", "false");
+      });
+      syncTaskRepeatUI();
+    };
+    F.$("taskQuickRepeat")?.addEventListener("change", () => {
+      const repeatSel = F.$("taskQuickRepeat");
+      const quickTime = els.taskQuickTime || F.$("taskQuickTime");
+      if (repeatSel?.value) {
+        S.activeTaskChipMinutes = 0;
+        syncTaskTimeChipsUI();
+        if (quickTime && !quickTime.value) quickTime.value = "09:00";
+      }
+      syncTaskRepeatUI();
+    });
     quickForm?.addEventListener("click", (event) => {
+      const wdBtn = event?.target?.closest?.(".task-weekday-btn");
+      if (wdBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+        const next = wdBtn.getAttribute?.("aria-pressed") !== "true";
+        wdBtn.classList?.toggle?.("is-active", next);
+        wdBtn.setAttribute?.("aria-pressed", String(next));
+        return;
+      }
       const chipBtn = event?.target?.closest?.(".task-time-chip");
       if (!chipBtn) return;
       event.preventDefault();
       event.stopPropagation();
       const mins = Number(chipBtn.dataset?.offsetMin || chipBtn.getAttribute?.("data-offset-min")) || 0;
       S.activeTaskChipMinutes = S.activeTaskChipMinutes === mins ? 0 : mins;
-      if (S.activeTaskChipMinutes > 0 && (els.taskQuickTime || F.$("taskQuickTime"))) {
-        (els.taskQuickTime || F.$("taskQuickTime")).value = "";
+      if (S.activeTaskChipMinutes > 0) {
+        const quickTime = els.taskQuickTime || F.$("taskQuickTime");
+        if (quickTime) quickTime.value = "";
+        const repeatSel = F.$("taskQuickRepeat");
+        if (repeatSel && repeatSel.value) {
+          repeatSel.value = "";
+          syncTaskRepeatUI();
+        }
       }
       syncTaskTimeChipsUI();
     });
@@ -242,6 +310,7 @@
         if (quickTime) quickTime.value = "";
         S.activeTaskChipMinutes = 0;
         syncTaskTimeChipsUI();
+        resetTaskRepeatUI();
       }
       if (wasInNotifs && S.notchExpanded && S.stageView !== "notifs") {
         F.setStageView("notifs");
@@ -264,6 +333,11 @@
 
     F.$("coreForm")?.addEventListener("submit", (event) => {
       event.preventDefault();
+      if (S.core) {
+        S.core.authError = false;
+        S.core.authErrorMsg = "";
+        S.core.retry = 1000;
+      }
       F.connectCore(F.$("coreUrl").value.trim(), els.coreToken?.value.trim() || "");
     });
     els.clearLog?.addEventListener("click", () => {
@@ -280,10 +354,7 @@
       if (updated.skin && updated.skin !== S.pet.skin) {
         S.pet.skin = updated.skin;
         F.preload(F.skin());
-        if (els.miniThumb) {
-          const thumbSrc = typeof F.miniThumbSrcFor === "function" ? F.miniThumbSrcFor(S.current) : F.skin().sprites.idle;
-          if (thumbSrc) els.miniThumb.src = thumbSrc;
-        }
+        F.syncMiniThumb?.();
         F.renderPixel();
         F.show(S.current);
         F.updateStageBadges();

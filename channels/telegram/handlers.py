@@ -13,6 +13,7 @@ from telegram.ext import ContextTypes
 
 from ai.text_utils import chunk_text
 from channels.client import CoreClient, CoreRateLimitedError
+from channels.telegram.turns import claim, discard, in_turn
 from core.documents import DOCUMENT_EXTENSIONS, IMAGE_EXTENSIONS
 from core.logger import setup_logger
 from core.persona import Persona
@@ -78,8 +79,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def reset_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/reset: olvida el contexto reciente de la conversación (no los recuerdos)."""
     session, _ = _ids(update)
+    dropped = discard(update, context)  # Antes de cualquier espera
     await _core(context).reset(session)
     await update.effective_message.reply_text(_persona(context).line("reset"))
+    if dropped:
+        await update.effective_message.reply_text(dropped)
 
 
 async def memories_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -98,10 +102,13 @@ async def memories_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ---------------------------------------------------------------------- texto y voz
 
 
+@in_turn
 async def chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Mensajes de texto."""
     session, user = _ids(update)
     await context.bot.send_chat_action(update.effective_chat.id, ChatAction.TYPING)
+    if not claim():
+        return
     try:
         replies = await _core(context).chat(session, user, update.effective_message.text)
     except Exception as e:
@@ -111,6 +118,7 @@ async def chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await _deliver(update, context, replies)
 
 
+@in_turn
 async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Notas de voz: se envían a MEKA Core, que transcribe y responde."""
     persona = _persona(context)
@@ -124,6 +132,8 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         voice = await message.voice.get_file()
         audio = bytes(await voice.download_as_bytearray())
         await context.bot.send_chat_action(update.effective_chat.id, ChatAction.RECORD_VOICE)
+        if not claim():
+            return
         transcription, replies = await _core(context).voice(session, user, audio)
     except Exception as e:
         logger.error(f"Error procesando voz: {e}")
@@ -195,11 +205,13 @@ async def _send_reply(update: Update, context: ContextTypes.DEFAULT_TYPE, reply:
 # ---------------------------------------------------------------------- multimedia
 
 
+@in_turn
 async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Imágenes enviadas como foto."""
     await _process_file(update, context, file_name="foto.jpg")
 
 
+@in_turn
 async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Documentos (o imágenes enviadas como archivo)."""
     file_name = update.effective_message.document.file_name or ""
@@ -210,6 +222,7 @@ async def document_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.effective_message.reply_text(_persona(context).line("unsupported_file"))
 
 
+@in_turn
 async def sticker_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Responde a stickers y registra su file_id para poder añadirlo a `telegram.stickers`."""
     sticker = update.effective_message.sticker
@@ -248,6 +261,8 @@ async def _process_file(update: Update, context: ContextTypes.DEFAULT_TYPE, file
         tg_file = await attachment.get_file()
         content = bytes(await tg_file.download_as_bytearray())
         await context.bot.send_chat_action(update.effective_chat.id, ChatAction.TYPING)
+        if not claim():
+            return
         replies = await _core(context).analyze_file(
             session, user, content, file_name, message.caption
         )

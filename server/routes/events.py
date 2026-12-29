@@ -110,7 +110,8 @@ class ClientSession:
             focused = self.engine.focus.active
             if not self.engine.broadcast or focused:
                 text = " ".join(r.text for r in replies)
-                self.send(event("message", text=text, emotion="happy"))
+                private = any(r.private for r in replies)
+                self.send(event("message", text=text, emotion="happy", private=private))
                 if focused and self.engine.broadcast:
                     self.engine.focus.delivered("message")  # La respuesta sí te llegó
         elif type_ == "user.focus":

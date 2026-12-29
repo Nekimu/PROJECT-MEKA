@@ -306,8 +306,6 @@ html.is-island-hidden *::after {
 
 .stage:not(.is-expanded):not(:hover):not(.is-island-pulsing)::after,
 .stage:not(.is-expanded):not(:hover):not(.is-island-pulsing) #briefAvatar #stateLabel,
-.stage:not(.is-expanded):not(:hover):not(.is-island-pulsing) .stage__mini-thumb,
-.stage:not(.is-expanded):not(:hover):not(.is-island-pulsing) .stage__mini-thumb[data-head-variant],
 .stage:not(.is-expanded):not(:hover):not(.is-island-pulsing) .brief-card__badge-dot {
   animation-play-state: paused !important;
 }

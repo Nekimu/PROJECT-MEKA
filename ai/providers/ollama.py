@@ -15,16 +15,21 @@ Si usas a propósito otra máquina tuya (otro PC de tu red, host.docker.internal
 
 import asyncio
 import functools
+import threading
 
+from ai import ollama_boot
 from ai.providers.base import (
     ProviderError,
     ProviderReply,
     is_cloud_model,
     is_local_url,
 )
+from core.config import MODEL_TIMEOUT
 from core.logger import setup_logger
 
 logger = setup_logger("Ollama")
+
+UNLOAD_TIMEOUT = 5.0  # Al apagar: tope para pedir a Ollama que suelte el modelo
 
 DEFAULT_OPTIONS = {
     "num_predict": 512,
@@ -50,7 +55,7 @@ def shared_client(host: str):
     # Sin timeout, un Ollama colgado (cargando un modelo grande, sin RAM) bloqueaba el arranque
     # y todos los chats detrás del lock del motor. La lectura es larga: en CPU, un prompt
     # grande puede tardar minutos en procesarse.
-    timeout = httpx.Timeout(connect=3.0, read=600.0, write=30.0, pool=10.0)
+    timeout = httpx.Timeout(connect=3.0, read=MODEL_TIMEOUT, write=30.0, pool=10.0)
     plain_http = urlparse(host).scheme == "http"
     extra = {"verify": False} if plain_http else {}
     return Client(host=host, timeout=timeout, **extra)
@@ -77,6 +82,7 @@ class OllamaProvider:
         # qwen3 / gemma4 / deepseek razonan antes de responder y en CPU agotan num_predict
         self.thinking = settings.get("thinking")  # None: lo que decida el modelo
         self.client = client if client is not None else shared_client(self.host)
+        self._down_warned = False
         self.auto = None  # model: "auto" → el cerebro que mejor va en este equipo (ai/hardware.py)
         if str(self.model).lower() == "auto":
             self._choose_for_hardware(settings)
@@ -151,7 +157,11 @@ class OllamaProvider:
                 **extra,
             )
         except Exception as e:
-            raise ProviderError(f"Ollama: {e}") from e
+            error = ProviderError(f"Ollama: {e}")
+            if isinstance(e, ConnectionError) and self._own_host:
+                error.user_message = ollama_boot.user_message()  # ai/service.py lo muestra
+            raise error from e
+        ollama_boot.mark_ok()
         return ProviderReply(
             text=(response.message.content or "").strip(),
             input_tokens=getattr(response, "prompt_eval_count", None),
@@ -168,6 +178,7 @@ class OllamaProvider:
             info = self.client.show(self.model)
             if self.auto is not None and "capabilities" not in self._auto_settings:
                 self._capabilities_from(info)
+            ollama_boot.mark_ok()
             return True
         except ollama.ResponseError as e:
             logger.critical(
@@ -188,9 +199,12 @@ class OllamaProvider:
         try:
             installed = {m.model for m in self.client.list().models}
         except Exception as e:
-            logger.critical(f"No se pudo conectar con Ollama en {self.host}: {e}. "
-                            "¿Está corriendo `ollama serve`?")  # fmt: skip
+            log = logger.debug if self._down_warned else logger.critical  # Una vez, no por mensaje
+            self._down_warned = True
+            log(f"No se pudo conectar con Ollama en {self.host}: {e}. "
+                "¿Está corriendo `ollama serve`?")  # fmt: skip
             return False
+        self._down_warned = False
         choice = hardware.choose(
             self.auto.hardware, installed, self._auto_settings.get("auto_catalog")
         )
@@ -214,6 +228,14 @@ class OllamaProvider:
             self.capabilities = frozenset({"text"} | ({"vision"} & set(caps)))
 
     def unload(self):
+        """Descarga el modelo al apagar, con tope: un Ollama colgado no retiene el cierre."""
+        worker = threading.Thread(target=self._unload, name="ollama-unload", daemon=True)
+        worker.start()
+        worker.join(UNLOAD_TIMEOUT)
+        if worker.is_alive():
+            logger.warning("Ollama no contesta: se cierra sin esperar a descargar el modelo")
+
+    def _unload(self):
         """Un chat vacío con keep_alive=0 descarga el modelo sin generar nada."""
         try:
             self.client.chat(model=self.model, messages=[], keep_alive=0)

@@ -15,6 +15,8 @@ logger = setup_logger("Config")
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG_PATH = BASE_DIR / "config.yml"
 PLACEHOLDER_TOKENS = {"tu_token_aqui", "tu_token_aqui_sin_comillas"}
+# Cuánto se espera a un modelo local (Ollama); los canales esperan un poco más
+MODEL_TIMEOUT = 600.0
 
 load_dotenv(BASE_DIR / ".env")
 

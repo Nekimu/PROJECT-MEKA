@@ -7,13 +7,56 @@
   const F = M.fn;
   const els = M.els;
 
+  function sendCoreMessage(message) {
+    const ws = S.core?.ws;
+    const openState = typeof WebSocket !== "undefined" && typeof WebSocket.OPEN === "number" ? WebSocket.OPEN : 1;
+    if (!S.core?.connected || !ws || typeof ws.send !== "function") return false;
+    if (typeof ws.readyState === "number" && ws.readyState !== openState) return false;
+    try {
+      ws.send(JSON.stringify(message));
+      return true;
+    } catch (err) {
+      console.warn("[MEKA] Error enviando mensaje por WebSocket:", err);
+      return false;
+    }
+  }
+  if (S.core) S.core.send = sendCoreMessage;
+
+  function readQuickTaskRepeatFromDom(explicitTime, nowMs) {
+    const repeatSel = F.$("taskQuickRepeat");
+    const freq = String(repeatSel?.value || "").trim().toLowerCase();
+    if (!freq) return null;
+    const raw = { freq, time: explicitTime };
+    if (freq === "weekly") {
+      const box = F.$("taskRepeatWeekdays");
+      const btns = box?.querySelectorAll?.(".task-weekday-btn") || [];
+      const selected = [];
+      btns.forEach((btn) => {
+        const pressed = btn.getAttribute?.("aria-pressed") === "true" || btn.classList?.contains?.("is-active");
+        if (pressed) {
+          const d = Number(btn.dataset?.weekday ?? btn.getAttribute?.("data-weekday"));
+          if (Number.isInteger(d) && d >= 0 && d <= 6) selected.push(d);
+        }
+      });
+      raw.weekdays = selected;
+    } else if (freq === "monthly") {
+      const dayEl = F.$("taskRepeatDay");
+      if (dayEl && dayEl.value !== "") raw.day = Number(dayEl.value);
+    }
+    return F.normalizeRepeatRule?.(raw, { defaultTime: explicitTime, nowMs }) || null;
+  }
+
   async function createQuickTask(rawTitle, scheduleOpts = {}) {
     const rawStr = String(rawTitle || "").trim();
     if (!rawStr) return false;
     const savedAtMs = Date.now();
     const quickTimeEl = els.taskQuickTime || F.$("taskQuickTime");
     const explicitTime = scheduleOpts?.explicitTime ?? quickTimeEl?.value ?? "";
-    const chipOffsetMin = scheduleOpts?.chipOffsetMin ?? S.activeTaskChipMinutes;
+    const hasExplicitRepeat = Boolean(scheduleOpts && Object.prototype.hasOwnProperty.call(scheduleOpts, "repeat"));
+    let repeatRule = hasExplicitRepeat
+      ? (scheduleOpts.repeat ? F.normalizeRepeatRule?.(scheduleOpts.repeat, { defaultTime: explicitTime, nowMs: savedAtMs }) : null)
+      : readQuickTaskRepeatFromDom(explicitTime, savedAtMs);
+    const chipOffsetMin = repeatRule ? 0 : (scheduleOpts?.chipOffsetMin ?? S.activeTaskChipMinutes);
     const parsed = F.parseQuickTaskSchedule(rawStr, {
       explicitTime,
       chipOffsetMin,
@@ -21,8 +64,24 @@
     });
     const title = parsed.title;
     if (!title) return false;
+    if (repeatRule && !repeatRule.time && parsed.dueAtSec != null) {
+      const d = new Date(parsed.dueAtSec * 1000);
+      const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      repeatRule = F.normalizeRepeatRule?.({ ...repeatRule, time: hhmm }, { nowMs: savedAtMs }) || repeatRule;
+    }
 
-    const whenSuffix = parsed.hasSchedule && parsed.humanWhen ? ` (${parsed.humanWhen})` : "";
+    const repeatLabel = repeatRule ? (F.formatRepeatLabel?.(repeatRule) || "") : "";
+    const whenSuffix = repeatLabel
+      ? ` (${repeatLabel})`
+      : (parsed.hasSchedule && parsed.humanWhen ? ` (${parsed.humanWhen})` : "");
+    const payloadBody = repeatRule
+      ? { title, repeat: repeatRule, private: Boolean(S.pet.privateMode), source: "pet" }
+      : {
+          title,
+          ...(parsed.dueAtSec != null ? { due_at: parsed.dueAtSec, remind_at: parsed.remindAtSec } : {}),
+          private: Boolean(S.pet.privateMode),
+          source: "pet",
+        };
     let coreCreated = null;
     try {
       const cfg = F.coreHttpConfig();
@@ -33,14 +92,21 @@
             ...cfg.headers,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            title,
-            ...(parsed.dueAtSec != null ? { due_at: parsed.dueAtSec, remind_at: parsed.remindAtSec } : {}),
-            private: Boolean(S.pet.privateMode),
-            source: "pet",
-          }),
+          body: JSON.stringify(payloadBody),
         });
-        if (res.ok) {
+        if (res.status === 401) {
+          F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
+        } else if (res.status === 422) {
+          const detail = await F.extractCoreErrorDetail(res);
+          F.logActivity("task.create.rejected", `${title}: ${detail}`);
+          F.updateAgentDock(`No se pudo guardar «${title}»: ${detail}`, {
+            tone: "error",
+            badge: "⚠️ Error (422)",
+            animate: "update",
+          });
+          F.showStageFeedbackToast?.(`Tarea rechazada: ${detail}`);
+          return false;
+        } else if (res.ok) {
           coreCreated = await res.json();
         }
       }
@@ -58,7 +124,7 @@
       await F.fetchPendingTasks();
       F.updateAgentDock(`Recordatorio guardado: ${title}${whenSuffix}`, {
         tone: "reminder",
-        badge: S.pet.privateMode ? "🔒 Tarea" : (parsed.hasSchedule ? "⏰ Programado" : "📌 Tarea"),
+        badge: S.pet.privateMode ? "🔒 Tarea" : (repeatRule ? "🔁 Recurrente" : (parsed.hasSchedule ? "⏰ Programado" : "📌 Tarea")),
         animate: "update",
       });
       return true;
@@ -67,8 +133,9 @@
     // Fallback offline/respaldo en BD local de escritorio (%LOCALAPPDATA%\MEKA\local_tasks_db.json)
     const localSaved = await F.saveTaskToLocalStore({
       title,
-      due_at: parsed.dueAtSec,
-      remind_at: parsed.remindAtSec,
+      due_at: repeatRule ? null : parsed.dueAtSec,
+      remind_at: repeatRule ? null : parsed.remindAtSec,
+      repeat: repeatRule,
       status: "pending",
       private: Boolean(S.pet.privateMode),
       synced_core: false,
@@ -84,7 +151,7 @@
     F.logActivity("task.create.local", `${title}${whenSuffix}`);
     F.updateAgentDock(`Guardado en BD local: ${title}${whenSuffix}`, {
       tone: "reminder",
-      badge: parsed.hasSchedule ? "⏰ BD Local" : "📌 BD Local",
+      badge: repeatRule ? "🔁 BD Local" : (parsed.hasSchedule ? "⏰ BD Local" : "📌 BD Local"),
       animate: "update",
     });
     return true;
@@ -129,6 +196,9 @@
           }
           if (data.battery) F.updateBattery(data.battery);
         }
+      } else if (res.status === 401) {
+        F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
+        return;
       } else {
         console.warn(`[MEKA] GET /v1/system respondió HTTP ${res.status}`);
       }
@@ -192,6 +262,9 @@
           F.renderNotifBrief();
           F.renderNotifInbox();
         }
+      } else if (notifRes.status === 401) {
+        F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
+        return;
       } else {
         console.warn(`[MEKA] GET /v1/system/notifications respondió HTTP ${notifRes.status}`);
       }
@@ -221,7 +294,7 @@
     S.systemSyncTimer = null;
     if (S.core.ws) {
       S.core.ws.onclose = null;
-      S.core.ws.close();
+      S.core.ws.close?.();
     }
     const cleanUrl = sanitizeWsUrl(rawUrl || C.DEFAULT_CORE_URL);
     const effectiveToken = (
@@ -230,8 +303,14 @@
         : (typeof F.readInjectedApiToken === "function" ? F.readInjectedApiToken() : "") ||
           (typeof C.BOOT_TOKEN === "string" ? C.BOOT_TOKEN : "")
     ).trim();
+    const tokenChanged = effectiveToken !== S.core.token;
     S.core.url = cleanUrl;
     S.core.token = effectiveToken;
+    if (tokenChanged) {
+      S.core.authError = false;
+      S.core.authErrorMsg = "";
+      S.core.retry = 1000;
+    }
     F.setCoreStatus("conectando…", false);
     let ws;
     try {
@@ -247,7 +326,10 @@
     ws.onopen = () => {
       S.core.connected = true;
       S.core.offline = false;
+      S.core.authError = false;
+      S.core.authErrorMsg = "";
       S.core.retry = 1000;
+      F.setCoreAuthError?.(false);
       F.setCoreStatus("conectado", true);
       F.logActivity("ws.open", cleanUrl);
       F.sendClientHello(S.pet.skin);
@@ -269,16 +351,24 @@
         console.warn("Mensaje no válido de MEKA Core:", message.data);
       }
     };
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       S.core.connected = false;
       S.core.offline = true;
       clearInterval(S.systemSyncTimer);
       S.systemSyncTimer = null;
+      const code = Number(event?.code);
+      const isAuthClose = code === 1008 || code === 4401 || code === 4403;
+      if (isAuthClose || S.core.authError) {
+        clearTimeout(S.core.timer);
+        S.core.timer = null;
+        F.handleCoreUnauthorized?.("Token inválido o ausente (401)");
+        return;
+      }
       F.setCoreStatus(`desconectado (reintento en ${S.core.retry / 1000} s)`, false);
       S.core.timer = setTimeout(() => F.connectCore(cleanUrl, effectiveToken), S.core.retry);
       S.core.retry = Math.min(S.core.retry * 2, 30_000);
     };
   }
 
-  Object.assign(F, { createQuickTask, fetchSystemSnapshot, sanitizeWsUrl, buildWsUrl: sanitizeWsUrl, connectCore });
+  Object.assign(F, { sendCoreMessage, createQuickTask, fetchSystemSnapshot, sanitizeWsUrl, buildWsUrl: sanitizeWsUrl, connectCore });
 })(typeof window !== "undefined" ? window : globalThis);

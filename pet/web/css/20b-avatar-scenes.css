@@ -81,9 +81,7 @@ html[data-theme="light"] .pet__scene-layer--fx {
   animation: meka-head-idle 3.4s ease-in-out infinite;
 }
 .pet__body.is-paperdoll[data-scene="sofa_gaming"] .pet__part--head,
-.pet__body.is-paperdoll[data-scene="sofa_gaming"] .pet__part--hair-back,
-.pet__body.is-paperdoll[data-motion="bounce"] .pet__part--head,
-.pet__body.is-paperdoll[data-motion="bounce"] .pet__part--hair-back {
+.pet__body.is-paperdoll[data-scene="sofa_gaming"] .pet__part--hair-back {
   animation: meka-head-bob 1.9s ease-in-out infinite;
 }
 .pet__body.is-paperdoll[data-scene="bed_sleep"] .pet__part--head,
@@ -100,7 +98,9 @@ html[data-theme="light"] .pet__scene-layer--fx {
 .pet__body.is-paperdoll[data-head="focus_glasses"] .pet__part--hair-back {
   animation: meka-head-focus-tilt 3.8s ease-in-out infinite;
 }
-.pet__part--head.is-head-swapping {
+.pet__part--head.is-head-swapping,
+.pet__part--hair-back.is-head-swapping,
+.pet__head-emote.is-head-swapping {
   animation: meka-head-swap-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 1 !important;
 }
 
@@ -152,9 +152,17 @@ html[data-theme="light"] .pet__scene-layer--fx {
 .stage.is-springing .pet__part--hair-back,
 .stage.is-spring-active .pet__img,
 .stage.is-springing .pet__img,
+.stage.is-spring-active .pet__head-emote,
+.stage.is-springing .pet__head-emote,
+.stage.is-spring-active .pet__head-emote-svg,
+.stage.is-springing .pet__head-emote-svg,
+.stage.is-expanded:not([data-stage-view="hero"]) .pet__head-emote,
+.stage.is-expanded:not([data-stage-view="hero"]) .pet__head-emote-svg,
 .stage:not(.is-expanded) .pet__scene-layer--fx,
 .stage:not(.is-expanded) .pet__part--head,
 .stage:not(.is-expanded) .pet__part--hair-back,
+.stage:not(.is-expanded) .pet__head-emote,
+.stage:not(.is-expanded) .pet__head-emote-svg,
 .stage:not(.is-expanded) .pet__img {
   animation-play-state: paused !important;
 }
@@ -239,6 +247,8 @@ html[data-theme="light"] .head-chip.is-active {
 @media (prefers-reduced-motion: reduce) {
   .pet__part--head,
   .pet__part--hair-back,
+  .pet__head-emote,
+  .pet__head-emote-svg,
   .pet__img,
   .pet__scene-layer--fx {
     animation: none !important;

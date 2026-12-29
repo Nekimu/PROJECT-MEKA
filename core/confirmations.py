@@ -10,6 +10,7 @@ token ya no vale (revocado, rotado o con menos scopes) también es **no**.
 """
 
 import asyncio
+import threading
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -41,6 +42,7 @@ class Confirmation:
     details: dict = field(default_factory=dict)
     future: asyncio.Future = field(repr=False, default=None)
     who: caller.Caller = field(default=caller.LOCAL, repr=False)  # Quién lo pidió
+    answer: bool | None = None  # La primera respuesta gana (también la caducidad)
 
     def public(self) -> dict:
         data = {
@@ -62,6 +64,22 @@ class ConfirmationRegistry:
         self.default_timeout = default_timeout
         self.max_pending = 5  # El servidor pone `limits.max_pending_confirmations`
         self._pending: dict[str, Confirmation] = {}
+        self._lock = threading.Lock()  # Las respuestas pueden llegar de otros hilos
+
+    def has_room(self) -> bool:
+        """¿Cabe otro permiso de quien llama ahora?"""
+        try:
+            self._check_room(caller.current())
+        except TooManyPending:
+            return False
+        return True
+
+    def _claim(self, confirmation: Confirmation, approved: bool) -> bool:
+        with self._lock:
+            if confirmation.answer is not None or confirmation.future.done():
+                return False
+            confirmation.answer = approved
+            return True
 
     def pending(self) -> list[dict]:
         """Las que esperan respuesta (para un cliente que se conecta tarde)."""
@@ -91,8 +109,11 @@ class ConfirmationRegistry:
         try:
             approved = await asyncio.wait_for(asyncio.shield(confirmation.future), timeout)
         except TimeoutError:
-            approved = False
-            self._finish(confirmation.id, False, "timeout")
+            if self._claim(confirmation, False):
+                approved = False
+                self._finish(confirmation.id, False, "timeout")
+            else:  # Se respondió justo al caducar: vale esa respuesta
+                approved = bool(confirmation.answer)
         finally:
             self._pending.pop(confirmation.id, None)
         return approved and who.still_valid()
@@ -111,10 +132,12 @@ class ConfirmationRegistry:
     def resolve(self, confirmation_id: str, approved: bool, by: str = "usuario") -> bool:
         """Respuesta del usuario. False si el id no existe o ya se resolvió/caducó."""
         confirmation = self._pending.get(str(confirmation_id))
-        if confirmation is None or confirmation.future.done():
+        if confirmation is None:
             return False
         # Un «sí» para un token que ya no vale es un «no»: nada se ejecuta
         approved = bool(approved) and confirmation.who.still_valid()
+        if not self._claim(confirmation, approved):
+            return False
         loop = confirmation.future.get_loop()
         if in_loop(loop):
             confirmation.future.set_result(approved)

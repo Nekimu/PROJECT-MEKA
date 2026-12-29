@@ -7,7 +7,7 @@ import httpx
 
 from channels.client_token import ClientTokenError as ClientTokenError  # Reexportado
 from channels.client_token import check_identity, own_token, rejected
-from core.config import core_url
+from core.config import MODEL_TIMEOUT, core_url
 from core.confirmations import MAX_TIMEOUT
 from core.logger import setup_logger
 from core.persona import Persona
@@ -66,7 +66,7 @@ class CoreClient:
         base_url: str,
         token: str = "",
         *,
-        timeout: float = 300.0,
+        timeout: float = MODEL_TIMEOUT + 30,  # Más que Ollama: no dar error antes
         transport: httpx.AsyncBaseTransport | None = None,
     ):
         self.token = token

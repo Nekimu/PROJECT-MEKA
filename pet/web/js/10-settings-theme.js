@@ -37,10 +37,7 @@
       S.pet.headVariant = "";
     }
     F.preload(F.skin());
-    if (els.miniThumb) {
-      const thumbSrc = typeof F.miniThumbSrcFor === "function" ? F.miniThumbSrcFor(S.current) : F.skin().sprites.idle;
-      if (thumbSrc) els.miniThumb.src = thumbSrc;
-    }
+    F.syncMiniThumb?.();
     F.renderPixel();
     F.show(S.current);
     F.updateStageBadges();
@@ -271,30 +268,29 @@
     event.preventDefault();
     const text = els.chatInput.value.trim();
     if (!text) return;
+    const sent = Boolean(S.core?.connected && F.sendUserMessage?.(text, Boolean(S.pet.privateMode)));
+    if (!sent) {
+      const isAuthErr = Boolean(S.core?.authError);
+      const errMsg = isAuthErr
+        ? "Error de token (401): revisa el token en Ajustes. Tu mensaje se conservó en el campo."
+        : "Sin conexión con MEKA Core: tu mensaje se conservó en el campo para reintentar.";
+      F.logActivity?.("user.message.error", isAuthErr ? "auth_401" : "offline");
+      F.play?.("error", null, { duration: 3200 });
+      F.updateAgentDock?.(errMsg, {
+        tone: "error",
+        badge: isAuthErr ? "🔑 Error token" : "⚠️ Sin conexión",
+        animate: "update",
+      });
+      F.announceLive?.(errMsg, "assertive");
+      return;
+    }
     els.chatInput.value = "";
     F.logActivity("user.message", S.pet.privateMode ? `🔒 ${text}` : text);
-    if (S.core.connected) {
-      F.sendUserMessage(text, Boolean(S.pet.privateMode));
-      F.play("thinking", null, { duration: 15_000 });
-      F.updateAgentDock("Procesando tu mensaje…", {
-        tone: "working",
-        badge: S.pet.privateMode ? "🔒 Pensando…" : "💭 Pensando…",
-        animate: "update",
-      });
-    } else {
-      F.play("thinking");
-      F.updateAgentDock("Pensando…", {
-        tone: "working",
-        badge: "💭 En chat",
-        animate: "update",
-      });
-      setTimeout(() => {
-        F.play("happy", F.line("chat"), {
-          directToDock: true,
-          dockTone: "reply",
-          dockBadge: "💬 Respuesta",
-        });
-      }, 900);
-    }
+    F.play("thinking", null, { duration: 15_000 });
+    F.updateAgentDock("Procesando tu mensaje…", {
+      tone: "working",
+      badge: S.pet.privateMode ? "🔒 Pensando…" : "💭 Pensando…",
+      animate: "update",
+    });
   });
 })(typeof window !== "undefined" ? window : globalThis);

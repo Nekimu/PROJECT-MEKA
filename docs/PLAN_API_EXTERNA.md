@@ -135,7 +135,7 @@ python scripts/clientes.py revocar remoto        # apaga el token heredado
 
 **Permisos (diálogo de la isla).** `agent.confirm` gana el campo opcional `client` (cadena),
 puesto por el registro de confirmaciones a partir del `contextvar`; ausente si lo pide el propio
-MEKA. Además, para clientes externos (no el heredado): se descarta su `details` (hoy puede
+MEKA. Además, para clientes externos y el token heredado: se descarta su `details` (hoy puede
 rellenar `preview` y `danger`, que la isla muestra) y se quitan saltos de línea y caracteres de
 control de `action`. Máximo 2 permisos pendientes por cliente, dentro del global de 5,
 comprobado **en el registro** para cubrir también las manos y el borrado de memoria (hoy las

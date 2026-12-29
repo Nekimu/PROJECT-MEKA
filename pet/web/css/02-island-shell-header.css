@@ -347,11 +347,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* En modo notch colapsado, los botones de acción y la batería del header quedan discretamente ocultos (el pill #focusBadge sí se muestra cuando está activo) */
+/* En modo notch colapsado, los botones de acción, píldoras y la batería del header quedan discretamente ocultos (el pill #focusBadge sí se muestra cuando está activo) */
 .stage:not(.is-expanded) .stage__icon-btn,
 .stage:not(.is-expanded) .stage__close-app-btn,
 .stage:not(.is-expanded) .stage__header-battery,
-.stage:not(.is-expanded) #headerBattery {
+.stage:not(.is-expanded) #headerBattery,
+.stage:not(.is-expanded) .stage__status-pill {
   display: none !important;
   opacity: 0;
   pointer-events: none;

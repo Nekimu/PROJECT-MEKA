@@ -109,7 +109,6 @@
         S.ambientStandbyTimer = null;
         return;
       }
-      if (!S.notchExpanded && !F.isStageHovered?.()) return;
       if ((!S.notchExpanded && S.activeBrief !== "avatar") || (S.notchExpanded && S.stageView !== "hero")) return;
       const inputFocused =
         F.isAnyStageInputActive() ||
@@ -365,6 +364,7 @@
     if (sync) {
       F.syncIslandIllumination({ animate: false });
     }
+    F.syncMiniThumb?.();
   }
 
   function clearIslandMediaGlow() {
@@ -421,6 +421,7 @@
     }
     els.stage.dataset.islandPulse = pulseDataset;
     els.stage.classList.add("is-island-pulsing");
+    F.syncMiniThumb?.();
 
     const miniKind =
       particleKind ||
@@ -464,6 +465,7 @@
       }
       F.updateStageBadges();
       F.syncIslandIllumination({ animate: false });
+      F.syncMiniThumb?.();
     }, 2600);
   }
 

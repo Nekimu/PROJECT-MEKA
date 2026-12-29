@@ -1,7 +1,7 @@
 """Punto de entrada de Project MEKA.
 
 python run.py            # MEKA Core + los canales activados (por defecto)
-python run.py core       # Solo el servidor local (REST + WebSocket)
+python run.py core       # Solo el servidor local (y el bot, con telegram.with_core)
 python run.py telegram   # Solo el bot (MEKA Core debe estar en marcha)
 python run.py mcp        # Servidor MCP por stdio para Claude, Gemini CLI...
 python run.py config     # Revisa config.yml y config_local.yml (sale con 0 o 1)
@@ -10,6 +10,7 @@ python run.py config     # Revisa config.yml y config_local.yml (sale con 0 o 1)
 import argparse
 import asyncio
 import contextlib
+import importlib
 
 from core import logfile
 from core.logger import configure_logging, log_to_stderr, setup_logger
@@ -25,6 +26,20 @@ def _quiet_disconnects(loop: asyncio.AbstractEventLoop, context: dict):
     loop.default_exception_handler(context)
 
 
+async def _telegram(config: dict, server):
+    """El bot dentro del proceso del Core: si falla, se apaga él solo."""
+    try:
+        # Primero abre el servidor: importar el bot puede tardar segundos con el equipo cargado
+        while not getattr(server, "started", True):
+            await asyncio.sleep(0.05)
+        bot = await asyncio.to_thread(importlib.import_module, "channels.telegram.app")
+        await bot.run_telegram(config)
+    except Exception as e:  # Sin el texto del error: podría citar el token
+        logger.error(
+            f"El bot de Telegram falló ({type(e).__name__}) y queda apagado; MEKA Core sigue."
+        )
+
+
 async def _serve(config: dict, *, with_channels: bool):
     from server.app import build_server
 
@@ -32,18 +47,16 @@ async def _serve(config: dict, *, with_channels: bool):
 
     server = build_server(config)
     channels = []
-    if with_channels and config.get("telegram", {}).get("enabled", True):
-        from channels.telegram.app import run_telegram
-
-        channels.append(asyncio.create_task(run_telegram(config), name="telegram"))
+    telegram = config.get("telegram", {})
+    if telegram.get("enabled", True) and (with_channels or telegram.get("with_core") is True):
+        channels.append(asyncio.create_task(_telegram(config, server), name="telegram"))
     try:
         await server.serve()
     finally:
         for task in channels:
             task.cancel()
-        for task in channels:
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
+        if channels:  # Con tope: sin red, despedirse de Telegram no puede retener al Core
+            await asyncio.wait(channels, timeout=15)
 
 
 def main(argv: list[str] | None = None):

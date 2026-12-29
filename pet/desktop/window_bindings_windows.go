@@ -237,11 +237,6 @@ func bindNativeWindowHandlers(
 		})
 	})
 
-	// El cajón lateral ahora se despliega dentro de la ventana fija sin alterar sus dimensiones
-	_ = w.Bind("mekaSetDrawerExpanded", func(expanded bool) {
-		defer recoverAndLog("bind-drawer-expanded")
-	})
-
 	// Cerrar la aplicación (con coordinador idempotente anti-cuelgue)
 	_ = w.Bind("mekaCloseWindow", func() {
 		defer recoverAndLog("bind-close-window")

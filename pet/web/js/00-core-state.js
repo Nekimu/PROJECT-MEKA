@@ -64,7 +64,7 @@
     ["📂 Trabajando", { type: "agent.working", data: { task: "Organizando repositorio" } }],
     ["✅ Completado", { type: "agent.done", data: { summary: "Tarea finalizada con éxito ✨" } }],
     ["🤔 Pensando", { type: "emotion", data: { emotion: "thinking" } }],
-    ["🔐 Autorizar", { type: "agent.confirm", data: { id: "demo-1", action: "aplicar cambios en archivos" } }],
+    ["🔐 Autorizar", { type: "agent.confirm", data: { id: "demo-1", action: "Borrar nota.txt en ordenar", client: "gemini", details: { folder: "ordenar", op: "delete", paths: ["nota.txt"], danger: false } } }],
     ["💬 Mensaje", { type: "message", data: { text: "¡Sistemas sincronizados con MEKA Core!", emotion: "happy" } }],
     ["❌ Error", { type: "agent.error", data: { message: "El proveedor tardó en responder" } }],
     ["💸 Límite API", { type: "budget.low", data: {} }],
@@ -174,7 +174,7 @@
     supportsDisplayTransition: undefined,
     base: S.pet.sleeping ? "sleeping" : "idle",
     current: S.pet.sleeping ? "sleeping" : "idle",
-    agentWorking: false, pendingConfirmId: null, pendingDockQueue: [], dockUpdateSeq: 0,
+    agentWorking: false, pendingConfirmId: null, confirmQueue: [], confirmGuardTimer: null, pendingDockQueue: [], dockUpdateSeq: 0,
     transientTimer: null, particleTimer: null, particleSeq: 0, miniParticleTimer: null, miniParticleSeq: 0,
     activeParticleKind: null, activeParticleEvery: 450, activeMiniParticleKind: null, activeMiniParticleEvery: 1100,
     bubbleTimer: null, typeTimer: null, lastPet: 0, inactivityTimer: null, isAutoSleeping: false,
@@ -229,12 +229,22 @@
     ws: null,
     connected: false,
     offline: false,
+    authError: false,
+    authErrorMsg: "",
     retry: 1000,
     timer: null,
     url: C.DEFAULT_CORE_URL,
     token: "",
   };
   S.core.send = (message) => {
-    if (S.core.connected && S.core.ws) S.core.ws.send(JSON.stringify(message));
+    const ws = S.core.ws;
+    if (!S.core.connected || !ws || typeof ws.send !== "function") return false;
+    if (typeof ws.readyState === "number" && ws.readyState !== 1) return false;
+    try {
+      ws.send(JSON.stringify(message));
+      return true;
+    } catch {
+      return false;
+    }
   };
 })(typeof window !== "undefined" ? window : globalThis);
