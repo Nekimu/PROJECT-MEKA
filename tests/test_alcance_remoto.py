@@ -288,6 +288,8 @@ def test_lo_marcado_como_solo_isla_coincide_con_la_tabla():
     denied = {key for key, allowed in REMOTE_ACCESS.items() if not allowed}
     extra = {
         ("GET", "/v1/budget"),
+        ("GET", "/v1/clients"),  # T-128
+        ("GET", "/v1/backup/status"),  # T-125
         ("GET", "/v1/agent"),
         ("POST", "/v1/agent/tasks"),
         ("GET", "/v1/confirmations"),

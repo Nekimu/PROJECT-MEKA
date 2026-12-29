@@ -47,6 +47,7 @@ def create_app(
     *,
     startup_checks: bool = True,
     clients: ClientStore | None = None,
+    backups: Backups | None = None,
 ) -> FastAPI:
     server = config.get("server", {})
     token, remote_token = server_tokens(config)
@@ -85,7 +86,9 @@ def create_app(
         free_games = FreeGamesRadar(config, engine.bus)  # Opt-in: no hace nada si está apagado
         await free_games.start()
         mark("juegos")
-        backup = BackupService(Backups(config))  # Solo crea la tarea: no retrasa el arranque
+        # Solo crea la tarea: no retrasa el arranque
+        backup = BackupService(backups or Backups(config), engine.bus, engine.focus)
+        app.state.backup = backup
         await backup.start()
         total = f"{time.perf_counter() - t0:.1f}".replace(".", ",")
         detail = " · ".join(phases)

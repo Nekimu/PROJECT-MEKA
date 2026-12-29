@@ -54,6 +54,8 @@ REMOTE_ACCESS: dict[tuple[str, str], bool] = {
     ("POST", "/v1/system/notifications/{notification_id}"): False,
     ("GET", "/v1/runs"): False,  # Actividad del cerebro y de las manos (nombres de carpetas)
     ("GET", "/v1/budget"): False,
+    ("GET", "/v1/clients"): False,  # Quién tiene acceso y cuánto gasta
+    ("GET", "/v1/backup/status"): False,  # Si tus datos tienen copia: asunto de este equipo
     ("GET", "/v1/agent"): False,  # Agente de carpetas: lee archivos y gasta en la nube
     ("POST", "/v1/agent/tasks"): False,
     ("GET", "/v1/focus"): False,

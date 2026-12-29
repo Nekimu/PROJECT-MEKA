@@ -61,6 +61,11 @@ def mark_ok():
         _state = "activo"
 
 
+def state() -> str | None:
+    """Cómo fue el arranque: activo, arrancado, arrancando, no_instalado, fallo o None."""
+    return _state
+
+
 def user_message() -> str | None:
     """Qué decirle al usuario en el chat, o None si no hay un problema de arranque."""
     return MESSAGES.get(_state)

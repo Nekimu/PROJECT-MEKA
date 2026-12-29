@@ -2,6 +2,7 @@
 
 from server.routes import (
     agent,
+    backup,
     budget,
     client,
     confirmations,
@@ -22,6 +23,8 @@ ROUTERS = [
     status.router,
     contract.router,
     client.router,
+    client.admin_router,
+    backup.router,
     runs.router,
     budget.router,
     conversation.router,

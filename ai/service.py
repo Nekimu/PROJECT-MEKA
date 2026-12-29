@@ -6,7 +6,13 @@ from ai import ollama_boot, privacy
 from ai.answer import Answer
 from ai.multimodal import MultimodalMixin
 from ai.prompts import build_system_prompt, build_vision_prompt
-from ai.providers import Provider, ProviderError, ProviderReply, build_provider
+from ai.providers import (
+    Provider,
+    ProviderError,
+    ProviderReply,
+    RefusalError,
+    build_provider,
+)
 from ai.recall import Recall
 from ai.routing import PrivacyError, Router
 from ai.spend import SpendMixin
@@ -75,6 +81,8 @@ class AIService(MultimodalMixin, SpendMixin):
         self.semantic = semantic
         self.recaller = Recall(self.memory, semantic, memory_config)  # ai/recall.py
         self.log_conversations = config.get("app", {}).get("log_conversations", False)
+        # Última vez que cada proveedor respondió o no, comprobado o usado (brain_status)
+        self.health: dict[str, bool] = {}
         self.runs = runs  # Registro de ejecución sin contenido (core/runs.py)
         self.budget = budget  # Presupuesto de la nube (core/budget.py); el motor lo asigna
         logger.info(f"Cerebro: {self.describe()}")
@@ -85,7 +93,11 @@ class AIService(MultimodalMixin, SpendMixin):
 
     def check_health(self) -> bool:
         """Verifica los proveedores de la conversación y de la visión."""
-        return all(self.providers[name].check_health() for name in self.router.health_targets())
+        for name in self.router.health_targets():
+            self.health[name] = bool(self.providers[name].check_health())
+            if not self.health[name]:
+                return False
+        return True
 
     def _privacy(self, chat_id, text: str, requested: bool, epoch: int | None = None) -> bool:
         """¿Esta petición es privada? Lo es si se pide, si la conversación ya lo era o si
@@ -146,12 +158,15 @@ class AIService(MultimodalMixin, SpendMixin):
                 elapsed = int((time.perf_counter() - start) * 1000)
                 used = getattr(e, "usage", None)  # Un rechazo facturado también cuenta
                 self._record(task, name, elapsed, used, error=e)
+                if task != "vision" and need is None:  # Fallar una imagen no es estar caído
+                    self.health[name] = isinstance(e, RefusalError)  # Negarse tampoco
                 if index == len(order) - 1:
                     raise
                 logger.warning(f"{e}. Se prueba con '{order[index + 1]}'")
                 continue
             latency_ms = int((time.perf_counter() - start) * 1000)
             self._record(task, name, latency_ms, reply)
+            self.health[name] = True
             return reply, latency_ms, name
         raise ProviderError("Ningún proveedor respondió")  # pragma: no cover
 

@@ -54,9 +54,13 @@ Historial:
        Campo opcional `private` en `message`: solo en respuestas a la isla, el estado de su
        sesión (ausente si se habló por otro canal). Las notas de voz y archivos que sube la isla ya no
        se le repiten por ese evento.
+- 1.21 Estado de las copias (T-125): evento `backup.status` (solo lo emite el núcleo y solo
+       llega a la isla) y `GET /v1/backup/status`. Diagnóstico (T-128): campo opcional
+       `brain_status` en `GET /v1/health` (con el token completo) y `GET /v1/clients`. Las dos
+       rutas, solo con el token completo. Aditivo.
 """
 
-CONTRACT_VERSION = "1.20"
+CONTRACT_VERSION = "1.21"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",
@@ -137,6 +141,13 @@ OUTBOUND: dict[str, dict[str, str]] = {
         "remote": "bool?",  # También al móvil, con `shareable`
         "shareable": "str?",  # Sin tareas privadas ni notificaciones: apto para salir del equipo
     },
+    # Copias de seguridad (core/backup/notices.py): al cambiar y, si sigue mal, una vez al día
+    "backup.status": {
+        "state": "str",  # ok | stale | cloud_unavailable | key_missing | failed
+        "target": "str",  # local | cloud
+        "days_since": "int?",  # Días sin una copia válida
+        "message": "str?",
+    },
     # Radar de Novedades (eventos publicados por scripts/apps externas vía POST /v1/events)
     "radar.alert": {
         "id": "str",
@@ -165,7 +176,7 @@ INBOUND: dict[str, dict[str, str]] = {
 CORE_ONLY_EVENTS = frozenset({
     "agent.confirm", "agent.confirmed", "system.media", "system.battery",
     "system.notification", "system.notification_removed", "focus.started", "focus.ended",
-    "task.changed", "reminder.due", "nudge",
+    "task.changed", "reminder.due", "nudge", "backup.status",
 })  # fmt: skip
 
 

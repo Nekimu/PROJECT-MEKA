@@ -66,6 +66,7 @@ class Backups:
         self.clock = clock
         self._said: set[str] = set()
         self._warned_stale: dict[str, float] = {}
+        self.errors: dict[str, str] = {}  # Último fallo por objetivo (solo el tipo)
 
     # ---- estado
     def _load_state(self) -> dict:
@@ -155,7 +156,12 @@ class Backups:
                 )
             except OSError as e:
                 result.cloud_failed, key = True, None
+                self.errors["cloud"] = type(e).__name__
                 logger.warning(f"No se pudo leer la nube ({type(e).__name__}); se reintentará")
+        if not local_due:
+            self.errors.pop("local", None)  # La última copia sigue al día
+        if key is not None and not cloud_due:
+            self.errors.pop("cloud", None)
         if not (force or local_due or cloud_due):
             self._save_state(state)
             return result
@@ -166,8 +172,10 @@ class Backups:
             try:
                 result.local = store.write(self.local_dir, now, store.LOCAL, blob)
             except OSError as e:
+                self.errors["local"] = type(e).__name__
                 logger.warning(f"No se pudo guardar la copia local ({type(e).__name__})")
             else:
+                self.errors.pop("local", None)
                 local.update(done)
                 store.rotate(self.local_dir, store.LOCAL, self.keep_daily, self.keep_weekly)
         if key is not None and (force or cloud_due):
@@ -177,9 +185,10 @@ class Backups:
                 result.cloud = store.write(self.cloud_folder, now, store.CLOUD, sealed)
                 store.rotate(self.cloud_folder, store.CLOUD, self.keep_daily, self.keep_weekly)
             except OSError as e:
-                result.cloud_failed = True
+                result.cloud_failed, self.errors["cloud"] = True, type(e).__name__
                 logger.warning(f"No se pudo copiar a la nube ({type(e).__name__}); se reintentará")
             else:
+                self.errors.pop("cloud", None)
                 cloud.update(done, target=target)
         self._save_state(state)
         if result.local or result.cloud:

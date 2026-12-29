@@ -171,6 +171,9 @@ class ClientSession:
                     if self.scope != FULL:
                         break  # Música, batería y notificaciones: solo para la isla
                     await self.websocket.send_json(event(type_, **data))
+            if self.scope == FULL:  # Avisos de las copias de antes de que llegaras (T-125)
+                for data in self.websocket.app.state.backup.pending_events():
+                    await self.websocket.send_json(event("backup.status", **data))
 
             async def pump():
                 idle = None if self.who.name == caller.LOCAL_NAME else REVALIDATE_SECONDS
