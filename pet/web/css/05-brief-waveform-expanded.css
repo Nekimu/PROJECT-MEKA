@@ -1,0 +1,324 @@
+/* ------------------------------------------------------------------ Marquee 360 Continuous Scrolling */
+.marquee-360 {
+  position: relative;
+  overflow: hidden;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+.marquee-360,
+.marquee-360.is-marquee,
+.marquee-wrapper.marquee-360,
+.marquee-wrapper.marquee-360.is-marquee,
+.marquee-360:has(> .marquee-content.is-marquee),
+.marquee-360:has(> .is-marquee) {
+  mask-image: linear-gradient(
+    90deg,
+    #000 0px,
+    #000 calc(100% - 10px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0px,
+    #000 calc(100% - 10px),
+    transparent 100%
+  );
+}
+
+.marquee-360 .marquee-content,
+.marquee-360 > .marquee-content {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.marquee-360.is-marquee .marquee-content,
+.marquee-360 .marquee-content.is-marquee,
+.marquee-360 > .is-marquee,
+.marquee-content.marquee-360.is-marquee {
+  overflow: visible;
+  text-overflow: clip;
+  animation: marquee-360-continuous var(--marquee-360-duration, var(--marquee-duration, 8.5s)) linear infinite !important;
+}
+
+@keyframes marquee-360-continuous {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(var(--marquee-360-x, var(--marquee-scroll-x, var(--marquee-distance, -100%))));
+  }
+}
+
+/* Single-line Media & Notification Brief Card Styling */
+#briefMedia .brief-card__center,
+#briefNotif .brief-card__center {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  gap: 0;
+  padding-inline: 8px 6px;
+}
+
+#briefMedia .marquee-360,
+#briefNotif .marquee-360 {
+  inline-size: 100%;
+  flex: 1 1 100%;
+  padding-inline-start: 4px;
+}
+
+#briefMedia .brief-card__title,
+#briefNotif .brief-card__title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* Ensure audio equalizer bars never display in agent avatar state */
+#briefAvatar #miniMusicBar,
+#briefAvatar .stage__mini-music,
+#briefAvatar .oneui-eq,
+.brief-card--avatar #miniMusicBar,
+.brief-card--avatar .stage__mini-music,
+.brief-card--avatar .oneui-eq {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  inline-size: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* One UI 9 Fluid Audio Waveform Bars */
+.oneui-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  block-size: 14px;
+  inline-size: 16px;
+  flex: none;
+  overflow: hidden;
+  padding-block-end: 1px;
+}
+
+.oneui-eq__bar {
+  display: block;
+  inline-size: 2.5px;
+  block-size: 14px;
+  border-radius: 99px;
+  background: linear-gradient(
+    180deg,
+    var(--media-accent, var(--island-illum-1, #38bdf8)) 0%,
+    var(--media-accent-2, var(--island-illum-2, #0ea5e9)) 100%
+  );
+  box-shadow: 0 0 6px color-mix(in oklab, var(--media-accent, var(--island-illum-1, #38bdf8)) 55%, transparent);
+  transform-origin: bottom center;
+  transform: scaleY(0.28);
+  transition:
+    transform 0.22s ease,
+    opacity 0.22s ease;
+  will-change: transform, opacity;
+}
+
+/* Dynamic dancing keyframes when playing */
+.oneui-eq.is-playing .oneui-eq__bar,
+.oneui-eq[data-playing="true"] .oneui-eq__bar,
+.stage[data-media-playing="true"] .oneui-eq .oneui-eq__bar,
+.stage.is-playing-media .oneui-eq .oneui-eq__bar {
+  animation-duration: 1.1s;
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  animation-direction: alternate;
+}
+
+.oneui-eq.is-playing .oneui-eq__bar:nth-child(1),
+.oneui-eq[data-playing="true"] .oneui-eq__bar:nth-child(1),
+.stage[data-media-playing="true"] .oneui-eq .oneui-eq__bar:nth-child(1),
+.stage.is-playing-media .oneui-eq .oneui-eq__bar:nth-child(1) {
+  animation-name: oneui-eq-dance-1;
+  animation-delay: 0.04s;
+}
+
+.oneui-eq.is-playing .oneui-eq__bar:nth-child(2),
+.oneui-eq[data-playing="true"] .oneui-eq__bar:nth-child(2),
+.stage[data-media-playing="true"] .oneui-eq .oneui-eq__bar:nth-child(2),
+.stage.is-playing-media .oneui-eq .oneui-eq__bar:nth-child(2) {
+  animation-name: oneui-eq-dance-2;
+  animation-delay: 0.22s;
+}
+
+.oneui-eq.is-playing .oneui-eq__bar:nth-child(3),
+.oneui-eq[data-playing="true"] .oneui-eq__bar:nth-child(3),
+.stage[data-media-playing="true"] .oneui-eq .oneui-eq__bar:nth-child(3),
+.stage.is-playing-media .oneui-eq .oneui-eq__bar:nth-child(3) {
+  animation-name: oneui-eq-dance-3;
+  animation-delay: 0.38s;
+}
+
+.oneui-eq.is-playing .oneui-eq__bar:nth-child(4),
+.oneui-eq[data-playing="true"] .oneui-eq__bar:nth-child(4),
+.stage[data-media-playing="true"] .oneui-eq .oneui-eq__bar:nth-child(4),
+.stage.is-playing-media .oneui-eq .oneui-eq__bar:nth-child(4) {
+  animation-name: oneui-eq-dance-4;
+  animation-delay: 0.14s;
+}
+
+/* Barras estáticas en reposo cuando la música está pausada (evita ciclos de GPU innecesarios) */
+.oneui-eq:not(.is-playing):not([data-playing="true"]) .oneui-eq__bar {
+  animation: none !important;
+  opacity: 0.72;
+}
+
+.oneui-eq:not(.is-playing):not([data-playing="true"]) .oneui-eq__bar:nth-child(1) {
+  transform: scaleY(0.36);
+}
+.oneui-eq:not(.is-playing):not([data-playing="true"]) .oneui-eq__bar:nth-child(2) {
+  transform: scaleY(0.64);
+}
+.oneui-eq:not(.is-playing):not([data-playing="true"]) .oneui-eq__bar:nth-child(3) {
+  transform: scaleY(0.43);
+}
+.oneui-eq:not(.is-playing):not([data-playing="true"]) .oneui-eq__bar:nth-child(4) {
+  transform: scaleY(0.29);
+}
+
+@keyframes oneui-eq-dance-1 {
+  0%   { transform: scaleY(0.22); }
+  35%  { transform: scaleY(0.93); }
+  70%  { transform: scaleY(0.36); }
+  100% { transform: scaleY(0.79); }
+}
+
+@keyframes oneui-eq-dance-2 {
+  0%   { transform: scaleY(0.86); }
+  25%  { transform: scaleY(0.29); }
+  65%  { transform: scaleY(1); }
+  100% { transform: scaleY(0.50); }
+}
+
+@keyframes oneui-eq-dance-3 {
+  0%   { transform: scaleY(0.36); }
+  45%  { transform: scaleY(0.93); }
+  80%  { transform: scaleY(0.29); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes oneui-eq-dance-4 {
+  0%   { transform: scaleY(0.71); }
+  40%  { transform: scaleY(0.29); }
+  75%  { transform: scaleY(0.86); }
+  100% { transform: scaleY(0.36); }
+}
+
+/* Mini visualizador de música secundario (retrocompatibilidad) */
+.stage__mini-music {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 12px;
+  inline-size: 10px;
+  margin-inline-end: 2px;
+  flex: none;
+}
+.stage__mini-music i {
+  display: block;
+  inline-size: 2px;
+  block-size: 100%;
+  background: linear-gradient(
+    180deg,
+    var(--media-accent, var(--island-illum-1, #38bdf8)),
+    var(--media-accent-2, var(--island-illum-2, #0ea5e9))
+  );
+  border-radius: 99px;
+  transform-origin: bottom center;
+  will-change: transform;
+  animation: mini-eq-bounce 1s ease-in-out infinite alternate;
+}
+.stage__mini-music i:nth-child(1) {
+  transform: scaleY(0.4);
+  animation-delay: 0.1s;
+}
+.stage__mini-music i:nth-child(2) {
+  transform: scaleY(0.9);
+  animation-delay: 0.35s;
+}
+.stage__mini-music i:nth-child(3) {
+  transform: scaleY(0.6);
+  animation-delay: 0.2s;
+}
+
+@keyframes mini-eq-bounce {
+  0%   { transform: scaleY(0.25); }
+  100% { transform: scaleY(1); }
+}
+
+/* Compatibilidad transitoria con hint chevron */
+.stage__expand-hint {
+  display: none !important;
+}
+
+/* Estado expandido en la Dynamic Island */
+.stage.is-expanded .stage__badge {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  max-inline-size: none;
+  margin: 0;
+  padding-inline: 4px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.stage.is-expanded .stage__badge:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+.stage.is-expanded .stage__island-left,
+.stage.is-expanded .brief-card--avatar .brief-card__leading {
+  display: none;
+}
+
+.stage__icon-btn {
+  inline-size: 26px;
+  block-size: 26px;
+  display: inline-grid;
+  place-content: center;
+  border-radius: 50%;
+  border: 0.5px solid rgba(192, 132, 252, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+  font-size: 13px;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+.stage.is-expanded .stage__icon-btn {
+  inline-size: 24px;
+  block-size: 24px;
+}
+.stage__icon-btn:hover {
+  background: rgba(168, 85, 247, 0.4);
+  transform: scale(1.06);
+}
+
+.stage.is-expanded .stage__close-app-btn:hover,
+.stage.is-expanded .stage__close-app-btn:focus-visible {
+  background: rgba(255, 69, 58, 0.28);
+  border-color: rgba(255, 105, 97, 0.65);
+  color: #ffffff;
+  outline: none;
+}
+
+/* En modo notch colapsado, la bandeja interior y el input de chat se ocultan completamente */
+.stage:not(.is-expanded) .stage__shelf,
+.stage:not(.is-expanded) .chat,
+.stage:not(.is-expanded) .prompt,
+.stage:not(.is-expanded) #chatForm {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+

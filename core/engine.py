@@ -16,6 +16,7 @@ from ai.stt import STTService
 from ai.tts import TTSService
 from core.agent import FolderAgent
 from core.audio_store import AudioStore
+from core.budget import Budget
 from core.config import resolve_path
 from core.confirmations import ConfirmationRegistry
 from core.events import EventBus
@@ -79,6 +80,14 @@ class MekaEngine(MediaMixin, AgendaMixin):
         self.stt_mode = config.get("stt", {}).get("mode", "auto")
         self.tts = tts or TTSService(config, voice=self.persona.voice)
         self.bus = bus or EventBus()
+        # Presupuesto de la nube: cuenta tokens por mes y avisa con `budget.low` (core/budget.py)
+        self.budget = Budget(
+            self.memory.db_path,
+            (config.get("cloud") or {}).get("budget"),
+            publish=lambda **data: self.bus.publish("budget.low", **data),
+        )
+        if getattr(self.ai, "budget", None) is None:
+            self.ai.budget = self.budget
         # Permisos antes de acciones delicadas (agent.confirm → user.confirm)
         self.confirmations = ConfirmationRegistry(
             self.bus, config.get("server", {}).get("confirm_timeout_seconds", 120)
@@ -103,8 +112,9 @@ class MekaEngine(MediaMixin, AgendaMixin):
 
         # Agente de carpetas (Claude Agent SDK): solo lectura y solo con las manos de MEKA
         self.agent = FolderAgent(
-            config, self.hands, persona=self.persona, bus=self.bus, runs=self.runs
-        )
+            config, self.hands, persona=self.persona, bus=self.bus, runs=self.runs,
+            budget=self.budget,
+        )  # fmt: skip
 
         server = config.get("server", {})
         self.broadcast = server.get("broadcast_messages", True)
@@ -178,6 +188,8 @@ class MekaEngine(MediaMixin, AgendaMixin):
         with contextlib.suppress(Exception):
             self.runs.close()
         with contextlib.suppress(Exception):
+            self.budget.close()
+        with contextlib.suppress(Exception):
             self.hands.restore_points.close()
         with contextlib.suppress(Exception):
             self._close_agenda()
@@ -191,13 +203,11 @@ class MekaEngine(MediaMixin, AgendaMixin):
 
     # ------------------------------------------------------------------ eventos
 
-    def _say(self, replies: list[Reply], emotion: str = "happy", *, remote: bool = False):
-        """La mascota dice lo mismo que el canal (si `server.broadcast_messages`). `remote`: la
-        respuesta se preparó sin nada privado, así que también vale para el token remoto."""
+    def _say(self, replies: list[Reply], emotion: str = "happy"):
+        """La mascota dice lo mismo que el canal (si `server.broadcast_messages`)."""
         if self.broadcast and replies:
-            extra = {"remote": True} if remote and not any(r.private for r in replies) else {}
             text = " ".join(r.text for r in replies)
-            self.bus.publish("message", text=text, emotion=emotion, **extra)
+            self.bus.publish("message", text=text, emotion=emotion)
 
     def _emotion(self, emotion: str):
         if self.broadcast:
@@ -232,18 +242,31 @@ class MekaEngine(MediaMixin, AgendaMixin):
         Con `private`, solo responden proveedores locales (ai/routing.py). Con `remote`, la
         respuesta sale del equipo (Telegram, MCP): ni tareas ni recuerdos privados en el prompt.
         `speak_all` sintetiza todas las frases, no solo las marcadas."""
+        epoch, private = self._ticket(session, private)
         async with self._busy(), self.lock:
             parsed, answer = await self._answer_with_agenda(
-                session, user, text, private=private, use_memory=use_memory, remote=remote
-            )
+                session, user, text, private=private, use_memory=use_memory, remote=remote,
+                epoch=epoch,
+            )  # fmt: skip
             replies = await self._build_replies(
-                parsed, with_audio=audio, private=answer.private, speak_all=speak_all
-            )
-        self._say(replies, "happy" if answer.ok else "error", remote=remote)
+                parsed, with_audio=audio, private=answer.private,
+                local_voice=answer.local_voice, speak_all=speak_all,
+            )  # fmt: skip
+        self._say(replies, "happy" if answer.ok else "error")
         return replies
 
     def reset(self, session: str):
         self.ai.reset_conversation(session)
+
+    def mark_private(self, session: str) -> bool:
+        """Marca la conversación como privada desde ya (solo proveedores locales, hasta el
+        reset). Devuelve si ya lo era. Solo sube la privacidad; bajarla es `reset`."""
+        was = self.ai.history.is_private(session)
+        self.ai.history.mark_private(session)
+        return was
+
+    def is_private(self, session: str) -> bool:
+        return self.ai.history.is_private(session)
 
     # ------------------------------------------------------------------ memoria
 

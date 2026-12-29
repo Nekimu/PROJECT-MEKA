@@ -14,16 +14,22 @@ todavía no pasa de forma fiable (T-054).
 
 Privacidad: el servidor solo cuenta como local si su dirección es de este equipo. Uno en
 otra máquina se trata como nube, salvo que declares `local: true` (p. ej. tu PC en la LAN).
+Un modelo de nube (`:cloud` / `-cloud`) nunca es local, esté donde esté el servidor.
 """
 
 import base64
 import os
-from urllib.parse import urlparse
 
 import httpx
 
-from ai.providers.base import ProviderError, ProviderReply, file_bytes, image_bytes
-from core.config import is_loopback
+from ai.providers.base import (
+    ProviderError,
+    ProviderReply,
+    file_bytes,
+    image_bytes,
+    is_cloud_model,
+    is_local_url,
+)
 from core.logger import setup_logger
 
 logger = setup_logger("OpenAICompat")
@@ -36,8 +42,8 @@ class OpenAICompatProvider:
     def __init__(self, settings: dict, client: httpx.AsyncClient | None = None):
         self.base_url = str(settings.get("base_url", "http://127.0.0.1:8080")).rstrip("/")
         self.model = settings.get("model", "local")
-        host = urlparse(self.base_url).hostname or ""
-        self.local = bool(settings.get("local", is_loopback(host)))
+        own_host = bool(settings.get("local", is_local_url(self.base_url)))
+        self.local = own_host and not is_cloud_model(self.model)
         self.temperature = settings.get("temperature", 0.8)
         self.max_tokens = int(settings.get("max_tokens", 1024))
         self.thinking = settings.get("thinking")  # None: lo que decida el servidor

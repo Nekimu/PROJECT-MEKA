@@ -8,6 +8,7 @@
 #define MEKA_HOST "192.168.1.50"
 #define MEKA_PORT 8765
 
-// El token REMOTO: el contenido de data/api_token_remote. No uses el completo (data/api_token):
-// con el remoto, aunque alguien abra el robot, no ve nada privado ni aprueba permisos.
+// El token del robot (python scripts/clientes.py crear robot --scopes ..., ver robot/README.md) o el
+// remoto (data/api_token_remote). Nunca el completo (data/api_token): con estos, aunque alguien
+// abra el robot, no ve nada privado ni aprueba permisos.
 #define MEKA_TOKEN ""

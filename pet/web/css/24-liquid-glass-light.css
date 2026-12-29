@@ -1,0 +1,461 @@
+/* Modo Claro Expandido bajo Liquid Glass (fondo claro opaco con texto oscuro legible) */
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded {
+  background: rgba(246, 248, 255, 0.92);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.22);
+  border-block-start-color: rgba(255, 255, 255, 0.92);
+  border-inline-start-color: rgba(255, 255, 255, 0.80);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -1px 1px rgba(15, 23, 42, 0.06),
+    0 18px 42px rgba(15, 23, 42, 0.22);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded::before,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded::before {
+  opacity: 0.55;
+  background:
+    radial-gradient(
+      ellipse 90% 42% at 14% 0%,
+      rgba(255, 255, 255, 0.65) 0%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 85% 50% at 80% 100%,
+      rgba(168, 85, 247, 0.08) 0%,
+      rgba(56, 189, 248, 0.08) 48%,
+      transparent 85%
+    );
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__icon-btn,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__header-battery,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__icon-btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__header-battery {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.26);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__close-app-btn:hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__close-app-btn:focus-visible,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__close-app-btn:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__close-app-btn:focus-visible {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(220, 38, 38, 0.65);
+  color: #991b1b;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__badge:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__badge:hover {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-card__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__island-center strong,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #briefMedia .brief-card__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #briefNotif .brief-card__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-card__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__island-center strong,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #briefMedia .brief-card__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #briefNotif .brief-card__title {
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-card__subtitle,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__island-center small,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-card__subtitle,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__island-center small {
+  color: #334155;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .brief-card__icon,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .brief-card__icon {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.22);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__focus-badge,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__focus-badge {
+  color: #5b21b6;
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(109, 40, 217, 0.42);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__hero,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__notif-card,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__skins-card,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__focus-card,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__settings-card,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media.nowbar-player,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__hero,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__notif-card,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__skins-card,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__focus-card,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__settings-card,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media.nowbar-player {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.90) 0%,
+    rgba(241, 245, 255, 0.86) 100%
+  );
+  border-color: rgba(15, 23, 42, 0.20);
+  border-block-start-color: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media.nowbar-player,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media.nowbar-player {
+  background:
+    radial-gradient(circle at 14% 10%, color-mix(in srgb, var(--media-accent) 18%, transparent), transparent 58%),
+    radial-gradient(circle at 88% 92%, color-mix(in srgb, var(--media-accent-2) 16%, transparent), transparent 60%),
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(241, 245, 255, 0.88) 100%
+    );
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__backdrop::after,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__backdrop::after {
+  background: linear-gradient(
+    180deg,
+    rgba(246, 248, 255, 0.68) 0%,
+    rgba(246, 248, 255, 0.82) 100%
+  );
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .agent-dock,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-item,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .prompt,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .agent-dock,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-item,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-item,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .prompt {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.28);
+  border-block-start-color: rgba(15, 23, 42, 0.24);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-item:hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-item:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-item:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(109, 40, 217, 0.48);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item.is-overdue,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-item.is-overdue {
+  background: rgba(254, 226, 226, 0.92);
+  border-color: rgba(220, 38, 38, 0.52);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item.is-overdue .task-item__meta,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item.is-overdue .task-item__due,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-item.is-overdue .task-item__meta,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-item.is-overdue .task-item__due {
+  color: #991b1b;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .skin-card,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__skins-card .skin-card,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .win-switch-btn:not(.settings-tile-btn),
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-action-btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .skin-card,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__skins-card .skin-card,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .win-switch-btn:not(.settings-tile-btn),
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-action-btn {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.44);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .skin-card:hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__skins-card .skin-card:hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .win-switch-btn:not(.settings-tile-btn):hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-action-btn:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .skin-card:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__skins-card .skin-card:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .win-switch-btn:not(.settings-tile-btn):hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-action-btn:hover {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(109, 40, 217, 0.62);
+  color: #0f172a;
+}
+
+html[data-theme="light"] #settingsRadarBtn .settings-action-btn__icon {
+  color: #0284c7;
+}
+
+html[data-theme="light"] #settingsRadarBtn:hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #settingsRadarBtn:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #settingsRadarBtn:hover {
+  background: rgba(14, 165, 233, 0.16);
+  border-color: rgba(2, 132, 199, 0.56);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-action-btn.settings-action-btn--danger,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-action-btn.settings-action-btn--danger {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(220, 38, 38, 0.46);
+  color: #991b1b;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-action-btn.settings-action-btn--danger:hover,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-action-btn.settings-action-btn--danger:focus-visible,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-action-btn.settings-action-btn--danger:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-action-btn.settings-action-btn--danger:focus-visible {
+  background: rgba(239, 68, 68, 0.24);
+  border-color: rgba(185, 28, 28, 0.72);
+  color: #7f1d1d;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .skin-card.is-active,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__skins-card .skin-card.is-active,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .win-switch-btn:not(.settings-tile-btn)[aria-checked="true"],
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .win-switch-btn:not(.settings-tile-btn).is-active,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .skin-card.is-active,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__skins-card .skin-card.is-active,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .win-switch-btn:not(.settings-tile-btn)[aria-checked="true"],
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .win-switch-btn:not(.settings-tile-btn).is-active {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(109, 40, 217, 0.78);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-switch-grid .settings-tile-btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-switch-grid .settings-tile-btn {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-tile__control,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-tile__control {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.26);
+  color: #334155;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-tile-btn:hover .settings-tile__control,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-tile-btn:hover .settings-tile__control {
+  background: rgba(15, 23, 42, 0.12);
+  border-color: rgba(15, 23, 42, 0.42);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-tile-btn[aria-checked="true"] .settings-tile__control,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-tile-btn.is-active .settings-tile__control,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-tile-btn[aria-checked="true"] .settings-tile__control,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-tile-btn.is-active .settings-tile__control {
+  background: color-mix(in srgb, var(--tile-accent, #7c3aed) 20%, rgba(255, 255, 255, 0.94));
+  border-color: color-mix(in srgb, var(--tile-accent, #7c3aed) 72%, rgba(15, 23, 42, 0.25));
+  color: #0f172a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 10px color-mix(in srgb, var(--tile-accent, #7c3aed) 24%, transparent);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .win-switch__track,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .win-switch__track {
+  background: rgba(15, 23, 42, 0.14);
+  border-color: rgba(15, 23, 42, 0.48);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .win-switch__thumb,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .win-switch__thumb {
+  background: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded [aria-checked="true"] .win-switch__thumb,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .win-switch-btn.is-active .win-switch__thumb,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded [aria-checked="true"] .win-switch__thumb,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .win-switch-btn.is-active .win-switch__thumb {
+  background: #ffffff;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__skins-title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .focus-card__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-card__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-item__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__device-pill,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .proactive-banner__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__core-summary,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__skins-title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .focus-card__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-card__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-item__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-item__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__device-pill,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .proactive-banner__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__core-summary {
+  color: #0f172a;
+  text-shadow: none;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .skin-card__meta,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__skins-card .skin-card__meta,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .focus-card__desc,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-group__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-card__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-card__clear-all,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .tasks-section__title,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-item__time,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-item__body,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-empty,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__artist,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__album,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__timestamps,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__dot,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__settings-disclosure summary,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .skin-card__meta,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__skins-card .skin-card__meta,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .focus-card__desc,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-group__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-card__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-card__clear-all,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .tasks-section__title,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-item__time,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-item__body,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-empty,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__artist,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__album,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__timestamps,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__dot,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__settings-disclosure summary {
+  color: #334155;
+  text-shadow: none;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .agent-dock__speaker,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .agent-dock__text,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .agent-dock__speaker,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .agent-dock__text {
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .agent-dock__meta,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .agent-dock[data-tone="idle"] .agent-dock__text,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .agent-dock__meta,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .agent-dock[data-tone="idle"] .agent-dock__text {
+  color: #334155;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .agent-dock__badge,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .agent-dock[data-tone="idle"] .agent-dock__badge,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-card__ask-btn,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-card__badge,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .proactive-banner__kicker,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-item__app,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-btn--open,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .agent-dock__badge,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .agent-dock[data-tone="idle"] .agent-dock__badge,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-card__ask-btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-card__badge,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .proactive-banner__kicker,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-item__app,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-btn--open {
+  color: #5b21b6;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #agentReplyDock .bubble__tag:not([hidden]),
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #agentReplyDock .bubble__tag:not([hidden]),
+html[data-theme="light"][data-glass="normal"] #agentReplyDock .bubble__tag:not([hidden]) {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(180, 83, 9, 0.44);
+  color: #92400e;
+  box-shadow: none;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #agentReplyDock .bubble__btn--reject,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #agentReplyDock .bubble__btn--reject,
+html[data-theme="light"][data-glass="normal"] #agentReplyDock .bubble__btn--reject {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.30);
+  color: #0f172a;
+  box-shadow: none;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #agentReplyDock .bubble__btn--reject:hover,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #agentReplyDock .bubble__btn--reject:hover,
+html[data-theme="light"][data-glass="normal"] #agentReplyDock .bubble__btn--reject:hover {
+  background: rgba(15, 23, 42, 0.14);
+  border-color: rgba(15, 23, 42, 0.45);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item__meta,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item__due,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .tasks-section__count,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-item__meta,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-item__due,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .tasks-section__count {
+  color: #0369a1;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .proactive-banner,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .proactive-banner {
+  background: linear-gradient(135deg, rgba(243, 232, 255, 0.94), rgba(224, 242, 254, 0.92));
+  border-color: rgba(109, 40, 217, 0.42);
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .proactive-banner__btn--done,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-btn--done,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .proactive-banner__btn--done,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-btn--done {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(21, 128, 61, 0.48);
+  color: #14532d;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__skins-close,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .settings-card__close,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .proactive-banner__close,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .proactive-banner__btn--snooze,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-item button,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .task-btn,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .notif-btn--dismiss,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__output-btn,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__util-btn,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__btn,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__btn--circle,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .prompt__mic,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__skins-close,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .settings-card__close,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .proactive-banner__close,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .proactive-banner__btn--snooze,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-item button,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .task-btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .notif-btn--dismiss,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__output-btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__util-btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__btn,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__btn--circle,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .prompt__mic {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.30);
+  color: #0f172a;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__btn--play,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .hud-media__btn--circle-lg,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__btn--play,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .hud-media__btn--circle-lg {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--media-accent), var(--media-accent-2));
+  border-color: rgba(15, 23, 42, 0.25);
+}
+

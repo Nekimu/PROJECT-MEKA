@@ -1,6 +1,7 @@
 """Manejadores de Telegram. No cargan modelos: todo pasa por MEKA Core (CoreClient)."""
 
 import asyncio
+import contextlib
 import io
 import random
 from dataclasses import dataclass, field
@@ -11,7 +12,7 @@ from telegram.constants import ChatAction, ReactionEmoji
 from telegram.ext import ContextTypes
 
 from ai.text_utils import chunk_text
-from channels.client import CoreClient
+from channels.client import CoreClient, CoreRateLimitedError
 from core.documents import DOCUMENT_EXTENSIONS, IMAGE_EXTENSIONS
 from core.logger import setup_logger
 from core.persona import Persona
@@ -54,6 +55,11 @@ def _ids(update: Update) -> tuple[str, str]:
     return f"telegram:{update.effective_chat.id}", str(update.effective_user.id)
 
 
+def _failure_text(error: Exception, fallback: str) -> str:
+    """Si Core limitó el ritmo (429), dilo claro; si no, la frase de error del personaje."""
+    return error.user_text() if isinstance(error, CoreRateLimitedError) else fallback
+
+
 async def _pause(context: ContextTypes.DEFAULT_TYPE, low: float, high: float):
     scale = _settings(context).typing_delay
     if scale > 0:
@@ -89,14 +95,6 @@ async def memories_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.effective_message.reply_text(chunk)
 
 
-async def forget_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """/olvidar: borra los recuerdos persistentes del usuario."""
-    persona = _persona(context)
-    removed = await _core(context).forget(_ids(update)[1])
-    text = persona.line("forget_done", count=removed) if removed else persona.line("forget_none")
-    await update.effective_message.reply_text(text)
-
-
 # ---------------------------------------------------------------------- texto y voz
 
 
@@ -108,7 +106,7 @@ async def chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         replies = await _core(context).chat(session, user, update.effective_message.text)
     except Exception as e:
         logger.error(f"MEKA Core no pudo responder: {e}")
-        await update.effective_message.reply_text(_persona(context).line("error"))
+        await update.effective_message.reply_text(_failure_text(e, _persona(context).line("error")))
         return
     await _deliver(update, context, replies)
 
@@ -121,6 +119,7 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await _pause(context, 2.5, 4.0)  # Simula que está "escuchando"
 
     session, user = _ids(update)
+    limited = None
     try:
         voice = await message.voice.get_file()
         audio = bytes(await voice.download_as_bytearray())
@@ -129,10 +128,11 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         logger.error(f"Error procesando voz: {e}")
         transcription, replies = None, []
+        limited = e if isinstance(e, CoreRateLimitedError) else None
 
     # Con un cerebro que entiende audio no hay transcripción, pero sí respuesta (T-053)
     if not transcription and not replies:
-        await message.reply_text(persona.line("voice_fail"))
+        await message.reply_text(_failure_text(limited, persona.line("voice_fail")))
         return
     await _deliver(update, context, replies)
 
@@ -214,7 +214,8 @@ async def sticker_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Responde a stickers y registra su file_id para poder añadirlo a `telegram.stickers`."""
     sticker = update.effective_message.sticker
     logger.info(
-        f"Sticker recibido. file_id para config.yml -> telegram.stickers: {sticker.file_id}"
+        f"Sticker recibido. file_id para config.yml -> telegram.stickers: {sticker.file_id}",
+        extra={"file_msg": "Sticker recibido"},
     )
     stickers = _settings(context).stickers
     if stickers:
@@ -252,7 +253,7 @@ async def _process_file(update: Update, context: ContextTypes.DEFAULT_TYPE, file
         )
     except Exception as e:
         logger.error(f"Error procesando multimedia: {e}")
-        await message.reply_text(persona.line("media_error"))
+        await message.reply_text(_failure_text(e, persona.line("media_error")))
         return
     await _deliver(update, context, replies)
 
@@ -261,12 +262,17 @@ async def _process_file(update: Update, context: ContextTypes.DEFAULT_TYPE, file
 
 
 async def unauthorized_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Ignora a usuarios fuera de ALLOWED_USER_IDS, dejando constancia de su ID."""
+    """Ignora a usuarios fuera de ALLOWED_USER_IDS, dejando constancia de su ID. Si el bot no
+    tiene ningún ID configurado, avisa de que no está configurado (sin revelar nada más)."""
     user = update.effective_user
     if user:
         logger.warning(
-            f"Mensaje ignorado de usuario no autorizado: id={user.id} (@{user.username})"
+            f"Mensaje ignorado de usuario no autorizado: id={user.id} (@{user.username})",
+            extra={"file_msg": "Mensaje ignorado de usuario no autorizado"},
         )
+    if not context.application.bot_data.get("allowed_ids") and update.effective_message:
+        with contextlib.suppress(Exception):
+            await update.effective_message.reply_text("Este bot no está configurado todavía.")
 
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):

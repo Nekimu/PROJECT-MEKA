@@ -18,537 +18,34 @@ Uso:
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+try:
+    from pet.tools.chibi_specs import CHARACTER_PACKS, STATE_SPECS, FrameStep, StateSpec
+except ImportError:  # Ejecución directa: `python pet/tools/chibi_studio.py`
+    from chibi_specs import CHARACTER_PACKS, STATE_SPECS, FrameStep, StateSpec
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 ASSETS_DIR = ROOT / "assets"
 SKINS_DIR = ROOT / "pet" / "web" / "skins"
 
-CHARACTER_PACKS: dict[str, tuple[str, str]] = {
-    "hana": ("Hana_Song_DVa_Chibi_12Frames_Web_Go", "Hana"),
-    "2b": ("2B_NieR_Automata_Chibi_12Frames_Web_Go", "2B"),
-    "kiriko": ("Kiriko_Overwatch2_Chibi_12Frames_Web_Go", "Kiriko"),
-    "marin": ("Marin_Kitagawa_Chibi_12Frames_Web_Go", "Marin"),
-    "yotsuba": ("Yotsuba_Nakano_Chibi_12Frames_Web_Go", "Yotsuba"),
-}
-
-
-@dataclass(frozen=True)
-class FrameStep:
-    """Fotograma dentro de una secuencia de estado con micro-transformación cinemática."""
-
-    index: int
-    dx: int = 0
-    dy: int = 0
-    angle: float = 0.0
-
-
-@dataclass(frozen=True)
-class StateSpec:
-    """Especificación de animación para un estado de la mascota."""
-
-    duration: int
-    steps: tuple[FrameStep, ...]
-
-
-STATE_SPECS: dict[str, StateSpec] = {
-    "idle": StateSpec(
-        duration=220,
-        steps=(
-            FrameStep(0, 0, 0, 0.0),
-            FrameStep(0, 0, 0, 0.15),
-            FrameStep(0, 0, -1, 0.25),
-            FrameStep(0, 0, -2, 0.25),
-            FrameStep(0, 0, -1, 0.15),
-            FrameStep(0, 0, 0, 0.0),
-            FrameStep(2, 0, 0, 0.0),
-            FrameStep(11, 0, 0, 0.0),
-            FrameStep(11, 0, -1, -0.15),
-            FrameStep(11, 0, -2, -0.25),
-            FrameStep(11, 0, -2, -0.15),
-            FrameStep(11, 0, -1, 0.0),
-            FrameStep(11, 0, 0, 0.0),
-            FrameStep(0, 0, -1, 0.15),
-            FrameStep(0, 0, -1, 0.0),
-            FrameStep(0, 0, 0, 0.0),
-        ),
-    ),
-    "standby": StateSpec(
-        duration=240,
-        steps=(
-            FrameStep(11, 0, 0, 0.0),
-            FrameStep(11, 0, 0, 0.2),
-            FrameStep(11, 0, -1, 0.25),
-            FrameStep(11, 0, -2, 0.2),
-            FrameStep(11, 0, -1, 0.0),
-            FrameStep(11, 0, 0, 0.0),
-            FrameStep(2, 0, 0, 0.0),
-            FrameStep(8, 0, 0, 0.0),
-            FrameStep(8, 0, -1, -0.2),
-            FrameStep(8, 0, -2, -0.25),
-            FrameStep(8, 0, -1, -0.2),
-            FrameStep(8, 0, 0, 0.0),
-            FrameStep(11, 0, 0, 0.0),
-            FrameStep(11, 0, -1, 0.15),
-            FrameStep(11, 0, -1, 0.0),
-            FrameStep(11, 0, 0, 0.0),
-        ),
-    ),
-    "greet": StateSpec(
-        duration=200,
-        steps=(
-            FrameStep(4, 0, 0, -0.3),
-            FrameStep(4, 0, -1, -0.5),
-            FrameStep(4, 0, -2, 0.0),
-            FrameStep(4, 0, -1, 0.5),
-            FrameStep(4, 0, 0, 0.2),
-            FrameStep(5, 0, 0, 0.2),
-            FrameStep(5, 0, -1, 0.5),
-            FrameStep(5, 0, -2, 0.25),
-            FrameStep(5, 0, -1, 0.0),
-            FrameStep(5, 0, 0, 0.0),
-            FrameStep(0, 0, 0, 0.0),
-            FrameStep(0, 0, -1, -0.2),
-            FrameStep(0, 0, -1, 0.0),
-            FrameStep(0, 0, 0, 0.0),
-        ),
-    ),
-    "happy": StateSpec(
-        duration=200,
-        steps=(
-            FrameStep(3, 0, 0, -0.3),
-            FrameStep(3, 0, -1, -0.5),
-            FrameStep(3, 0, -2, 0.0),
-            FrameStep(3, 0, -3, 0.4),
-            FrameStep(3, 0, -2, 0.5),
-            FrameStep(3, 0, -1, 0.2),
-            FrameStep(3, 0, 0, 0.0),
-            FrameStep(8, 0, 0, 0.2),
-            FrameStep(8, 0, -1, 0.4),
-            FrameStep(8, 0, -2, 0.0),
-            FrameStep(8, 0, -2, -0.4),
-            FrameStep(8, 0, -1, -0.5),
-            FrameStep(8, 0, 0, -0.2),
-            FrameStep(8, 0, 0, 0.0),
-        ),
-    ),
-    "love": StateSpec(
-        duration=210,
-        steps=(
-            FrameStep(1, 0, 0, 0.0),
-            FrameStep(1, 0, -1, -0.3),
-            FrameStep(1, 0, -2, -0.4),
-            FrameStep(1, 0, -2, 0.0),
-            FrameStep(1, 0, -1, 0.3),
-            FrameStep(1, 0, 0, 0.2),
-            FrameStep(5, 0, 0, 0.0),
-            FrameStep(5, 0, -1, 0.3),
-            FrameStep(5, 0, -2, 0.4),
-            FrameStep(5, 0, -2, 0.0),
-            FrameStep(5, 0, -1, -0.3),
-            FrameStep(5, 0, 0, 0.0),
-        ),
-    ),
-    "surprise": StateSpec(
-        duration=190,
-        steps=(
-            FrameStep(9, 0, -3, -0.4),
-            FrameStep(9, 0, -4, 0.3),
-            FrameStep(9, 0, -2, 0.0),
-            FrameStep(9, 0, -1, -0.2),
-            FrameStep(9, 0, 0, 0.0),
-            FrameStep(9, 0, -1, 0.2),
-            FrameStep(7, 0, -2, -0.5),
-            FrameStep(7, 0, -3, 0.4),
-            FrameStep(7, 0, -2, 0.0),
-            FrameStep(7, 0, -1, -0.2),
-            FrameStep(9, 0, -1, 0.2),
-            FrameStep(9, 0, -2, 0.0),
-            FrameStep(9, 0, -1, -0.2),
-            FrameStep(9, 0, 0, 0.0),
-        ),
-    ),
-    "sad": StateSpec(
-        duration=260,
-        steps=(
-            FrameStep(10, 0, 2, 0.0),
-            FrameStep(10, 0, 2, -0.25),
-            FrameStep(10, 0, 3, -0.4),
-            FrameStep(10, 0, 4, -0.25),
-            FrameStep(10, 0, 4, 0.0),
-            FrameStep(10, 0, 3, 0.25),
-            FrameStep(10, 0, 3, 0.0),
-            FrameStep(2, 0, 3, 0.25),
-            FrameStep(2, 0, 4, 0.3),
-            FrameStep(2, 0, 4, 0.0),
-            FrameStep(2, 0, 3, -0.2),
-            FrameStep(2, 0, 2, 0.0),
-        ),
-    ),
-    "sigh": StateSpec(
-        duration=280,
-        steps=(
-            FrameStep(2, 0, 0, 0.0),
-            FrameStep(2, 0, -1, -0.25),
-            FrameStep(2, 0, 0, -0.2),
-            FrameStep(2, 0, 1, 0.0),
-            FrameStep(2, 0, 2, 0.2),
-            FrameStep(2, 0, 3, 0.25),
-            FrameStep(2, 0, 2, 0.0),
-            FrameStep(10, 0, 2, 0.0),
-            FrameStep(10, 0, 2, -0.25),
-            FrameStep(10, 0, 1, -0.2),
-            FrameStep(10, 0, 1, 0.0),
-            FrameStep(10, 0, 0, 0.0),
-        ),
-    ),
-    "working": StateSpec(
-        duration=190,
-        steps=(
-            FrameStep(0, 0, 0, 0.0),
-            FrameStep(0, 0, -1, -0.25),
-            FrameStep(0, 0, -1, -0.35),
-            FrameStep(0, 0, 0, -0.2),
-            FrameStep(0, 0, 0, 0.0),
-            FrameStep(11, 0, 0, 0.0),
-            FrameStep(11, 0, -1, 0.25),
-            FrameStep(11, 0, -2, 0.35),
-            FrameStep(11, 0, -1, 0.2),
-            FrameStep(7, 0, -1, -0.3),
-            FrameStep(7, 0, -2, -0.4),
-            FrameStep(7, 0, -2, 0.0),
-            FrameStep(7, 0, -1, 0.3),
-            FrameStep(7, 0, 0, 0.0),
-        ),
-    ),
-    "thinking": StateSpec(
-        duration=250,
-        steps=(
-            FrameStep(10, 0, 0, -0.3),
-            FrameStep(10, 0, 0, -0.5),
-            FrameStep(10, 0, 1, -0.6),
-            FrameStep(10, 0, 1, -0.5),
-            FrameStep(10, 0, 0, -0.25),
-            FrameStep(10, 0, 0, 0.0),
-            FrameStep(2, 0, 0, 0.0),
-            FrameStep(2, 0, 1, 0.25),
-            FrameStep(2, 0, 1, 0.3),
-            FrameStep(2, 0, 0, 0.15),
-            FrameStep(1, 0, 0, 0.25),
-            FrameStep(1, 0, -1, 0.4),
-            FrameStep(1, 0, -1, 0.2),
-            FrameStep(1, 0, 0, 0.0),
-        ),
-    ),
-    "sleeping": StateSpec(
-        duration=310,
-        steps=(
-            FrameStep(2, 0, 0, -0.3),
-            FrameStep(2, 0, -1, -0.4),
-            FrameStep(2, 0, -2, -0.3),
-            FrameStep(2, 0, -2, 0.0),
-            FrameStep(2, 0, -1, 0.2),
-            FrameStep(2, 0, 0, 0.3),
-            FrameStep(2, 0, 1, 0.4),
-            FrameStep(2, 0, 2, 0.3),
-            FrameStep(2, 0, 3, 0.1),
-            FrameStep(2, 0, 3, -0.1),
-            FrameStep(2, 0, 2, -0.25),
-            FrameStep(2, 0, 1, -0.3),
-        ),
-    ),
-    "eating": StateSpec(
-        duration=195,
-        steps=(
-            FrameStep(9, 0, 0, -0.3),
-            FrameStep(9, 0, -2, -0.5),
-            FrameStep(9, 0, -2, 0.0),
-            FrameStep(9, 0, -1, 0.4),
-            FrameStep(9, 0, 0, 0.2),
-            FrameStep(3, 0, 0, 0.0),
-            FrameStep(3, 0, -1, -0.4),
-            FrameStep(3, 0, -2, 0.4),
-            FrameStep(3, 0, -1, 0.2),
-            FrameStep(8, 0, 0, 0.0),
-            FrameStep(8, 0, 1, -0.25),
-            FrameStep(8, 0, 0, 0.25),
-            FrameStep(8, 0, -1, 0.0),
-            FrameStep(8, 0, 0, 0.0),
-        ),
-    ),
-    "eating2": StateSpec(
-        duration=200,
-        steps=(
-            FrameStep(1, 0, 0, -0.25),
-            FrameStep(1, 0, -1, -0.4),
-            FrameStep(1, 0, -2, -0.2),
-            FrameStep(1, 0, -1, 0.2),
-            FrameStep(1, 0, 0, 0.0),
-            FrameStep(9, 0, 0, 0.25),
-            FrameStep(9, 0, -2, 0.5),
-            FrameStep(9, 0, -3, 0.0),
-            FrameStep(9, 0, -1, -0.3),
-            FrameStep(9, 0, 0, 0.0),
-            FrameStep(8, 0, 0, 0.0),
-            FrameStep(8, 0, -1, 0.3),
-            FrameStep(8, 0, -1, -0.2),
-            FrameStep(8, 0, 0, 0.0),
-        ),
-    ),
-    "error": StateSpec(
-        duration=185,
-        steps=(
-            FrameStep(9, 0, 0, -0.8),
-            FrameStep(9, -1, -2, 0.8),
-            FrameStep(9, 1, -1, -0.6),
-            FrameStep(9, -1, 0, 0.5),
-            FrameStep(9, 0, 0, 0.0),
-            FrameStep(7, -1, -1, -0.6),
-            FrameStep(7, 1, -2, 0.6),
-            FrameStep(7, 0, -1, -0.4),
-            FrameStep(7, 0, 0, 0.0),
-            FrameStep(10, 0, 0, -0.3),
-            FrameStep(10, 0, 1, -0.4),
-            FrameStep(10, 0, 2, -0.2),
-            FrameStep(10, 0, 1, 0.2),
-            FrameStep(10, 0, 0, 0.0),
-        ),
-    ),
-    "celebrate": StateSpec(
-        duration=190,
-        steps=(
-            FrameStep(6, 0, 0, -0.5),
-            FrameStep(6, 0, -2, -0.8),
-            FrameStep(6, 0, -4, 0.0),
-            FrameStep(6, 0, -3, 0.8),
-            FrameStep(6, 0, -1, 0.4),
-            FrameStep(7, 0, -1, 0.4),
-            FrameStep(7, 0, -3, 0.7),
-            FrameStep(7, 0, -4, 0.0),
-            FrameStep(7, 0, -2, -0.7),
-            FrameStep(7, 0, 0, -0.3),
-            FrameStep(5, 0, 0, -0.3),
-            FrameStep(5, 0, -2, 0.3),
-            FrameStep(5, 0, -2, 0.2),
-            FrameStep(5, 0, 0, 0.0),
-        ),
-    ),
-    "dance": StateSpec(
-        duration=200,
-        steps=(
-            FrameStep(3, -1, 0, -0.6),
-            FrameStep(3, -1, -2, -0.4),
-            FrameStep(3, 0, -3, 0.3),
-            FrameStep(3, 1, -1, 0.6),
-            FrameStep(5, 1, 0, 0.6),
-            FrameStep(5, 1, -2, 0.3),
-            FrameStep(5, 0, -3, -0.3),
-            FrameStep(5, -1, -1, -0.6),
-            FrameStep(6, -1, -1, -0.7),
-            FrameStep(6, 0, -3, -0.3),
-            FrameStep(6, 1, -4, 0.4),
-            FrameStep(6, 1, -1, 0.7),
-            FrameStep(8, 0, 0, 0.4),
-            FrameStep(8, 0, -2, 0.0),
-            FrameStep(8, -1, -2, -0.4),
-            FrameStep(8, 0, 0, -0.3),
-        ),
-    ),
-    "excited": StateSpec(
-        duration=190,
-        steps=(
-            FrameStep(9, 0, 0, -0.4),
-            FrameStep(9, 0, -2, -0.6),
-            FrameStep(7, -1, -3, -0.5),
-            FrameStep(7, 0, -4, 0.0),
-            FrameStep(7, 1, -2, 0.5),
-            FrameStep(6, 1, -3, 0.7),
-            FrameStep(6, 0, -4, 0.2),
-            FrameStep(6, -1, -2, -0.4),
-            FrameStep(3, 0, 0, -0.3),
-            FrameStep(3, 0, -3, 0.3),
-            FrameStep(3, 0, -2, 0.5),
-            FrameStep(7, 0, -3, 0.2),
-            FrameStep(7, 0, -1, -0.3),
-            FrameStep(9, 0, 0, 0.0),
-        ),
-    ),
-    "shy": StateSpec(
-        duration=235,
-        steps=(
-            FrameStep(1, 0, 0, 0.3),
-            FrameStep(1, -1, 1, 0.6),
-            FrameStep(1, -1, 2, 0.45),
-            FrameStep(1, 0, 1, 0.15),
-            FrameStep(2, 0, 1, -0.2),
-            FrameStep(2, 1, 2, -0.5),
-            FrameStep(2, 1, 1, -0.35),
-            FrameStep(8, 0, 1, -0.15),
-            FrameStep(8, 0, 0, 0.25),
-            FrameStep(8, -1, 1, 0.45),
-            FrameStep(5, 0, 0, 0.3),
-            FrameStep(5, 0, -1, 0.0),
-            FrameStep(1, 0, 0, -0.2),
-            FrameStep(1, 0, 0, 0.0),
-        ),
-    ),
-    "chill": StateSpec(
-        duration=260,
-        steps=(
-            FrameStep(11, 0, 0, 0.0),
-            FrameStep(11, 0, -1, 0.2),
-            FrameStep(11, 0, -1, 0.35),
-            FrameStep(11, 0, 0, 0.2),
-            FrameStep(2, 0, 0, 0.0),
-            FrameStep(2, 0, 1, -0.2),
-            FrameStep(2, 0, 1, -0.35),
-            FrameStep(2, 0, 0, -0.15),
-            FrameStep(8, 0, 0, 0.0),
-            FrameStep(8, 0, -1, 0.2),
-            FrameStep(8, 0, -1, 0.3),
-            FrameStep(8, 0, 0, 0.1),
-            FrameStep(0, 0, 0, 0.0),
-            FrameStep(0, 0, -1, -0.15),
-        ),
-    ),
-    "curious": StateSpec(
-        duration=230,
-        steps=(
-            FrameStep(0, 0, 0, 0.0),
-            FrameStep(0, 1, -1, -0.45),
-            FrameStep(1, 1, -1, -0.75),
-            FrameStep(1, 1, 0, -0.85),
-            FrameStep(1, 1, 0, -0.75),
-            FrameStep(1, 0, -1, -0.3),
-            FrameStep(9, 0, -2, 0.25),
-            FrameStep(9, -1, -2, 0.65),
-            FrameStep(9, -1, -1, 0.75),
-            FrameStep(9, 0, -1, 0.4),
-            FrameStep(10, 0, 0, 0.15),
-            FrameStep(10, 0, 0, -0.25),
-            FrameStep(0, 0, -1, -0.2),
-            FrameStep(0, 0, 0, 0.0),
-        ),
-    ),
-    "proud": StateSpec(
-        duration=215,
-        steps=(
-            FrameStep(7, 0, 0, 0.0),
-            FrameStep(7, 0, -2, -0.35),
-            FrameStep(7, 0, -3, -0.45),
-            FrameStep(7, 0, -2, -0.2),
-            FrameStep(5, 0, -1, 0.2),
-            FrameStep(5, 0, -2, 0.45),
-            FrameStep(5, 0, -3, 0.35),
-            FrameStep(5, 0, -1, 0.15),
-            FrameStep(4, 0, 0, -0.2),
-            FrameStep(4, 0, -2, -0.35),
-            FrameStep(8, 0, -1, 0.0),
-            FrameStep(8, 0, -2, 0.25),
-            FrameStep(8, 0, -1, 0.15),
-            FrameStep(0, 0, 0, 0.0),
-        ),
-    ),
-    "yawn": StateSpec(
-        duration=275,
-        steps=(
-            FrameStep(11, 0, 0, 0.0),
-            FrameStep(2, 0, 1, -0.2),
-            FrameStep(2, 0, 1, -0.35),
-            FrameStep(9, 0, -1, 0.25),
-            FrameStep(9, 0, -2, 0.45),
-            FrameStep(9, 0, -2, 0.35),
-            FrameStep(9, 0, -1, 0.1),
-            FrameStep(2, 0, 0, -0.15),
-            FrameStep(2, 0, 1, -0.35),
-            FrameStep(2, 0, 2, -0.2),
-            FrameStep(10, 0, 2, 0.15),
-            FrameStep(10, 0, 2, 0.25),
-            FrameStep(2, 0, 2, 0.1),
-            FrameStep(2, 0, 1, 0.0),
-        ),
-    ),
-    "charging": StateSpec(
-        duration=195,
-        steps=(
-            FrameStep(7, 0, 0, 0.0),
-            FrameStep(7, 0, -2, -0.4),
-            FrameStep(7, 0, -3, 0.4),
-            FrameStep(7, 0, -2, -0.2),
-            FrameStep(6, 0, -1, 0.0),
-            FrameStep(6, 0, -3, 0.45),
-            FrameStep(6, 0, -4, 0.0),
-            FrameStep(6, 0, -3, -0.45),
-            FrameStep(6, 0, -1, 0.0),
-            FrameStep(3, 0, 0, 0.3),
-            FrameStep(3, 0, -2, 0.0),
-            FrameStep(3, 0, -3, -0.3),
-            FrameStep(5, 0, -1, 0.2),
-            FrameStep(7, 0, 0, 0.0),
-        ),
-    ),
-    "gaming": StateSpec(
-        duration=195,
-        steps=(
-            FrameStep(0, 0, 0, -0.25),
-            FrameStep(7, -1, -1, -0.5),
-            FrameStep(7, 0, -2, -0.2),
-            FrameStep(7, 1, -1, 0.5),
-            FrameStep(7, 0, -2, 0.25),
-            FrameStep(9, 0, -2, -0.3),
-            FrameStep(9, 1, -1, 0.3),
-            FrameStep(7, 1, -1, 0.45),
-            FrameStep(7, -1, -2, -0.45),
-            FrameStep(5, 0, -2, 0.35),
-            FrameStep(5, 0, -1, 0.0),
-            FrameStep(11, 0, 0, -0.2),
-            FrameStep(11, -1, -1, -0.35),
-            FrameStep(0, 0, 0, 0.0),
-        ),
-    ),
-    "focus": StateSpec(
-        duration=265,
-        steps=(
-            FrameStep(10, 0, 0, 0.0),
-            FrameStep(10, 0, -1, -0.15),
-            FrameStep(10, 0, -1, -0.2),
-            FrameStep(10, 0, 0, -0.1),
-            FrameStep(11, 0, 0, 0.0),
-            FrameStep(11, 0, -1, 0.15),
-            FrameStep(11, 0, -1, 0.2),
-            FrameStep(11, 0, 0, 0.1),
-            FrameStep(2, 0, 0, 0.0),
-            FrameStep(0, 0, 0, 0.0),
-            FrameStep(0, 0, -1, -0.15),
-            FrameStep(0, 0, -1, 0.1),
-            FrameStep(10, 0, -1, 0.05),
-            FrameStep(10, 0, 0, 0.0),
-        ),
-    ),
-    "dizzy": StateSpec(
-        duration=225,
-        steps=(
-            FrameStep(2, 0, 0, -0.4),
-            FrameStep(2, -1, 1, -0.85),
-            FrameStep(2, -2, 2, -0.55),
-            FrameStep(2, -1, 1, 0.2),
-            FrameStep(10, 1, 1, 0.75),
-            FrameStep(10, 2, 2, 0.9),
-            FrameStep(10, 1, 1, 0.45),
-            FrameStep(9, 0, 0, -0.35),
-            FrameStep(9, -1, 1, -0.8),
-            FrameStep(2, -1, 2, -0.6),
-            FrameStep(2, 1, 1, 0.5),
-            FrameStep(2, 2, 0, 0.8),
-            FrameStep(10, 1, 1, 0.35),
-            FrameStep(2, 0, 0, 0.0),
-        ),
-    ),
-}
+__all__ = [
+    "ASSETS_DIR",
+    "CHARACTER_PACKS",
+    "ROOT",
+    "SKINS_DIR",
+    "STATE_SPECS",
+    "FrameStep",
+    "StateSpec",
+    "build_character_skin",
+    "load_character_frames",
+    "main",
+    "refine_chibi_frame",
+    "transform_frame",
+]
 
 
 def refine_chibi_frame(im: Image.Image, target_size: int = 320) -> Image.Image:
@@ -689,7 +186,32 @@ def main() -> None:
         default=320,
         help="Resolución cuadrada de salida en píxeles (por defecto 320)",
     )
+    parser.add_argument(
+        "--scenes",
+        action="store_true",
+        help="Compila escenas compartidas y piezas Paper-Doll v2.1 junto con --from-dir",
+    )
+    parser.add_argument(
+        "--from-dir",
+        type=Path,
+        help="Carpeta fuente de props compartidos para --scenes",
+    )
     args = parser.parse_args()
+
+    if args.scenes:
+        if not args.from_dir:
+            parser.error("--scenes requiere --from-dir")
+        try:
+            from pet.tools.chibi_scenes import compile_scenes_from_clean_dir
+        except ImportError:
+            from chibi_scenes import compile_scenes_from_clean_dir
+
+        scene_out = compile_scenes_from_clean_dir(args.from_dir, size=args.size)
+        print(
+            f"[chibi_studio] Paper-Doll v2.1: {len(scene_out)} assets "
+            f"({sum(scene_out.values()):.1f} KB total)"
+        )
+        return
 
     selected = [args.skin] if args.skin else list(CHARACTER_PACKS.keys())
     for skin_id in selected:

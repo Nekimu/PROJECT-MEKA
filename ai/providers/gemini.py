@@ -78,15 +78,19 @@ class GeminiProvider:
         except Exception as e:
             raise ProviderError(f"Gemini: {e}") from e
 
+        usage = getattr(response, "usage_metadata", None)
+        answered = getattr(usage, "candidates_token_count", None)
+        thought = getattr(usage, "thoughts_token_count", None)  # El razonamiento se cobra
+        output = None if answered is None and thought is None else (answered or 0) + (thought or 0)
+        reply = ProviderReply("", getattr(usage, "prompt_token_count", None), output)
         feedback = getattr(response, "prompt_feedback", None)
         if feedback is not None and getattr(feedback, "block_reason", None):
-            raise RefusalError(f"Gemini bloqueó la petición ({feedback.block_reason})")
-        usage = getattr(response, "usage_metadata", None)
-        return ProviderReply(
-            text=(response.text or "").strip(),
-            input_tokens=getattr(usage, "prompt_token_count", None),
-            output_tokens=getattr(usage, "candidates_token_count", None),
-        )
+            raise RefusalError(
+                f"Gemini bloqueó la petición ({feedback.block_reason})",
+                usage=reply if usage is not None else None,
+            )
+        reply.text = (response.text or "").strip()
+        return reply
 
     def check_health(self) -> bool:
         try:

@@ -88,10 +88,12 @@ class Router:
         names = [self.routes.get(task, self.routes["chat"])]
         if self.fallback and self.fallback not in names:
             names.append(self.fallback)
-        if not private:
-            return names  # Con local_only, enforce_local() ya dejó solo locales
-        # Lo privado: primero el proveedor privado, después los locales de la ruta normal
-        local = [n for n in dict.fromkeys([self.private, *names]) if self._is_local(n)]
+        if not private and not self.local_only:
+            return names
+        # Lo privado: primero el proveedor privado, después los locales de la ruta normal.
+        # Con local_only, la ruta normal sin nada remoto (ni un Ollama en otra máquina)
+        first = [self.private] if private else []
+        local = [n for n in dict.fromkeys([*first, *names, self.private]) if self._is_local(n)]
         if not local:
             raise PrivacyError("Petición privada y no hay ningún proveedor local disponible")
         return local

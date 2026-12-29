@@ -3,8 +3,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from server.deps import AUTH, get_engine, resolve_user
+from server.permissions import client_user
 from server.schemas import TaskAction, TaskRequest
-from server.security import private_access
+from server.security import REMOTE, private_access, require_token
 
 # `user` = un ID, o `me` para el dueño (lo que usa la mascota)
 router = APIRouter(prefix="/v1/users/{user}/tasks", tags=["tareas"], dependencies=AUTH)
@@ -19,7 +20,7 @@ def list_tasks(
     include_private: bool = Depends(private_access),
 ):
     """Las de fecha más cercana primero; las que no tienen fecha, al final."""
-    user = resolve_user(user, request)
+    user = resolve_user(client_user(request, user), request)
     if status not in ("pending", "done", "all"):
         raise HTTPException(422, "status debe ser pending, done o all")
     tasks = get_engine(request).tasks.store.list(
@@ -31,7 +32,7 @@ def list_tasks(
 @router.post("")
 def add_task(user: str, body: TaskRequest, request: Request):
     """Con `when` en lenguaje natural («mañana a las 5») o con `due_at`/`remind_at` en epoch."""
-    user = resolve_user(user, request)
+    user = resolve_user(client_user(request, user), request)
     try:
         task = get_engine(request).tasks.add(
             user,
@@ -48,12 +49,19 @@ def add_task(user: str, body: TaskRequest, request: Request):
 
 
 @router.post("/{task_id}")
-def task_action(user: str, task_id: int, body: TaskAction, request: Request):
+def task_action(
+    user: str,
+    task_id: int,
+    body: TaskAction,
+    request: Request,
+    scope: str = Depends(require_token),
+):
     """done | reopen | snooze (con `minutes`) | delete. Publica task.changed."""
-    user = resolve_user(user, request)
+    user = resolve_user(client_user(request, user), request)
     engine = get_engine(request)
     current = engine.tasks.store.get(task_id)
-    if current is None or current.user_id != user:
+    hidden = scope == REMOTE and current is not None and current.private
+    if current is None or current.user_id != user or hidden:
         raise HTTPException(404, "No existe esa tarea")
     try:
         task = engine.tasks.act(task_id, body.action, minutes=body.minutes)

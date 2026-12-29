@@ -66,17 +66,24 @@ class TTSService:
             logger.warning("FFmpeg no está en el PATH: los audios no se convertirán a OGG/Opus")
         return healthy
 
-    async def generate_audio(self, text: str):
-        """Genera un archivo de audio (OGG/Opus si hay FFmpeg) a partir de un texto."""
+    async def generate_audio(self, text: str, *, private: bool = False):
+        """Genera un archivo de audio (OGG/Opus si hay FFmpeg) a partir de un texto. Con
+        `private`, solo motores locales (respaldo incluido); sin ninguno, devuelve None."""
         if not self.enabled:
             return None
         clean_text = clean_for_speech(text)
         if not clean_text:
             return None
+        names = self._order()
+        if private:
+            names = [n for n in names if getattr(self.engines.get(n), "local", False)]
+            if not names:
+                logger.info("Texto privado sin motor de voz local: se responde solo con texto")
+                return None
 
         self.output_dir.mkdir(parents=True, exist_ok=True)
         output_path = None
-        for name in self._order():
+        for name in names:
             engine = self.engines.get(name)
             if engine is None:
                 logger.error(f"Motor TTS desconocido: {name!r}")

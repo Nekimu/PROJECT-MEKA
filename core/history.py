@@ -1,5 +1,6 @@
 """Historial reciente de cada conversación (lo que el cerebro ve como contexto)."""
 
+import threading
 from collections import deque
 
 from core.memory import MemoryStore
@@ -25,13 +26,30 @@ class ConversationStore:
             store.maybe_purge_sessions(max_age_days)  # Al arrancar
         self._chats: dict[str, deque] = {}
         self._private: set[str] = set()
+        # Generación de cada conversación: sube con `clear`. Lo que empezó antes del reinicio
+        # no escribe (ni marca privacidad) en la conversación nueva
+        self._epochs: dict[str, int] = {}
+        self._lock = threading.RLock()
+
+    def epoch(self, chat_id: int | str) -> int:
+        return self._epochs.get(str(chat_id), 0)
+
+    def _stale(self, chat_id: int | str, epoch: int | None) -> bool:
+        return epoch is not None and epoch != self.epoch(chat_id)
 
     def get(self, chat_id: int | str) -> list[dict]:
         if self.store is not None:
             return self.store.recent_messages(str(chat_id), self.max_messages)
         return list(self._chats.get(str(chat_id), ()))
 
-    def add_exchange(self, chat_id: int | str, user_text: str, assistant_text: str):
+    def add_exchange(
+        self, chat_id: int | str, user_text: str, assistant_text: str, *, epoch: int | None = None
+    ):
+        with self._lock:
+            if not self._stale(chat_id, epoch):
+                self._add(chat_id, user_text, assistant_text)
+
+    def _add(self, chat_id: int | str, user_text: str, assistant_text: str):
         if self.store is not None:
             self.store.add_messages(
                 str(chat_id), [("user", user_text), ("assistant", assistant_text)]
@@ -44,18 +62,23 @@ class ConversationStore:
         history.append({"role": "assistant", "content": assistant_text})
 
     def clear(self, chat_id: int | str):
-        if self.store is not None:
-            self.store.clear_messages(str(chat_id))
-        self._chats.pop(str(chat_id), None)
-        self._private.discard(str(chat_id))
+        with self._lock:
+            self._epochs[str(chat_id)] = self.epoch(chat_id) + 1
+            if self.store is not None:
+                self.store.clear_messages(str(chat_id))
+            self._chats.pop(str(chat_id), None)
+            self._private.discard(str(chat_id))
 
     # Privacidad persistente: si una conversación tuvo algo privado, su historial también lo
     # es, y no puede viajar a la nube en el siguiente mensaje "normal". Dura hasta el reset.
 
-    def mark_private(self, chat_id: int | str):
-        if self.store is not None:
-            self.store.mark_private(str(chat_id))
-        self._private.add(str(chat_id))
+    def mark_private(self, chat_id: int | str, *, epoch: int | None = None):
+        with self._lock:
+            if self._stale(chat_id, epoch):
+                return
+            if self.store is not None:
+                self.store.mark_private(str(chat_id))
+            self._private.add(str(chat_id))
 
     def is_private(self, chat_id: int | str) -> bool:
         if str(chat_id) in self._private:

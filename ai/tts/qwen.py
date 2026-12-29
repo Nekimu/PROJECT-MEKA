@@ -25,6 +25,7 @@ DEFAULT_GENERATION = {
 
 class QwenEngine:
     name = "qwen-tts"
+    local = True
 
     def __init__(self, settings: dict):
         self.config = settings.get("qwen") or {}

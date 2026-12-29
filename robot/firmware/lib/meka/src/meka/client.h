@@ -42,7 +42,7 @@ class Client {
     auto field = [&](const char* name, const char* value) {
       return "--" + mark + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n";
     };
-    const std::string head = field("session", "robot:meka") + field("user", "me") + field("speak_all", "true") +
+    const std::string head = field("session", "remote:robot") + field("user", "me") + field("speak_all", "true") +
                              field("remote", "true") + "--" + mark +
                              "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voz.wav\"\r\n"
                              "Content-Type: audio/wav\r\n\r\n";

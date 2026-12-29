@@ -18,6 +18,40 @@ logger = setup_logger("Claude")
 # Si un filtro de seguridad rechaza la petición, la API la repite con otro modelo
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
+# Precio de la caché respecto al token de entrada base (platform.claude.com, «Pricing»,
+# diciembre 2026). Solo se usa la caché de 5 minutos
+CACHE_WRITE = 1.25
+CACHE_READ = 0.1
+CACHE_READ_BY_MODEL = (  # Prefijo del modelo → multiplicador de lectura
+    (("claude-fable-5-2", "claude-fable-5-1", "claude-mythos-5-2", "claude-mythos-5-1"), 0.025),
+    (("claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5"), 0.05),
+)
+# Rechazos sin salida que aun así se cobran («Refusals and fallback pricing»)
+BILLED_REFUSALS = ("bio", "frontier_llm", "reasoning_extraction")
+
+
+def _cache_read(model: str) -> float:
+    return next((m for p, m in CACHE_READ_BY_MODEL if model.startswith(p)), CACHE_READ)
+
+
+def _usage(response, model: str) -> ProviderReply:
+    """Tokens facturados. Con respaldo del servidor, `usage` solo cuenta el intento final y
+    `usage.iterations` trae todos; se suman (estimación al alza)."""
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return ProviderReply("")
+    total = output = 0
+    billable = 0.0
+    for part in getattr(usage, "iterations", None) or [usage]:
+        base = getattr(part, "input_tokens", None) or 0
+        write = getattr(part, "cache_creation_input_tokens", None) or 0
+        read = getattr(part, "cache_read_input_tokens", None) or 0
+        name = getattr(part, "model", None) or getattr(response, "model", None) or model
+        total += base + write + read
+        billable += base + CACHE_WRITE * write + _cache_read(str(name)) * read
+        output += getattr(part, "output_tokens", None) or 0
+    return ProviderReply("", total, output, billable_input_tokens=billable)
+
 
 class ClaudeProvider:
     name = "claude"
@@ -92,15 +126,17 @@ class ClaudeProvider:
 
         if response.stop_reason == "refusal":
             category = getattr(response.stop_details, "category", None)
-            raise RefusalError(f"Claude declinó responder (categoría: {category})")
+            used = _usage(response, self.model)
+            billed = category in BILLED_REFUSALS or bool(used.output_tokens)
+            raise RefusalError(
+                f"Claude declinó responder (categoría: {category})",
+                usage=used if billed else None,
+            )
         if response.stop_reason == "max_tokens":
             logger.warning("La respuesta de Claude se cortó por max_tokens")
-        usage = getattr(response, "usage", None)
-        return ProviderReply(
-            text="".join(b.text for b in response.content if b.type == "text").strip(),
-            input_tokens=getattr(usage, "input_tokens", None),
-            output_tokens=getattr(usage, "output_tokens", None),
-        )
+        reply = _usage(response, self.model)
+        reply.text = "".join(b.text for b in response.content if b.type == "text").strip()
+        return reply
 
     def check_health(self) -> bool:
         if importlib.util.find_spec("anthropic") is None:

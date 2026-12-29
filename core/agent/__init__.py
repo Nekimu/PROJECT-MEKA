@@ -26,7 +26,9 @@ import os
 import time
 
 from ai import privacy
+from ai.providers.claude import CACHE_WRITE, _cache_read
 from core.agent.tools import ALLOWED_TOOLS, SERVER, guard, hands_tools
+from core.budget import Budget
 from core.config import resolve_path
 from core.events import EventBus
 from core.hands import Hands, HandsError
@@ -70,6 +72,7 @@ class FolderAgent:
         persona: Persona,
         bus: EventBus | None = None,
         runs: RunLog | None = None,
+        budget: Budget | None = None,
         query=None,
     ):
         settings = config.get("agent") or {}
@@ -86,6 +89,7 @@ class FolderAgent:
         self.persona = persona
         self.bus = bus
         self.runs = runs
+        self.budget = budget  # El límite mensual de la nube también vale para el agente
         self._query = query  # Inyectable en los tests; por defecto claude_agent_sdk.query
         self._lock = asyncio.Lock()  # Una tarea a la vez: cada una cuesta dinero
 
@@ -99,6 +103,8 @@ class FolderAgent:
             return "ai.local_only está activo: el agente usa Claude en la nube"
         if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
             return "Falta ANTHROPIC_API_KEY en .env"
+        if self.budget is not None and self.budget.exhausted():
+            return "Presupuesto mensual de la nube agotado (cloud.budget)"
         if self._query is None:
             try:
                 import claude_agent_sdk  # noqa: F401
@@ -235,8 +241,13 @@ class FolderAgent:
         }
 
     def _record(self, latency_ms: int, error: str | None, usage: dict):
-        """Registro de ejecución (sin la tarea ni el resultado): base del presupuesto (T-010)."""
+        """Registro de ejecución (sin la tarea ni el resultado) y gasto del mes (core/budget.py)."""
         logger.info(f"Agente: {'ok' if error is None else error} en {latency_ms}ms")
+        if self.budget is not None and usage:
+            write = CACHE_WRITE * (usage.get("cache_creation_input_tokens") or 0)
+            read = _cache_read(self.model) * (usage.get("cache_read_input_tokens") or 0)
+            billable = round((usage.get("input_tokens") or 0) + write + read)
+            self.budget.record("claude", billable, usage.get("output_tokens"))
         if self.runs is None:
             return
         self.runs.record(

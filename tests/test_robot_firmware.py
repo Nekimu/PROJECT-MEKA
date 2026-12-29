@@ -34,7 +34,7 @@ class SineTTS:
         self.folder = folder
         self.count = 0
 
-    async def generate_audio(self, text):
+    async def generate_audio(self, text, private=False):
         self.count += 1
         path = self.folder / f"voz_{self.count}.ogg"
         subprocess.run(

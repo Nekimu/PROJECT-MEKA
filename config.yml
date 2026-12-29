@@ -5,6 +5,10 @@ app:
   name: "Project MEKA"
   log_level: "INFO"          # DEBUG | INFO | WARNING | ERROR
   log_conversations: true    # Imprime la conversación en la consola
+  log_file:                  # Registro del Core en data/logs/core.log: nunca conversaciones ni contenido
+    enabled: true
+    max_mb: 2                # Tamaño de cada archivo antes de rotar
+    backups: 3               # Copias antiguas que se conservan (core.log.1, .2, .3)
 
 # MEKA Core: servidor local (REST + WebSocket) al que se conectan todos los canales
 server:
@@ -14,9 +18,15 @@ server:
   # Tokens: .env (MEKA_API_TOKEN completo, MEKA_REMOTE_TOKEN para MCP/Telegram) o, si faltan,
   # generados en data/api_token y data/api_token_remote. La API siempre exige token.
   allowed_origins: []        # Webs extra que pueden conectarse (p. ej. https://app.example.invalid); el Core y tauri://localhost ya lo tienen
-  strict_origins: false      # TRANSITORIO: false admite cualquier puerto local (la isla de Go se sirve en uno aleatorio). true = solo el Core, tauri y allowed_origins
+  strict_origins: true       # true = solo el Core, la isla (127.0.0.1/localhost:8766, o MEKA_UI_PORT), tauri y allowed_origins. false (TRANSITORIO) = cualquier puerto local
+  allow_query_token: false   # OBSOLETO: true acepta el token en la URL del WebSocket (?token=), que queda en logs. Usa el subprotocolo «meka.token.<token>» o Authorization
   allowed_hosts: []          # Con host local, solo se aceptan peticiones a 127.0.0.1/localhost (evita el «DNS rebinding»); añade aquí otros nombres de este equipo
-  max_upload_mb: 20          # Tamaño máximo de notas de voz, imágenes y documentos
+  max_upload_mb: 20          # Tamaño máximo de notas de voz, imágenes y documentos (se corta antes de leerlo entero: 413)
+  limits:                    # Protección contra abuso (en memoria; 413 cuerpo grande, 429 demasiado)
+    max_json_kb: 256         # Cuerpo máximo de toda escritura (subidas y escritura de las manos, aparte)
+    max_pending_confirmations: 5   # Permisos pendientes a la vez (POST /v1/confirmations; más = 429)
+    rate_per_min_full: 240   # Escrituras y chat por minuto con el token completo (la isla)
+    rate_per_min_remote: 120  # ... token remoto (MCP, Telegram); 429 con Retry-After (el cliente reintenta 1 vez)
   broadcast_messages: true   # La mascota también dice lo que MEKA responde por Telegram o MCP
   confirm_timeout_seconds: 120  # Espera máxima de un permiso (agent.confirm); sin respuesta = no
   audio_ttl_seconds: 300     # Tiempo que se guardan los audios generados hasta que un canal los pide
@@ -37,6 +47,7 @@ memory:
     # Tiempo que embeddinggemma sigue en RAM tras usarse (~600 MB). "2m": mensajes seguidos no lo
     # recargan en cada uno; 0 = lo descarga al instante (menos RAM, pero lo carga en cada búsqueda)
     keep_alive: "2m"
+    # local: true            # Solo si los embeddings usan un servidor tuyo en otra máquina
     min_similarity: 0.35     # Si preguntas "¿te acuerdas...?", recuerdos con al menos esta similitud
     auto_recall_similarity: 0.6  # Sin preguntar, solo recuerdos muy relacionados (0 = desactivado)
     # Prefijos recomendados por embeddinggemma; para nomic-embed-text: "search_query: " / "search_document: "
@@ -73,6 +84,7 @@ ai:
       model: "auto"          # El que mejor va en este equipo (ai/hardware.py); cambia si cambias de PC
       # auto_catalog: [...]  # Opcional: tu lista (names, ram_gb; opcionales cpu_ok, thinking, vision, label)
       base_url: "http://127.0.0.1:11434"  # No "localhost": en Windows prueba IPv6 primero y tarda ~2 s por conexión
+      # local: true          # Solo si base_url es OTRA máquina tuya (PC de tu red, Docker): permite enviarle lo privado
       temperature: 0.8
       keep_alive: 0          # 0 = descarga el modelo tras cada respuesta (ahorra RAM); "5m" = más rápido
       # thinking: false      # qwen3 / gemma4 / deepseek: sin razonamiento previo (en CPU agota num_predict)
@@ -108,6 +120,15 @@ ai:
       temperature: 0.8
       max_output_tokens: 2048
 
+cloud:                       # Gasto en la nube (Claude, Gemini): estimación local, no consulta la facturación
+  budget:
+    monthly_usd: 0           # Límite mensual en USD; 0 = sin límite (solo se cuenta). Al 100 % responde el modelo local
+    warn_at: 0.8             # Evento `budget.low` al cruzar este % (y otra vez al 100 %), una vez por mes
+    prices:                  # USD por millón de tokens: ajústalos al modelo que uses (sin precio = 0)
+      claude: {input_per_mtok: 5.0, output_per_mtok: 25.0}
+      gemini: {input_per_mtok: 0.3, output_per_mtok: 2.5}
+    # Consulta el gasto con GET /v1/budget (token completo); se guarda en data/meka.db sin contenido
+
 system:                      # Música y batería para la Dynamic Island (eventos system.*)
   enabled: true
   media: true                # Lo que suena en cualquier reproductor de Windows (API SMTC)
@@ -121,6 +142,8 @@ system:                      # Música y batería para la Dynamic Island (evento
     hide_codes: true         # Oculta códigos de verificación (2FA, OTP, PIN)
     max_items: 20
     interval: 3              # Segundos entre lecturas
+    replace_window_s: 600    # Mensajería (WhatsApp...): un toast idéntico con otra ID en este plazo es un reemplazo
+    replace_window_other_s: 15  # Igual para el resto de apps
 
 focus:                       # Modo concentración: retiene lo que distrae durante un bloque de trabajo
   default_minutes: 25
@@ -200,6 +223,7 @@ tts:
   enabled: true
   engine: "edge-tts"         # edge-tts | qwen-tts | piper
   fallback_engine: ""        # Motor de respaldo si el principal falla (vacío = sin respaldo)
+  # Lo privado nunca va a edge-tts: sin un motor local (piper o qwen-tts) se responde solo con texto
   convert_to_ogg: true       # Convierte a OGG/Opus con FFmpeg para que llegue como nota de voz
   # Voz de edge-tts por defecto. Cada personaje la sustituye con `voice:` en su persona.yml
   voice: "es-MX-DaliaNeural"
@@ -231,6 +255,7 @@ telegram:
   request_timeout: 30
   drop_pending_updates: false  # true = ignora los mensajes recibidos mientras el bot estaba apagado
   typing_delay: 1.0          # Pausas de "escribiendo..." para parecer humana (0 = sin pausas)
+  allow_everyone: false      # Sin ALLOWED_USER_IDS el bot NO atiende a nadie; true = bot público (no recomendado)
   alerts: true               # Avisos de Hanna al primer ID de ALLOWED_USER_IDS (ver proactive.remote)
   # file_id de stickers que el personaje puede enviar con [STICKER]. Envíale un sticker al bot
   # y su file_id aparecerá en la consola.

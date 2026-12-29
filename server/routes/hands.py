@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from core.hands import HandsError
-from server.deps import AUTH, get_engine
+from server.deps import AUTH, get_engine, pending_limit
 from server.schemas import HandsMove, HandsPath, HandsWrite
 from server.security import private_access
 
@@ -14,7 +14,8 @@ PRIVATE = Depends(private_access)  # El token remoto siempre fuerza include_priv
 
 async def _safe(coro):
     try:
-        return await coro
+        with pending_limit():
+            return await coro
     except HandsError as e:
         raise HTTPException(e.status, str(e)) from e
 

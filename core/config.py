@@ -59,6 +59,21 @@ def deep_merge(base: dict, override: dict) -> dict:
     return base
 
 
+def describe_yaml_error(error: yaml.YAMLError, filename: str | None = None) -> str:
+    """Línea y columna sin traza ni el fragmento del archivo (podría contener un token)."""
+    mark = getattr(error, "problem_mark", None)
+    name = filename or (Path(mark.name).name if mark else "configuración")
+    if mark is None:
+        return f"{name}: YAML mal formado"
+    problem = getattr(error, "problem", "") or ""
+    if any(word in problem for word in ("alias", "anchor", "tag")):
+        problem = ""  # Estos citan texto del archivo
+    detail = f" ({problem})" if problem else ""
+    return (
+        f"{name}: YAML mal formado en la línea {mark.line + 1}, columna {mark.column + 1}{detail}"
+    )
+
+
 def load_config(config_path: str | os.PathLike | None = None) -> dict:
     """
     Carga la configuración desde un archivo YAML y superpone variables de entorno.
@@ -124,6 +139,9 @@ def default_user(config: dict) -> str:
 # Instancia global de configuración
 try:
     settings = load_config()
+except yaml.YAMLError as e:
+    logger.error(f"Error cargando configuración: {describe_yaml_error(e)}")
+    settings = {}
 except Exception as e:
     logger.error(f"Error cargando configuración: {e}")
     settings = {}

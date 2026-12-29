@@ -12,6 +12,7 @@ from typing import Protocol
 
 class TTSEngine(Protocol):
     name: str
+    local: bool  # False: el texto sale del equipo (nunca recibe nada privado)
 
     def check_health(self) -> bool:
         """¿Está listo? Sin cargar modelos (solo comprobaciones baratas)."""

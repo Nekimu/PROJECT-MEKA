@@ -4,6 +4,61 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Registro, configuración y token (T-105, T-009)
+- **Registro del Core en disco** (`data/logs/core.log`, 2 MB y 3 copias; `app.log_file`): sin conversaciones, contenido de notificaciones ni tokens. De los errores solo queda el tipo; el detalle sigue en la consola.
+- **Configuración validada al arrancar** y con `python run.py config`. Un valor inválido o una clave mal escrita de seguridad o privacidad impide arrancar; en lo demás se avisa y se usa el valor por defecto. Los mensajes nunca muestran valores.
+- **`?token=` ya no se acepta** en el WebSocket (`server.allow_query_token: false`).
+- **Notificaciones**: un aviso que la app repone tras una ausencia no suena si su contenido es el mismo y no es más reciente que el retirado. Trazas DEBUG solo con metadatos.
+
+### API para otros servicios (paquete H, olas 1 a 3: T-108 a T-112; contrato 1.18)
+- **Un token por servicio** con permisos propios: `scripts/clientes.py` lo crea (se muestra una vez), lo limita, lo rota y lo revoca. Los permisos solo restan a lo que ya permite el token remoto; ninguno abre notificaciones ni datos privados.
+- **Identidad**: la fija el token, no lo que diga el servicio. Cada uno solo entra en sus conversaciones. `GET /v1/client/me` dice quién es y qué puede hacer.
+- **Diálogo de permiso**: campo `client` con el servicio que lo pide. Máximo de permisos pendientes por servicio (2; 5 para el token remoto heredado, también en las manos).
+- **Revocar** cierra su WebSocket y anula lo que tuviera esperando permiso.
+- **Gasto**: uso de nube por servicio y tope mensual opcional; agotado, solo modelos locales, y sin ninguno capaz, 429 `client_budget_exhausted`.
+- **Chat sin permisos de memoria o tareas**: no guarda, no consulta ni apunta nada, y lo dice.
+- **Errores con código** (`code` junto a `detail`) y autenticación documentada en OpenAPI.
+- **Manos**: no se crean nombres con caracteres invisibles o que invierten el texto; los que ya existen se muestran escapados en el diálogo.
+
+### Seguridad y privacidad (paquete G, T-106 y T-107; contrato 1.16)
+- **El servidor decide el alcance del token remoto** (Telegram, MCP), no el cliente: `server/access.py` cierra toda ruta que no esté decidida. Ya no lee notificaciones, sistema, tareas privadas ni conversaciones de la isla, y por el WebSocket solo recibe `reminder.due` y `nudge` aptos para salir.
+- **`/olvidar` desde Telegram** pide permiso en la isla. El token remoto no puede publicar `message` ni alertas con enlaces libres.
+- **Voz**: lo privado (o las respuestas con datos privados) solo se sintetiza con un motor local; sin él, llega como texto. Antes iba a edge-tts.
+- **Agenda**: fechas entre 2000 y 2100; una fecha absurda ya guardada no rompe la lista ni bloquea los demás avisos.
+- **Reinicio**: una respuesta en curso al reiniciar la conversación no se guarda en la nueva.
+- **Ollama** solo cuenta como local en este equipo y con modelos que no sean de nube; `local: true` para otra máquina tuya.
+- **Presupuesto**: suma los tokens de caché de Claude, los rechazos facturados y el razonamiento de Gemini; avisa si un proveedor no tiene precio.
+- Tope de cuerpo en todas las escrituras, mejor detección de contraseñas y `github_pat_`, y retirada de notificaciones cuyo reemplazo cae fuera del tope.
+- `scripts/tareas.py` reintenta si Windows bloquea un instante el archivo del tablero.
+
+### Seguridad (paquete D, cierra T-092)
+- **Orígenes estrictos activados**: solo la isla (`127.0.0.1:8766`/`localhost:8766`, o `MEKA_UI_PORT`) y el propio Core; `server.strict_origins: true`.
+- **Token del WebSocket fuera de la URL**: subprotocolo `meka.token.<token>` o cabecera; `?token=` queda obsoleto (`server.allow_query_token`) y los logs lo redactan.
+- **ffmpeg** con `-protocol_whitelist file,pipe`, lista de formatos de audio en `/v1/voice` y rechazo de listas de reproducción; el Core genera el nombre de las subidas.
+- **Límites** (`server.limits`): cuerpo JSON 256 KB (413), 5 permisos pendientes (429) y peticiones de escritura por minuto (240 completo, 60 remoto).
+- El chat ya no se registra antes de detectar datos sensibles; lo privado no se registra.
+- **Telegram** sin `ALLOWED_USER_IDS` deniega a todos (`telegram.allow_everyone` para abrirlo explícitamente).
+- `/v1/health` sin token solo dice si el Core está vivo y su versión.
+
+### Notificaciones, privacidad y presupuesto (T-102, T-032, T-010; contrato 1.15)
+- **Reemplazos de notificaciones**: cuando WhatsApp (u otra app de mensajería) reemplaza su aviso con otra ID y el mismo contenido, el Core publica un solo `system.notification` con `replaces` y `silent`; abrir o descartar funciona con la ID vieja y el modo concentración no lo cuenta.
+- **Telegram `/privado` y `/publico`**: la conversación pasa a usar solo el modelo local; volver a público reinicia la conversación.
+- **Presupuesto de la nube** (`cloud.budget`, desactivado con `monthly_usd: 0`): gasto estimado por tokens, `budget.low` al 80 % y al 100 %, y caída a modelos locales; `GET /v1/budget`.
+
+### Rendimiento (paquete F, cierra T-101)
+- winrt se importa en segundo plano; límite del token remoto a 120 escrituras/min con un reintento ante 429.
+
+### Rendimiento (paquete E, cierra T-100)
+- La primera lectura del sistema (música, batería, notificaciones) ya no retrasa el arranque: corre en segundo plano y publica los eventos de siempre al terminar.
+- Línea de log con el tiempo de cada fase del arranque; arranque medido en reposo: ~2,3 s.
+- Test del monitor en vivo de 30 s a 0,5 s; marcador `slow` para `pytest -m "not slow"` en local (la CI ejecuta todo).
+
+### Tablero
+- `cierra T-1, T-2 y T-3` en un commit cierra todas; avisos de tareas hechas con cambios sin commitear y de trabajo sin tarea en curso.
+- `tests/test_pet_modulos.py` vigila el frontend modular: módulos referenciados, orden de carga, `node --check` y tope de `innerHTML` con plantillas.
+
+### Documentación
+- Docs alineados con el token obligatorio, la poda de las manos y la isla con puerto fijo; `docs/AUDITORIA.md` pasa a `docs/historico/`.
 ### Robot de escritorio (ESP32-S3)
 - **`robot/`: firmware de MEKA Bot** ([guía](robot/README.md)): escucha al tocar la estrella, habla con la voz del personaje, pone 11 caras, hace gestos y dice los avisos. La lógica es C++ sin Arduino y se prueba en el PC, también contra un MEKA Core real (`tests/test_robot_firmware.py`). Ruedas apagadas de fábrica. Sin probar todavía en una placa.
 - **Firmware de MEKA Mecha** ([guía](robot/MECHA.md)): segundo cuerpo, con dos placas. La principal lleva cara (320 x 170), voz, cinco servos con corte de corriente por software, batería y sensores; la de la base, tres ruedas omnidireccionales y seis sensores de borde, y se para sola si no recibe órdenes. Comparte cerebro, voz y red con MEKA Bot. Ruedas apagadas de fábrica. Sin probar todavía en una placa.
@@ -12,15 +67,15 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 - **Sensor de inclinación (MPU-6050)**: las ruedas paran si el robot se levanta, se inclina o vuelca, y no arrancan sin ese sensor. Todo el I2C va en una sola tarea.
 - **`robot/piezas/`**: un STL por pieza, ya orientado sobre la cama, y una probeta para probar los encajes antes de imprimir lo grande. Dos bandejas nuevas sujetan la electrónica.
 - **`robot/COTIZACION.md`**: coste de imprimirlo y comprarlo todo, comparado con adaptar un kit hexápodo.
-- **El token remoto ya no recibe nada privado por el WebSocket** (`server/remote_feed.py`): antes le llegaban las notificaciones de Windows, los avisos privados y el detalle de los permisos. Ahora es una lista blanca. `POST /v1/chat` y `/v1/voice` con ese token se tratan siempre como `remote`.
+- El robot entra con el token remoto o con uno propio (`scripts/clientes.py crear robot`), en la conversación `remote:robot`. Por el WebSocket solo recibe recordatorios y avisos aptos para salir del equipo (`server/remote_view.py`): las caras de «agente trabajando», «permiso pendiente» y concentración están en el firmware, pero el Core ya no le manda esos eventos.
 - `speak_all` en `/v1/chat` y `/v1/voice`: sintetiza todas las frases, no solo las marcadas con `[AUDIO]`.
 - `GET /v1/audio/{id}?format=wav`: PCM mono de 16 bits y 16 kHz, sin decodificador en el microcontrolador.
-- `user: "me"` (el dueño) también vale en `/v1/chat` y `/v1/voice`. Contrato 1.15.
+- `user: "me"` (el dueño) también vale en `/v1/chat`, `/v1/voice` y `/v1/files`. Contrato 1.19.
 
 ### Agente de carpetas (Claude Agent SDK)
 - **`core/agent/`, `GET /v1/agent` y `POST /v1/agent/tasks`**: tareas de varios pasos sobre una carpeta autorizada (*«¿qué facturas hay de noviembre en Descargas?»*) con el [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview). Apagado por defecto (`agent.enabled`).
 - **Solo puede usar las manos de MEKA**: sin herramientas propias del SDK (ni terminal, ni escritura, ni web), solo `listar`, `leer` y `buscar` con las reglas de `hands`. `dontAsk` + hook `PreToolUse` niegan todo lo demás; no carga la configuración de Claude Code del equipo.
-- Privacidad y coste: nunca entra en carpetas `private`, se apaga con `ai.local_only`, rechaza tareas con datos sensibles, presupuesto y pasos máximos por tarea, una tarea a la vez y registro de cada ejecución (sin contenido). La mascota lo sigue con `agent.*`. Contrato 1.14.
+- Privacidad y coste: nunca entra en carpetas `private`, se apaga con `ai.local_only`, rechaza tareas con datos sensibles, presupuesto y pasos máximos por tarea, una tarea a la vez y registro de cada ejecución (sin contenido). La mascota lo sigue con `agent.*`. Solo con el token completo; respeta `cloud.budget` y su gasto cuenta en él. Contrato 1.19.
 - `claude-agent-sdk` en `requirements-cloud.txt`; requiere `ANTHROPIC_API_KEY`.
 
 ### Calidad del código
@@ -166,7 +221,7 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [1.1.0] — 2026-10-15
 
-Auditoría completa del proyecto. Detalle en [`docs/AUDITORIA.md`](docs/AUDITORIA.md).
+Auditoría completa del proyecto. Detalle en [`docs/historico/AUDITORIA.md`](docs/historico/AUDITORIA.md).
 
 ### Corregido
 - **El bot no arrancaba en una instalación limpia**: `python-telegram-bot==20.*` y `ollama` sin fijar entraban en conflicto por `httpx`; pip resolvía PTB 20.7 (sin `ReactionTypeEmoji`) y `ollama` 0.1.7 → `ImportError` al iniciar.

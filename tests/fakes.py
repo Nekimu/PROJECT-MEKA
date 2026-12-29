@@ -53,7 +53,7 @@ class FakeTTS:
         self.generated = []
         self.released = 0
 
-    async def generate_audio(self, text):
+    async def generate_audio(self, text, *, private=False):
         path = self.folder / f"audio_{len(self.generated)}.ogg"
         path.write_bytes(b"OggS" + text.encode())
         self.generated.append(text)

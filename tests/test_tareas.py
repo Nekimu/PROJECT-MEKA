@@ -95,7 +95,10 @@ def test_sync_actualiza_estados_desde_los_commits(board):
     commit(board, "core/b.py", "feat: manos de solo lectura, cierra T-004")
     db = datos.load()
     cambios = gitsync.sync(db)
-    assert sorted(cambios) == ["T-003 -> en_progreso", "T-004 -> hecha"]
+    assert len(cambios) == 2 and any(c.startswith("T-004 -> hecha") for c in cambios)
+    assert datos.find(db, "T-003")["estado"] == "pendiente"  # Mencionar no cambia el estado
+    assert datos.find(db, "T-003")["historial"][-1]["nota"].startswith("Mencionada en ")
+    assert datos.find(db, "T-004")["historial"][-1]["nota"].startswith("Cerrada por commit ")
     assert len(datos.find(db, "T-003")["commits"]) == 1
     assert gitsync.sync(db) == []  # Idempotente
 
@@ -198,3 +201,76 @@ def test_critica_va_primero(board):
     assert "CRÍTICAS" in tareas.vista.summary(db).splitlines()[0]
     tareas.vista.render(db)
     assert "fuga de datos" in (board / "coordinacion" / "TABLERO.md").read_text(encoding="utf-8")
+
+
+# --- El tablero no se desfasa de la realidad ---
+
+
+def _git(repo, *args):
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+
+def _abiertas(db, *ids):
+    for task_id in ids:
+        datos.find(db, task_id).update(estado="pendiente", commits=[])
+    datos.save(db)
+
+
+@pytest.mark.parametrize(
+    "mensaje",
+    [
+        "fix: algo, cierra T-003, T-004 y T-005",
+        "Closes T-003 / T-004 and T-005",
+        "FIXES: T-003, T-004, T-005",
+    ],
+)
+def test_cierre_automatico_de_varias_tareas(board, mensaje):
+    _abiertas(datos.load(), "T-003", "T-004", "T-005", "T-006")
+    commit(board, "core/a.py", mensaje + " (ver T-006)")
+    db = datos.load()
+    gitsync.sync(db)
+    for task_id in ("T-003", "T-004", "T-005"):
+        task = datos.find(db, task_id)
+        assert task["estado"] == "hecha"
+        assert task["historial"][-1]["nota"] == f"Cerrada por commit {task['commits'][0][:7]}"
+    mencionada = datos.find(db, "T-006")
+    assert mencionada["estado"] == "pendiente"
+    assert mencionada["historial"][-1]["nota"].startswith("Mencionada en ")
+
+
+def test_hecha_con_cambios_sin_commitear_avisa_y_sale_en_el_tablero(board, capsys):
+    commit(board, "core/base.py", "base")
+    tareas.main(["nueva", "--agente", "claude", "--titulo", "x", "--archivos", "core/base.py"])
+    task_id = datos.load()["tareas"][-1]["id"]
+    (board / "core" / "base.py").write_text("cambio pendiente", encoding="utf-8")
+    capsys.readouterr()
+    assert tareas.main(["estado", task_id, "hecha", "--agente", "claude"]) == 0  # No bloquea
+    assert "sin commitear" in capsys.readouterr().out
+    tareas.main(["tablero"])
+    assert "Hechas con cambios sin commitear" in (board / "coordinacion" / "TABLERO.md").read_text(
+        encoding="utf-8"
+    )
+    _git(board, "add", ".")
+    _git(board, "commit", "-q", "-m", "ok")
+    tareas.main(["tablero"])
+    assert "Hechas con cambios sin commitear" not in (
+        board / "coordinacion" / "TABLERO.md"
+    ).read_text(encoding="utf-8")
+
+
+def test_aviso_de_trabajo_sin_tarea(board, capsys):
+    db = datos.load()
+    for t in db["tareas"]:
+        if t["estado"] == "en_progreso":
+            t["estado"] = "pendiente"
+    datos.save(db)
+    commit(board, "pet/web/x.js", "cambio sin tarea")
+    avisos = tareas.avisos.trabajo_sin_tarea(datos.load(), "cambio sin tarea")
+    assert len(avisos) == 1 and "pet/…" in avisos[0] and "sin tarea en curso" in avisos[0]
+    # Sin commitear (hook-session) también
+    (board / "pet" / "web" / "y.js").write_text("y", encoding="utf-8")
+    assert tareas.avisos.trabajo_sin_tarea(datos.load())
+    # Con una tarea en curso del agente: sin aviso
+    nueva = datos.new_task(db, "antigravity", "isla")
+    datos.set_state(nueva, "en_progreso", "antigravity")
+    assert tareas.avisos.trabajo_sin_tarea(db, "cambio sin tarea") == []

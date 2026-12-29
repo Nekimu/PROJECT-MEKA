@@ -7,65 +7,24 @@ import wave
 
 import pytest
 
-from core.events import OUTBOUND_EVENTS, event
-from server.remote_feed import KEEP, SAFE, for_scope
+from core.clients import ClientStore
 from tests.test_server import AUTH, REMOTE, make_client, make_engine
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="FFmpeg no instalado")
 
 
-def remote(type_, **data):
-    return for_scope(event(type_, **data), "remote")
-
-
-def test_el_token_completo_lo_ve_todo():
-    message = event("system.notification", id=1, app="Correo", title="Secreto", time=1.0)
-    assert for_scope(message, "full") is message
-
-
-@pytest.mark.parametrize(
-    "type_,data",
-    [
-        ("system.notification", {"id": 1, "app": "Correo", "time": 1.0}),
-        ("system.notification_removed", {"id": 1}),
-        ("reminder.due", {"id": 1, "title": "t", "text": "médico", "private": True}),
-        ("nudge", {"text": "2 correos", "kind": "notifications", "tasks": 0}),
-        ("evento.futuro", {"text": "lo que sea"}),  # Lista blanca: lo desconocido no pasa
-    ],
-)
-def test_lo_privado_no_llega_al_remoto(type_, data):
-    assert remote(type_, **data) is None
-
-
-def test_el_remoto_sabe_que_pasa_pero_no_el_detalle():
-    assert remote("agent.working", task="leer nómina.pdf")["data"] == {}
-    assert remote("system.media", playing=True, title="Canción")["data"] == {"playing": True}
-    confirm = remote("agent.confirm", id="a", action="Borrar x", timeout=5, details={"p": "x"})
-    assert "Borrar" not in str(confirm) and "details" not in confirm["data"]
-    nudge = remote("nudge", text="privado", shareable="Tienes una tarea", kind="tasks")
-    assert nudge["data"]["text"] == "Tienes una tarea"
-
-
-def test_una_respuesta_dada_en_el_equipo_solo_deja_el_gesto():
-    assert remote("message", text="Tu clave", emotion="happy") == event("emotion", emotion="happy")
-    assert remote("message", text="Tu clave") is None
-    assert remote("message", text="Hola", emotion="happy", remote=True)["data"]["text"] == "Hola"
-
-
-def test_las_listas_solo_nombran_eventos_del_contrato():
-    assert SAFE | set(KEEP) <= OUTBOUND_EVENTS
-
-
-def test_el_websocket_remoto_no_recibe_notificaciones(tmp_path):
+def test_el_robot_recibe_solo_los_avisos_que_pueden_salir(tmp_path):
+    """La lista blanca es server/remote_view.py (tests/test_alcance_remoto.py)."""
     engine = make_engine(tmp_path)
     with (
         make_client(engine, token="secreto") as client,
-        client.websocket_connect("/v1/events?token=remoto") as ws,
+        client.websocket_connect("/v1/events", headers=REMOTE) as ws,
     ):
         ws.send_json({"type": "client.hello", "data": {"client": "robot"}})
         engine.bus.publish("system.notification", id=1, app="Correo", title="x", time=1.0)
-        client.post("/v1/events", json={"type": "budget.low"}, headers=AUTH)
-        assert ws.receive_json()["type"] == "budget.low"
+        engine.bus.publish("message", text="Tu clave", emotion="happy")
+        engine.bus.publish("reminder.due", id=1, title="Luz", text="Paga la luz", remote=True)
+        assert ws.receive_json()["data"]["text"] == "Paga la luz"
 
 
 def test_el_robot_entra_con_el_token_en_la_cabecera(tmp_path):
@@ -73,8 +32,8 @@ def test_el_robot_entra_con_el_token_en_la_cabecera(tmp_path):
         make_client(make_engine(tmp_path), token="secreto", host="0.0.0.0") as client,
         client.websocket_connect("/v1/events", headers=REMOTE) as ws,
     ):
-        client.post("/v1/events", json={"type": "budget.low"}, headers=AUTH)
-        assert ws.receive_json()["type"] == "budget.low"
+        client.app.state.engine.bus.publish("reminder.due", id=1, title="x", text="x", remote=True)
+        assert ws.receive_json()["type"] == "reminder.due"
 
 
 def _capture(engine):
@@ -91,7 +50,7 @@ def _capture(engine):
 def test_el_token_remoto_siempre_es_remoto_aunque_diga_que_no(tmp_path):
     engine = make_engine(tmp_path)
     seen = _capture(engine)
-    body = {"session": "robot:meka", "user": "me", "text": "hola", "remote": False}
+    body = {"session": "remote:robot", "user": "me", "text": "hola", "remote": False}
     with make_client(engine, token="secreto") as client:
         assert client.post("/v1/chat", json=body, headers=REMOTE).status_code == 200
         assert seen["remote"] is True and seen["user"] != "me"  # `me` = el dueño
@@ -105,7 +64,7 @@ def test_el_robot_habla_todas_las_frases(tmp_path):
         replies = client.post(
             "/v1/voice",
             files={"file": ("voz.wav", b"RIFF", "audio/wav")},
-            data={"session": "robot:meka", "user": "me", "speak_all": "true"},
+            data={"session": "remote:robot", "user": "me", "speak_all": "true"},
             headers=REMOTE,
         ).json()["replies"]
     assert [r["text"] for r in replies] == ["Hola", "¿Qué tal?"]
@@ -144,3 +103,23 @@ def test_un_audio_que_no_se_puede_convertir_no_deja_restos(tmp_path, monkeypatch
     with make_client(engine) as client:
         assert client.get(f"/v1/audio/{audio_id}?format=wav").status_code == 503
     assert not source.exists()
+
+
+def test_un_token_propio_para_el_robot_basta(tmp_path):
+    """README del robot: `clientes.py crear robot --scopes ...` y la misma sesión del firmware."""
+    engine = make_engine(tmp_path, "Hola")
+    with make_client(engine, token="secreto") as client:
+        store = client.app.state.clients = ClientStore(tmp_path / "clientes")
+        _, token = store.create("robot", ["chat", "voz", "tareas:leer", "avisos"])
+        headers = {"Authorization": f"Bearer {token}"}
+        reply = client.post(
+            "/v1/voice",
+            files={"file": ("voz.wav", b"RIFF", "audio/wav")},
+            data={"session": "remote:robot", "user": "me", "speak_all": "true"},
+            headers=headers,
+        )
+        assert reply.status_code == 200 and reply.json()["replies"][0]["audio"]
+        assert client.get("/v1/system", headers=headers).status_code == 403
+        with client.websocket_connect("/v1/events", headers=headers) as ws:
+            engine.bus.publish("reminder.due", id=1, title="x", text="x", remote=True)
+            assert ws.receive_json()["type"] == "reminder.due"

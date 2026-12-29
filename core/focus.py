@@ -72,6 +72,8 @@ class FocusMode:
             self.allow_apps, str(data.get("app", ""))
         ):
             return True  # App importante: pasa
+        if type_ == "system.notification" and data.get("silent"):
+            return False  # Un reemplazo no es una notificación nueva: no se cuenta
         if (
             type_ == "system.battery"
             and not data.get("charging")

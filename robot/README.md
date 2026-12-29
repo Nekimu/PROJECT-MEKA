@@ -23,7 +23,7 @@ El cuerpo de MEKA: un mini robot de escritorio con cara, audífonos, brazos y ru
 | Luz del pecho | Significa |
 |---|---|
 | Color de la cara, respirando | Todo bien |
-| Ámbar parpadeando | Un agente pide permiso: respóndele en la isla (el robot no puede aprobar) |
+| Ámbar parpadeando | Un agente pide permiso. Reservado: por privacidad, el Core no envía hoy este aviso al robot |
 | Gris | Sin conexión con MEKA Core |
 
 ## Preparar MEKA Core
@@ -35,11 +35,17 @@ El cuerpo de MEKA: un mini robot de escritorio con cara, audífonos, brazos y ru
      host: "0.0.0.0"
    ```
 
-2. Arranca MEKA y copia el **token remoto**: el contenido de `data/api_token_remote`.
+2. Crea un token solo para el robot; se muestra una vez y se puede revocar con `revocar robot`:
+
+   ```bash
+   python scripts/clientes.py crear robot --scopes chat,voz,memoria:leer,tareas:leer,tareas:escribir,avisos
+   ```
+
+   También vale el token remoto compartido (`data/api_token_remote`).
 3. Si Windows pregunta por el cortafuegos, permite solo **redes privadas**.
 
 > [!IMPORTANT]
-> El tráfico va por HTTP sin cifrar: úsalo solo en tu WiFi de casa, nunca abriendo el puerto en el router. Usa el token remoto, no el completo. Con él, el robot no recibe notificaciones de Windows, tareas privadas ni recuerdos privados, y no puede aprobar permisos.
+> El tráfico va por HTTP sin cifrar: úsalo solo en tu WiFi de casa, nunca abriendo el puerto en el router. Usa el token del robot (o el remoto), nunca el completo. Con él, el robot no recibe notificaciones de Windows, tareas privadas ni recuerdos privados, y no puede aprobar permisos. Lo privado solo se lee en voz alta con un motor de voz local; sin él, esa respuesta llega sin audio.
 
 ## Grabar el firmware
 

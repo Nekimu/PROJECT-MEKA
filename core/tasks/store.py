@@ -13,6 +13,8 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from core.tasks.when import valid_ts
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
     id          INTEGER PRIMARY KEY,
@@ -164,4 +166,9 @@ class TaskStore:
 def _task(row: sqlite3.Row) -> Task:
     data = dict(row)
     data["private"] = bool(data["private"])
+    # Una fila con una fecha imposible (inf, 1e20, texto) se lee como «sin fecha»: así no rompe
+    # la lista, la proactiva ni el JSON de la API
+    for column in ("due_at", "remind_at", "reminded_at"):
+        if not valid_ts(data[column], low=0):
+            data[column] = None
     return Task(**data)

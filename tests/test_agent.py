@@ -10,10 +10,12 @@ pytest.importorskip("claude_agent_sdk")
 from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock, ToolUseBlock
 
 from core.agent import ALLOWED_TOOLS, AgentError, FolderAgent
+from core.budget import Budget
 from core.events import EventBus
 from core.hands import Hands
 from core.persona import load_persona
 from core.runs import RunLog
+from tests.test_server import AUTH, REMOTE, make_client, make_engine
 
 PERSONA = load_persona("dva")
 
@@ -214,3 +216,24 @@ def test_one_task_at_a_time(tmp_path, monkeypatch):
         return e.value.status
 
     assert run(scenario()) == 409
+
+
+def test_el_agente_respeta_y_suma_al_presupuesto_de_la_nube(tmp_path, monkeypatch):
+    prices = {"claude": {"input_per_mtok": 1000, "output_per_mtok": 1000}}
+    budget = Budget(tmp_path / "gasto.db", {"monthly_usd": 1, "prices": prices})
+    agent, _, _ = make_agent(tmp_path, FakeQuery(result()), monkeypatch)
+    agent.budget = budget
+    run(agent.run("descargas", "resume"))  # 1500 + 200 tokens a 1000 USD/M = 1,70 USD
+    assert budget.spent() == pytest.approx(1.7)
+    with pytest.raises(AgentError) as e:
+        run(agent.run("descargas", "otra vez"))
+    assert e.value.status == 503 and "Presupuesto" in str(e.value)
+    budget.close()
+
+
+def test_el_token_remoto_no_puede_usar_el_agente(tmp_path):
+    with make_client(make_engine(tmp_path), token="secreto") as client:
+        body = {"folder": "descargas", "task": "hola"}
+        assert client.get("/v1/agent", headers=REMOTE).status_code == 403
+        assert client.post("/v1/agent/tasks", json=body, headers=REMOTE).status_code == 403
+        assert client.get("/v1/agent", headers=AUTH).status_code == 200

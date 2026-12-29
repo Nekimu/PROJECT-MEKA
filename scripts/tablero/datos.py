@@ -83,7 +83,14 @@ def save(db: dict):
     """Escritura atómica de tareas.json (TABLERO.md lo regenera vista.render)."""
     tmp = RUTAS.data.with_suffix(".tmp")
     tmp.write_text(json.dumps(db, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(RUTAS.data)
+    for intento in range(10):
+        try:
+            tmp.replace(RUTAS.data)
+            return
+        except PermissionError:  # Windows: otro programa (editor, antivirus) lo tiene abierto
+            if intento == 9:
+                raise
+            time.sleep(0.1)
 
 
 def find(db: dict, task_id: str) -> dict:

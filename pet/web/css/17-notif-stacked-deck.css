@@ -1,0 +1,248 @@
+/* Coupled stacked notification deck (#stageNotifList.is-stacked); returns cleanly to flex list when .is-stacked is absent */
+#stageNotifList.is-stacked {
+  --stack-peek-pad: 0px;
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  gap: 0;
+  isolation: isolate;
+  outline: none;
+  touch-action: pan-x;
+  user-select: none;
+  overflow-x: clip;
+  overflow-y: visible;
+  block-size: auto;
+  min-block-size: 0;
+  padding-block-end: var(--stack-peek-pad);
+  transition:
+    padding-block-end 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#stageNotifList.is-stacked:has(.notif-item[data-stack-pos="1"]) {
+  --stack-peek-pad: 8px;
+  padding-block-end: 8px;
+  block-size: auto;
+}
+
+#stageNotifList.is-stacked:has(.notif-item[data-stack-pos="2"]) {
+  --stack-peek-pad: 13px;
+  padding-block-end: 13px;
+  block-size: auto;
+}
+
+#stageNotifList.is-stacked:has(.notif-item[data-stack-pos="3"]) {
+  --stack-peek-pad: 18px;
+  padding-block-end: 18px;
+  block-size: auto;
+}
+
+#stageNotifList.is-stacked .notif-item {
+  --stack-y: 0px;
+  --stack-scale: 1;
+  --stack-opacity: 1;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+  margin: 0;
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgba(22, 26, 44, 0.97), rgba(14, 17, 29, 0.98));
+  border-color: rgba(255, 255, 255, 0.14);
+  border-block-start-color: rgba(255, 255, 255, 0.24);
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
+}
+
+#stageNotifList.is-stacked .notif-item[data-stack-pos="0"]:not(.is-dismissing) {
+  --stack-y: 0px;
+  --stack-scale: 1;
+  --stack-opacity: 1;
+  position: relative;
+  inset: auto;
+  block-size: auto;
+  min-block-size: 0;
+  max-block-size: 216px;
+  z-index: 6;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+  border-color: color-mix(in srgb, var(--brand-color, #c084fc) 36%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    0 8px 20px rgba(0, 0, 0, 0.30),
+    0 0 12px color-mix(in srgb, var(--brand-color, #c084fc) 20%, transparent);
+}
+
+#stageNotifList.is-stacked .notif-item:not([data-stack-pos="0"]),
+#stageNotifList.is-stacked .notif-item.is-dismissing {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: calc(100% - var(--stack-peek-pad, 0px));
+  max-block-size: calc(100% - var(--stack-peek-pad, 0px));
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+#stageNotifList.is-stacked .notif-item[data-stack-pos="1"] {
+  --stack-y: 6px;
+  --stack-scale: 0.955;
+  --stack-opacity: 0.78;
+  z-index: 5;
+  opacity: 0.78;
+  background: linear-gradient(155deg, rgba(19, 23, 39, 0.95), rgba(12, 14, 24, 0.96));
+  transform: translate3d(0, 6px, 0) scale(0.955);
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 6px 14px rgba(0, 0, 0, 0.22);
+}
+
+#stageNotifList.is-stacked .notif-item[data-stack-pos="2"] {
+  --stack-y: 12px;
+  --stack-scale: 0.91;
+  --stack-opacity: 0.5;
+  z-index: 4;
+  opacity: 0.5;
+  background: linear-gradient(155deg, rgba(15, 19, 34, 0.94), rgba(9, 11, 20, 0.95));
+  transform: translate3d(0, 12px, 0) scale(0.91);
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+}
+
+#stageNotifList.is-stacked .notif-item[data-stack-pos="3"] {
+  --stack-y: 17px;
+  --stack-scale: 0.865;
+  --stack-opacity: 0.24;
+  z-index: 3;
+  opacity: 0.24;
+  background: linear-gradient(155deg, rgba(12, 15, 27, 0.92), rgba(8, 9, 17, 0.94));
+  transform: translate3d(0, 17px, 0) scale(0.865);
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+#stageNotifList.is-stacked .notif-item[data-stack-pos="4"],
+#stageNotifList.is-stacked .notif-item:not([data-stack-pos="0"]):not([data-stack-pos="1"]):not([data-stack-pos="2"]):not([data-stack-pos="3"]):not([data-stack-pos="4"]) {
+  --stack-y: 21px;
+  --stack-scale: 0.825;
+  --stack-opacity: 0;
+  z-index: 2;
+  opacity: 0;
+  transform: translate3d(0, 21px, 0) scale(0.825);
+  pointer-events: none;
+}
+
+#stageNotifList.is-stacked .notif-item:not([data-stack-pos="0"]) > * {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#stageNotifList.is-stacked .notif-item:not([data-stack-pos="0"]) :is(button, a, input) {
+  pointer-events: none;
+}
+
+#stageNotifList.is-stacked .notif-item[data-stack-pos="0"]:hover {
+  border-color: color-mix(in srgb, var(--brand-color, #c084fc) 64%, rgba(255, 255, 255, 0.28));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 10px 24px rgba(0, 0, 0, 0.34),
+    0 0 18px color-mix(in srgb, var(--brand-color, #c084fc) 30%, transparent);
+}
+
+#stageNotifList.is-stacked .notif-item[data-stack-pos="1"]:hover,
+#stageNotifList.is-stacked .notif-item[data-stack-pos="2"]:hover,
+#stageNotifList.is-stacked .notif-item[data-stack-pos="3"]:hover {
+  opacity: calc(var(--stack-opacity) + 0.12);
+  transform: translate3d(0, calc(var(--stack-y) - 1.5px), 0) scale(calc(var(--stack-scale) + 0.008));
+  border-color: color-mix(in srgb, var(--brand-color, #c084fc) 46%, rgba(255, 255, 255, 0.24));
+}
+
+#stageNotifList.is-stacked .notif-item.is-dismissing {
+  z-index: 8;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: notif-stack-dismiss 0.2s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+#stageNotifList.is-stacked .notif-item.is-dismissing > * {
+  visibility: visible;
+  opacity: 1;
+}
+
+@keyframes notif-stack-dismiss {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(42%, -2px, 0) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stageNotifList.is-stacked .notif-item.is-dismissing {
+    animation: none;
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* Wrap-around glide animations for seamless cycling between front and back of 5-card stacks */
+.brief-stack__card.is-glide-out-up,
+#stageNotifList.is-stacked .notif-item.is-glide-out-up {
+  z-index: 7;
+  pointer-events: none;
+  animation: brief-stack-glide-out-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.brief-stack__card.is-glide-out-up > *,
+#stageNotifList.is-stacked .notif-item.is-glide-out-up > * {
+  visibility: visible;
+  opacity: 1;
+}
+
+.brief-stack__card.is-glide-in-front,
+#stageNotifList.is-stacked .notif-item.is-glide-in-front {
+  z-index: 7;
+  animation: brief-stack-glide-in-front 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes brief-stack-glide-out-up {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0) scale(0.96);
+  }
+}
+
+@keyframes brief-stack-glide-in-front {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+

@@ -1,7 +1,8 @@
 """Integración con git: estados a partir de los commits y control de áreas al commitear.
 
-un commit que menciona `T-003`                 -> en_progreso
-un commit con `cierra T-003` / `closes T-003`  -> hecha
+un commit que menciona `T-003`                 -> nota «Mencionada en <hash>» (sin cambiar estado)
+un commit con `cierra T-003` / `closes T-003`  -> hecha, nota «Cerrada por commit <hash>»
+(varias a la vez: `cierra T-003, T-004 y T-005`)
 """
 
 from __future__ import annotations
@@ -13,10 +14,9 @@ from pathlib import Path
 from . import datos
 
 REF = re.compile(r"\bT-(\d{3,})\b")
-CIERRE = re.compile(
-    r"\b(?:cierra|cerrada|completa|resuelve|closes?|fix(?:es)?|done)\s*:?\s+T-(\d{3,})\b",
-    re.IGNORECASE,
-)
+_VERBOS = r"(?:cierra|cerrada|completa|resuelve|closed?|closes|fix(?:es|ed)?|done)"
+_SEP = r"(?:\s*(?:,|&|/|\by\b|\band\b)\s*)"
+CIERRE = re.compile(rf"\b{_VERBOS}\s*:?\s+((?:T-\d{{3,}}\b{_SEP}?)+)", re.IGNORECASE)
 
 
 def git(*args: str) -> str:
@@ -39,20 +39,19 @@ def sync(db: dict, limit: int = 200) -> list[str]:
         if not record.strip():
             continue
         sha, author, message = [*record.strip().split("\x1f"), "", ""][:3]
-        closed = {f"T-{n}" for n in CIERRE.findall(message)}
+        closed = {f"T-{n}" for bloque in CIERRE.findall(message) for n in REF.findall(bloque)}
         for task_id in {f"T-{n}" for n in REF.findall(message)}:
             task = by_id.get(task_id)
             if not task or sha in task.setdefault("commits", []):
                 continue
             task["commits"].append(sha)
-            target = "hecha" if task_id in closed else None
-            if target is None and task["estado"] in ("pendiente", "bloqueada"):
-                target = "en_progreso"
-            nota = f"commit {sha[:7]}: {message.strip().splitlines()[0][:80]}"
-            if target and datos.set_state(task, target, f"git ({author})", nota):
-                changes.append(f"{task_id} -> {target}")
+            corto, por = sha[:7], f"git ({author})"
+            if task_id in closed and task["estado"] not in datos.CERRADOS:
+                datos.set_state(task, "hecha", por, f"Cerrada por commit {corto}")
+                changes.append(f"{task_id} -> hecha (commit {corto})")
             else:
-                task["actualizada"] = datos.now()
+                datos.set_state(task, task["estado"], por, f"Mencionada en {corto}")
+                changes.append(f"{task_id} nota: mencionada en {corto}")
     return changes
 
 

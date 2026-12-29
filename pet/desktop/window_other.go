@@ -5,9 +5,16 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"os/exec"
 	"runtime"
 )
+
+func setActiveLocalUIAddr(_ string) {}
+
+func serveRadarDashboardView(w http.ResponseWriter, r *http.Request) {
+	http.NotFound(w, r)
+}
 
 func attachConsoleIfNeeded(_ Config) {}
 
