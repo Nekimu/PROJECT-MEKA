@@ -90,8 +90,16 @@ def test_ruta_inexistente_y_metodo_no_admitido(client):
     assert missing.status_code == 404
     assert missing.json() == {"detail": "Not Found", "code": "not_found"}
     method = client.delete("/v1/health")
-    assert method.status_code == 405 and method.headers["Allow"] == "GET"
+    # FastAPI 0.170 responde también a HEAD en las rutas GET
+    allowed = set(method.headers["Allow"].split(", "))
+    assert method.status_code == 405 and {"GET"} <= allowed <= {"GET", "HEAD"}
     assert method.json() == {"detail": "Method Not Allowed", "code": "invalid_request"}
+
+
+def test_head_no_se_salta_los_permisos(client):
+    """403 con el FastAPI que atiende HEAD; 405 con los anteriores. Nunca 200."""
+    for path in ("/v1/system", "/v1/agent", "/v1/confirmations"):
+        assert client.head(path, headers=REMOTE).status_code in (403, 405), path
 
 
 def test_validacion_sin_infinitos(client):
