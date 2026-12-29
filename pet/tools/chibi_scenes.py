@@ -18,12 +18,22 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+try:
+    from pet.tools.chibi_hair import _max_filter_mask, extract_long_hair_back
+except ImportError:
+    from chibi_hair import _max_filter_mask, extract_long_hair_back
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 SKINS_DIR = ROOT / "pet" / "web" / "skins"
 SCENES_DIR = ROOT / "pet" / "web" / "scenes"
 
 SIZE_BUDGET_KB: dict[str, float] = {
-    "bg": 45.0, "fg": 40.0, "hair_back": 30.0, "body": 65.0, "head": 80.0, "outfit": 65.0,
+    "bg": 45.0,
+    "fg": 40.0,
+    "hair_back": 30.0,
+    "body": 65.0,
+    "head": 80.0,
+    "outfit": 65.0,
 }
 
 
@@ -88,7 +98,11 @@ def shift_image(im: Image.Image, dx: int = 0, dy: int = 0) -> Image.Image:
 
 
 def split_body_and_head(
-    im: Image.Image, neck_y: int = 178, center_x: int = 160, outer_lift: int = 12, overlap_px: int = 4
+    im: Image.Image,
+    neck_y: int = 178,
+    center_x: int = 160,
+    outer_lift: int = 12,
+    overlap_px: int = 4,
 ) -> tuple[Image.Image, Image.Image]:
     """Divide un sprite en `(body_pose, head_variant)` con frontera curva bajo el mentón."""
     arr = np.asarray(im, dtype=np.float32)
@@ -104,99 +118,12 @@ def split_body_and_head(
     )
 
 
-def _morph_clean(mask: np.ndarray) -> np.ndarray:
-    m_im = Image.fromarray(np.where(mask, 255, 0).astype(np.uint8), mode="L")
-    opened = m_im.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
-    return mask & (np.asarray(opened) > 128)
-
-
 def measure_neck_x(im: Image.Image, neck_y: int) -> int:
     """Calcula la coordenada X media del cuello/hombros para centrar el sprite en x=160."""
     arr = np.asarray(im)
     band = arr[max(0, neck_y + 2) : min(arr.shape[0], neck_y + 18), 115:205, 3]
     _, xs = np.where(band > 80)
     return round(115 + float(xs.mean())) if len(xs) else 160
-
-
-def _keep_connected_to_torso(mask: np.ndarray, seed_x: int, seed_y: int) -> np.ndarray:
-    h, w = mask.shape
-    padded = Image.new("L", (w + 2, h + 2), 0)
-    padded.paste(Image.fromarray(np.where(mask, 255, 0).astype(np.uint8), mode="L"), (1, 1))
-    sy0, sy1 = max(0, seed_y - 12), min(h, seed_y + 30)
-    sx0, sx1 = max(0, seed_x - 16), min(w, seed_x + 16)
-    ys, xs = np.where(mask[sy0:sy1, sx0:sx1])
-    if len(ys) == 0:
-        return mask
-    ImageDraw.floodfill(padded, (int(sx0 + xs[0]) + 1, int(sy0 + ys[0]) + 1), 128)
-    return np.asarray(padded)[1:-1, 1:-1] == 128
-
-
-def extract_long_hair_back(
-    im: Image.Image, start_y: int = 178, skin_id: str = "hana"
-) -> tuple[Image.Image, Image.Image]:
-    """Separa melena trasera (`Layer 1a`) con solape superior suave y cuerpo limpio sin residuos."""
-    arr = np.asarray(im, dtype=np.float32)
-    h, w, _ = arr.shape
-    r, g, b, a = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
-    yy, xx = np.mgrid[0:h, 0:w]
-    luma = 0.299 * r + 0.587 * g + 0.114 * b
-    chroma = np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)
-    is_ink = (a > 24) & (luma < 82) & (chroma < 24)
-
-    neck_ref = start_y + (4 if skin_id == "marin" else 18)
-    cut_top, overlap_top = neck_ref - 20, neck_ref - 44
-
-    if skin_id == "marin":
-        is_cloth = (b > r - 8) | (chroma < 30)
-        is_skin = (r > 188) & (g > 148) & (b > 122) & ((r - b) < 68)
-        is_hair = (a > 40) & (~is_ink) & (~is_cloth) & (~is_skin) & (r >= 115) & (r >= b + 20) & (g >= 50)
-        is_hair_ink = (a > 24) & (~is_cloth) & (~is_skin) & (r >= b + 12) & (luma < 100)
-        max_y, inner_x = 250, 22
-    else:
-        is_suit_pink = (r > 175) & (b > 105)
-        is_skin = (r > 190) & (g > 155)
-        is_hair = (a > 40) & (~is_ink) & (~is_suit_pink) & (~is_skin) & (r >= b + 12) & (r < 165) & (g < 120) & (b < 110)
-        is_hair_ink = is_hair
-        max_y, inner_x = 268, 24
-
-    in_flank = (yy >= cut_top) & (yy <= max_y) & (np.abs(xx - 160) >= inner_x)
-    body_hair_core = _morph_clean(is_hair & in_flank)
-    body_core = (a > 40) & (~is_ink) & (~body_hair_core) & (~(is_hair_ink & in_flank)) & (yy >= cut_top)
-    near_hair = _max_filter_mask(body_hair_core, 13)
-    near_body = _max_filter_mask(body_core, 5 if skin_id == "marin" else 7)
-
-    erase_mask = body_hair_core | (is_hair_ink & in_flank & (~near_body)) | (near_hair & (~near_body) & (is_ink | (a <= 90)) & (yy >= cut_top))
-    clean_front = arr.copy()
-    clean_front[erase_mask, 3] = 0.0
-    torso_ok = _keep_connected_to_torso((clean_front[:, :, 3] > 24) & (yy >= cut_top), 160, neck_ref + 24)
-    clean_front[(yy >= cut_top) & (~torso_ok), 3] = 0.0
-
-    upper_hair = _morph_clean(is_hair & (yy >= overlap_top) & (yy < cut_top) & (np.abs(xx - 160) >= 18))
-    full_hair_core = body_hair_core | upper_hair
-    near_full = _max_filter_mask(full_hair_core, 9)
-    hb_mask = (full_hair_core | ((is_ink | is_hair_ink) & near_full)) & (yy >= overlap_top) & (yy <= max_y)
-    # Limpiar motas diminutas aisladas en hair_back (ej. reflejos bajo puntas)
-    hb_mask = hb_mask & _max_filter_mask(_morph_clean(full_hair_core), 9)
-
-    hb = np.zeros_like(arr)
-    hb[hb_mask] = arr[hb_mask]
-    if np.any(full_hair_core):
-        shaded = full_hair_core & (yy >= neck_ref - 4) & (yy <= neck_ref + 24)
-        med_rgb = np.percentile(arr[shaded if np.any(shaded) else full_hair_core, :3], 30, axis=0)
-        for y_row in range(max(overlap_top + 6, neck_ref - 34), min(h, neck_ref + 22)):
-            row_xs = np.where(hb_mask[y_row])[0]
-            if len(row_xs) >= 2 and int(row_xs.max() - row_xs.min()) > 40:
-                lx, rx = int(row_xs.min()), int(row_xs.max())
-                gap = hb[y_row, lx : rx + 1, 3] < 200
-                hb[y_row, lx : rx + 1, :3][gap] = med_rgb
-                hb[y_row, lx : rx + 1, 3][gap] = 255.0
-
-    t = np.clip((yy.astype(np.float32) - float(overlap_top)) / 18.0, 0.0, 1.0)
-    hb[:, :, 3] *= t * t * (3.0 - 2.0 * t)
-    return (
-        Image.fromarray(np.clip(hb, 0, 255).astype(np.uint8), mode="RGBA"),
-        Image.fromarray(np.clip(clean_front, 0, 255).astype(np.uint8), mode="RGBA"),
-    )
 
 
 def build_fullbody_pijama(full_body_im: Image.Image, variant: str = "kiriko") -> Image.Image:
@@ -237,11 +164,6 @@ def build_fullbody_pijama(full_body_im: Image.Image, variant: str = "kiriko") ->
         if sx < out.width and sy < out.height and out.getpixel((sx, sy))[3] > 180:
             draw.polygon([(sx + dx, sy + dy) for dx, dy in star_offsets], fill=(253, 224, 71, 230))
     return out
-
-
-def _max_filter_mask(mask: np.ndarray, size: int) -> np.ndarray:
-    im = Image.fromarray(mask.astype(np.uint8) * 255, mode="L").filter(ImageFilter.MaxFilter(size))
-    return np.asarray(im) > 128
 
 
 def feather_prop_edges(im: Image.Image, bottom_px: int = 36, side_px: int = 26) -> Image.Image:
@@ -289,8 +211,12 @@ def remove_chroma_bg(im: Image.Image, chroma: str = "green") -> Image.Image:
     )
     if np.any(enclosed):
         bg_mask = bg_mask | (_max_filter_mask(enclosed, 3) & cand)
-    eroded = Image.fromarray((~bg_mask).astype(np.uint8) * 255, mode="L").filter(ImageFilter.MinFilter(3))
-    smooth_a = np.asarray(eroded.filter(ImageFilter.GaussianBlur(radius=0.7)), dtype=np.float32) / 255.0
+    eroded = Image.fromarray((~bg_mask).astype(np.uint8) * 255, mode="L").filter(
+        ImageFilter.MinFilter(3)
+    )
+    smooth_a = (
+        np.asarray(eroded.filter(ImageFilter.GaussianBlur(radius=0.7)), dtype=np.float32) / 255.0
+    )
     smooth_a = np.where(smooth_a < 0.08, 0.0, np.clip(smooth_a * 1.12, 0.0, 1.0))
     rim = _max_filter_mask(bg_mask, 5) & (~bg_mask)
     clean = np.asarray(rgba, dtype=np.float32).copy()
@@ -336,7 +262,9 @@ def align_designed_head(
         is_skin = (a > 120) & (r > 195) & (g > 155) & (b > 130) & ((r - b) < 68)
         band = is_skin[:, max(0, cx - int(cw * 0.08)) : min(cw, cx + int(cw * 0.08))]
         skin_ys = np.where(band)[0]
-        chin_y = min(ch - 1, int(skin_ys.max()) + max(4, round(ch * 0.022))) if len(skin_ys) else ch - 1
+        chin_y = (
+            min(ch - 1, int(skin_ys.max()) + max(4, round(ch * 0.022))) if len(skin_ys) else ch - 1
+        )
         norm_dx = (xx - cx) / max(1.0, cw * 0.34)
         chin_curve = chin_y - 0.015 * ch * (norm_dx**2)
         under_chin = (yy > chin_curve) & (np.abs(xx - cx) < cw * 0.34) & (~is_skin)
@@ -345,10 +273,14 @@ def align_designed_head(
         if np.any(shaded_back):
             near_cl = _max_filter_mask(shaded_back, 9)
             luma_c = 0.299 * r + 0.587 * g + 0.114 * b
-            crop_arr[near_cl & (yy > chin_curve + 4) & (np.abs(xx - cx) < cw * 0.30) & (luma_c < 90), 3] = 0.0
+            crop_arr[
+                near_cl & (yy > chin_curve + 4) & (np.abs(xx - cx) < cw * 0.30) & (luma_c < 90), 3
+            ] = 0.0
         scale = min(ref_h / max(1.0, float(chin_y)), (ref_w / cw) * 1.04)
         nw, nh = max(1, round(cw * scale)), max(1, round(ch * scale))
-        resized = Image.fromarray(crop_arr.astype(np.uint8), "RGBA").resize((nw, nh), Image.Resampling.LANCZOS)
+        resized = Image.fromarray(crop_arr.astype(np.uint8), "RGBA").resize(
+            (nw, nh), Image.Resampling.LANCZOS
+        )
         canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         canvas.alpha_composite(resized, (ref_cx - nw // 2, ref_bottom - round(chin_y * scale)))
         c_arr = np.asarray(canvas, dtype=np.float32).copy()
@@ -360,10 +292,14 @@ def align_designed_head(
 
     scale = ref_h / ch
     nw, nh = max(1, round(cw * scale)), max(1, round(ch * scale))
-    resized = Image.fromarray(crop_arr.astype(np.uint8), "RGBA").resize((nw, nh), Image.Resampling.LANCZOS)
+    resized = Image.fromarray(crop_arr.astype(np.uint8), "RGBA").resize(
+        (nw, nh), Image.Resampling.LANCZOS
+    )
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     canvas.alpha_composite(resized, (ref_cx - nw // 2, ref_bottom - nh))
-    _, clipped_head = split_body_and_head(canvas, neck_y=neck_y, outer_lift=outer_lift, overlap_px=4)
+    _, clipped_head = split_body_and_head(
+        canvas, neck_y=neck_y, outer_lift=outer_lift, overlap_px=4
+    )
     return clipped_head
 
 
@@ -372,7 +308,9 @@ def normalize_kiriko_sofa_pose(sofa_im: Image.Image, ref_work_im: Image.Image) -
     s_arr, r_arr = np.asarray(sofa_im), np.asarray(ref_work_im)
     sy, _ = np.where(s_arr[:186, :, 3] > 40)
     ry, _ = np.where(r_arr[:182, :, 3] > 40)
-    scale = float(np.clip(float(ry.max() - ry.min()) / max(1.0, float(sy.max() - sy.min())), 0.88, 1.0))
+    scale = float(
+        np.clip(float(ry.max() - ry.min()) / max(1.0, float(sy.max() - sy.min())), 0.88, 1.0)
+    )
     nw, nh = round(sofa_im.width * scale), round(sofa_im.height * scale)
     scaled = sofa_im.resize((nw, nh), Image.Resampling.LANCZOS)
     scy, _ = np.where(np.asarray(scaled)[: int(185 * scale), :, 3] > 40)
@@ -387,14 +325,23 @@ def save_scene_webp(im: Image.Image, path: Path, category: str, quality: int = 8
     im.save(path, format="WEBP", quality=quality, method=6, minimize_size=True)
     kb = path.stat().st_size / 1024.0
     if kb > SIZE_BUDGET_KB[category]:
-        raise ValueError(f"{path.name} supera presupuesto {category}: {kb:.1f} KB > {SIZE_BUDGET_KB[category]:.1f} KB")
+        raise ValueError(
+            f"{path.name} supera presupuesto {category}: {kb:.1f} KB > {SIZE_BUDGET_KB[category]:.1f} KB"
+        )
     return kb
 
 
 def _find_head_source(heads_dir: Path | None, skin_id: str, variant: str) -> Path | None:
     if not heads_dir or not heads_dir.is_dir():
         return None
-    return next((p for ext in (".png", ".webp", ".jpg", ".jpeg") if (p := heads_dir / f"{skin_id}_{variant}{ext}").is_file()), None)
+    return next(
+        (
+            p
+            for ext in (".png", ".webp", ".jpg", ".jpeg")
+            if (p := heads_dir / f"{skin_id}_{variant}{ext}").is_file()
+        ),
+        None,
+    )
 
 
 def _compile_character_parts(
@@ -403,12 +350,18 @@ def _compile_character_parts(
     s_dir = skins_dir / spec.skin_id
     idle_s = shift_image(load_rgba(s_dir / "idle.webp", size=size), 0, spec.shift_y)
     sleep_s = shift_image(load_rgba(s_dir / "sleeping.webp", size=size), 0, spec.shift_y)
-    probe = extract_long_hair_back(idle_s, spec.hair_start_y, spec.skin_id)[1] if spec.has_long_hair else idle_s
+    probe = (
+        extract_long_hair_back(idle_s, spec.hair_start_y, spec.skin_id)[1]
+        if spec.has_long_hair
+        else idle_s
+    )
     center_dx = 160 - measure_neck_x(probe, spec.neck_y)
     idle_s, sleep_s = shift_image(idle_s, center_dx, 0), shift_image(sleep_s, center_dx, 0)
 
     if spec.skin_id == "kiriko" and (clean_dir / "kiriko_pose_sofa.webp").is_file():
-        sofa_s = normalize_kiriko_sofa_pose(load_rgba(clean_dir / "kiriko_pose_sofa.webp", size=size), idle_s)
+        sofa_s = normalize_kiriko_sofa_pose(
+            load_rgba(clean_dir / "kiriko_pose_sofa.webp", size=size), idle_s
+        )
         sofa_s = shift_image(sofa_s, 160 - measure_neck_x(sofa_s, spec.neck_y), 0)
     else:
         sofa_s = idle_s
@@ -416,7 +369,11 @@ def _compile_character_parts(
     hair_back_im: Image.Image | None = None
     if spec.has_long_hair:
         hair_back_im, idle_front = extract_long_hair_back(idle_s, spec.hair_start_y, spec.skin_id)
-        sofa_front = idle_front if sofa_s is idle_s else extract_long_hair_back(sofa_s, spec.hair_start_y, spec.skin_id)[1]
+        sofa_front = (
+            idle_front
+            if sofa_s is idle_s
+            else extract_long_hair_back(sofa_s, spec.hair_start_y, spec.skin_id)[1]
+        )
     else:
         idle_front, sofa_front = idle_s, sofa_s
 
@@ -429,7 +386,10 @@ def _compile_character_parts(
         s_dir / "bodies" / "standing.webp": (body_stand, "body"),
         s_dir / "bodies" / "seated_desk.webp": (body_stand, "body"),
         s_dir / "bodies" / "seated_sofa_pad.webp": (body_sofa, "body"),
-        s_dir / "outfits" / "pijama.webp": (build_fullbody_pijama(body_stand, spec.skin_id), "outfit"),
+        s_dir / "outfits" / "pijama.webp": (
+            build_fullbody_pijama(body_stand, spec.skin_id),
+            "outfit",
+        ),
         s_dir / "heads" / "default.webp": (head_default, "head"),
         s_dir / "heads" / "sleep_cozy.webp": (head_sleep, "head"),
     }
@@ -454,7 +414,10 @@ def _compile_character_parts(
 
 
 def compile_scenes_from_clean_dir(
-    clean_dir: Path, size: int = 320, scenes_dir: Path = SCENES_DIR, skins_dir: Path = SKINS_DIR,
+    clean_dir: Path,
+    size: int = 320,
+    scenes_dir: Path = SCENES_DIR,
+    skins_dir: Path = SKINS_DIR,
     heads_dir: Path | None = None,
 ) -> dict[Path, float]:
     """Compila e instala props compartidos y piezas Paper-Doll v2.1 en `pet/web/`."""

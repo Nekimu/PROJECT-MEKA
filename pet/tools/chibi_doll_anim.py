@@ -76,7 +76,9 @@ def _atomic_replace(tmp: Path, path: Path) -> None:
             time.sleep(0.18)
 
 
-def save_static_webp(im: Image.Image, path: Path, category: str, quality: int = 86) -> tuple[float, int]:
+def save_static_webp(
+    im: Image.Image, path: Path, category: str, quality: int = 86
+) -> tuple[float, int]:
     """Guarda WebP estático (1 frame) de forma atómica validando presupuesto."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp.webp")
@@ -85,7 +87,9 @@ def save_static_webp(im: Image.Image, path: Path, category: str, quality: int = 
         im.save(tmp, format="WEBP", quality=quality, method=6, minimize_size=True)
         kb = tmp.stat().st_size / 1024.0
         if kb > budget:
-            raise ValueError(f"{path.name} supera presupuesto {category}: {kb:.1f} KB > {budget:.1f} KB")
+            raise ValueError(
+                f"{path.name} supera presupuesto {category}: {kb:.1f} KB > {budget:.1f} KB"
+            )
         _atomic_replace(tmp, path)
         return kb, 1
     finally:
@@ -121,7 +125,9 @@ def save_animated_webp(
     finally:
         if tmp.exists():
             tmp.unlink(missing_ok=True)
-    raise ValueError(f"{path.name} supera presupuesto {category}: {last_kb:.1f} KB > {budget:.1f} KB")
+    raise ValueError(
+        f"{path.name} supera presupuesto {category}: {last_kb:.1f} KB > {budget:.1f} KB"
+    )
 
 
 def apply_headset_led_pulse(head_im: Image.Image, neck_y: int, strength: float) -> Image.Image:
@@ -202,7 +208,11 @@ def _align_pack_frame_to_neck(
 ) -> tuple[Image.Image, Image.Image, Image.Image | None]:
     """Centra un fotograma del pack sobre `x=160` y devuelve `(full_centered, front_clean, hair_back)`."""
     shifted = shift_image(frame, 0, spec.shift_y)
-    probe = extract_long_hair_back(shifted, spec.hair_start_y, spec.skin_id)[1] if spec.has_long_hair else shifted
+    probe = (
+        extract_long_hair_back(shifted, spec.hair_start_y, spec.skin_id)[1]
+        if spec.has_long_hair
+        else shifted
+    )
     dx = 160 - measure_neck_x(probe, spec.neck_y)
     centered = shift_image(shifted, dx, 0)
     if spec.has_long_hair:
@@ -308,7 +318,9 @@ def build_animated_doll_for_skin(
         heads_headset = [
             apply_headset_led_pulse(
                 _align_head_to_ref(
-                    split_body_and_head(_get(idx)[0], neck_y=spec.neck_y, outer_lift=spec.outer_lift)[1],
+                    split_body_and_head(
+                        _get(idx)[0], neck_y=spec.neck_y, outer_lift=spec.outer_lift
+                    )[1],
                     head_ref,
                 ),
                 spec.neck_y,
