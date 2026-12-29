@@ -385,9 +385,9 @@ html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #briefAvatar #s
   inline-size: 28px;
   block-size: 28px;
   border-radius: 8px;
-  object-fit: cover;
-  object-position: center;
-  padding: 0;
+  object-fit: contain;
+  object-position: center bottom;
+  padding: 1px;
   background: rgba(255, 255, 255, 0.08);
   image-rendering: auto;
   border: 1px solid rgba(255, 255, 255, 0.22);

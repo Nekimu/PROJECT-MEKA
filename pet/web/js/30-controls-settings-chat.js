@@ -280,10 +280,7 @@
       if (updated.skin && updated.skin !== S.pet.skin) {
         S.pet.skin = updated.skin;
         F.preload(F.skin());
-        if (els.miniThumb) {
-          const thumbSrc = typeof F.miniThumbSrcFor === "function" ? F.miniThumbSrcFor(S.current) : F.skin().sprites.idle;
-          if (thumbSrc) els.miniThumb.src = thumbSrc;
-        }
+        F.syncMiniThumb?.();
         F.renderPixel();
         F.show(S.current);
         F.updateStageBadges();

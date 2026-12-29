@@ -144,7 +144,7 @@
     },
     "agent.done": (d) => {
       S.agentWorking = false;
-      if (!S.pet.sleeping) S.base = "idle";
+      if (!S.pet.sleeping) S.base = typeof F.computeEffectiveBase === "function" ? F.computeEffectiveBase() : "idle";
       if (!S.focusActive) {
         F.play("celebrate", d.summary || F.line("celebrate"), {
           directToDock: true,
@@ -152,12 +152,12 @@
           dockBadge: "✅ Completado",
         });
       } else {
-        F.show("idle");
+        F.show(S.base);
       }
     },
     "agent.error": (d) => {
       S.agentWorking = false;
-      if (!S.pet.sleeping) S.base = "idle";
+      if (!S.pet.sleeping) S.base = typeof F.computeEffectiveBase === "function" ? F.computeEffectiveBase() : "idle";
       F.play("error");
       F.say(d.message || F.line("error"), {
         forceExpand: Boolean(S.pet.autoExpandEvents),
@@ -284,6 +284,10 @@
         F.hideProactiveAlert();
       }
       F.fetchPendingTasks();
+    },
+    "backup.status": (d = {}) => {
+      const status = String(d?.status || d?.state || (d?.ok === false ? "error" : "ok"));
+      F.logActivity?.("backup.status", status);
     },
     "radar.alert": (d) => F.showRadarAlert(d),
   };

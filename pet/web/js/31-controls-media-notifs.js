@@ -42,9 +42,6 @@
           S.activeMediaSyncedPos = nextSec;
           S.activeMediaSyncedAt = S.activeMedia.playing ? Date.now() : 0;
           F.renderMediaProgress();
-          if (typeof window.mekaMediaSeek === "function") {
-            Promise.resolve(window.mekaMediaSeek(Math.round(nextSec))).catch(() => {});
-          }
         } else {
           if (els.mediaBarFill) els.mediaBarFill.style.inlineSize = pctStr;
           if (els.mediaProgressNative) els.mediaProgressNative.value = ratio * 100;

@@ -60,6 +60,8 @@
       delete els.body.dataset.scene;
       delete els.body.dataset.head;
       delete els.body.dataset.pose;
+      delete els.body.dataset.headExpr;
+      delete els.body.dataset.headMotion;
       S.activeHeadKey = "default";
       els.body.style.removeProperty("--scene-offset-x");
       els.body.style.removeProperty("--scene-offset-y");
@@ -70,6 +72,7 @@
     setImgLayer(els.petHead, "", false);
     setImgLayer(els.petSceneFg, "", false);
     if (els.petSceneFx) els.petSceneFx.hidden = true;
+    if (els.petHeadEmote) els.petHeadEmote.hidden = true;
     const baseSprite = typeof F.spriteFor === "function" ? F.spriteFor(S.current || "idle") : "";
     if (els.img && baseSprite && els.img.getAttribute("src") !== baseSprite) {
       els.img.src = baseSprite;
@@ -117,7 +120,7 @@
     if (S.activeWindowsContext === "gaming") {
       return { sceneId: "sofa_gaming", fgKey: "gamepad", headKey: "gaming_headset" };
     }
-    if (S.activeWindowsContext === "coding" || S.agentWorking) {
+    if (S.activeWindowsContext === "coding" || S.activeWindowsContext === "meeting" || S.agentWorking || S.focusActive) {
       return { sceneId: "desk_pc", fgKey: "laptop_code", headKey: "focus_glasses" };
     }
     if (S.activeMedia?.playing) {
@@ -145,14 +148,14 @@
       const sc = cat.scenes[scId];
       const fgKey = trigger.fgKey && sc.fgVariants?.[trigger.fgKey] ? trigger.fgKey : sc.defaultFg;
       const fgSrc = fgKey ? sc.fgVariants?.[fgKey] || "" : "";
-      const candidates = [
-        explicitHead,
-        trigger.headKey,
-        outfitSpec?.defaultHead,
-        sc.recommendedHead,
-        "default",
-      ];
-      const resolvedHeadKey = candidates.find((k) => k && parts?.heads?.[k]) || "default";
+      const resolvedHeadKey = typeof F.resolveHeadStyle === "function"
+        ? F.resolveHeadStyle(st, {
+          skinId,
+          triggerHeadKey: trigger.headKey,
+          outfitDefaultHead: outfitSpec?.defaultHead,
+          sceneRecommendedHead: sc.recommendedHead,
+        })
+        : ([explicitHead, trigger.headKey, outfitSpec?.defaultHead, sc.recommendedHead, "default"].find((k) => k && parts?.heads?.[k]) || "default");
       const bodySrc =
         outfitSpec?.bodies?.[sc.bodyPose] || parts?.bodies?.[sc.bodyPose] || "";
       const headSrc = parts?.heads?.[resolvedHeadKey] || parts?.heads?.default || "";
@@ -198,12 +201,9 @@
 
     // Disfraz de cuerpo completo sin escena (ej. kiriko_pijama en idle de pie)
     if (outfitSpec?.fullBody && parts?.heads) {
-      const headKey =
-        explicitHead && parts.heads[explicitHead]
-          ? explicitHead
-          : st === "sleeping"
-            ? "sleep_cozy"
-            : "default";
+      const headKey = typeof F.resolveHeadStyle === "function"
+        ? F.resolveHeadStyle(st, { skinId })
+        : (explicitHead && parts.heads[explicitHead] ? explicitHead : (st === "sleeping" ? "sleep_cozy" : "default"));
       const headSrc = parts.heads[headKey] || parts.heads.default || "";
       if (headSrc) {
         return {
@@ -226,16 +226,19 @@
 
     // Cabeza intercambiable activa de pie sin escena ni disfraz
     if (explicitHead && parts?.bodies?.standing && parts?.heads?.[explicitHead]) {
+      const standingHeadKey = typeof F.resolveHeadStyle === "function"
+        ? F.resolveHeadStyle(st, { skinId })
+        : explicitHead;
       return {
         mode: "paperdoll_standing",
         sceneId: null,
         fgKey: null,
-        headKey: explicitHead,
+        headKey: standingHeadKey,
         bodyPose: "standing",
         bgSrc: "",
         hairBackSrc: parts.hairBack || "",
         bodySrc: parts.bodies.standing,
-        headSrc: parts.heads[explicitHead],
+        headSrc: parts.heads[standingHeadKey] || parts.heads[explicitHead],
         fgSrc: "",
         neckPivot: parts.neckPivot || { x: 160, y: 178 },
         offset: { dx: 0, dy: 0, scale: 1 },
@@ -286,6 +289,7 @@
     setImgLayer(els.petHead, plan.headSrc, Boolean(plan.headSrc));
     setImgLayer(els.petSceneFg, plan.fgSrc, Boolean(plan.fgSrc));
     if (els.petSceneFx) els.petSceneFx.hidden = !(hasScene || Boolean(isDoll && hfx?.particle));
+    F.syncHeadExpression?.({ state: S.current || "idle", motion: S.activeTempBodyMotion });
   }
 
   function decodeUrlsBeforeCommit(urls, onReady) {
@@ -390,13 +394,16 @@
     else { S.manualHeadOverride = null; if (S.pet) S.pet.headVariant = nextId; F.save?.(S.pet); }
     syncAvatarScene();
     renderHeadSelector(els.headSelector);
-    if (els.petHead) {
-      els.petHead.classList.remove("is-head-swapping");
-      const anims = typeof els.petHead.getAnimations === "function" ? els.petHead.getAnimations() : [];
-      anims.forEach((a) => { a.cancel(); a.play(); });
-      els.petHead.classList.add("is-head-swapping");
+    const swapTargets = [els.petHead, els.petHairBack, els.petHeadEmote].filter(Boolean);
+    if (swapTargets.length) {
+      swapTargets.forEach((el) => el.classList.remove("is-head-swapping"));
+      F.syncHeadLockstep?.(swapTargets);
+      swapTargets.forEach((el) => el.classList.add("is-head-swapping"));
       clearTimeout(S.headSwapTimer);
-      S.headSwapTimer = setTimeout(() => els.petHead?.classList.remove("is-head-swapping"), 420);
+      S.headSwapTimer = setTimeout(() => {
+        swapTargets.forEach((el) => el.classList.remove("is-head-swapping"));
+        F.syncHeadLockstep?.(swapTargets);
+      }, 420);
     }
     const resolvedKey = nextId || (typeof F.getActiveHeadKey === "function" ? F.getActiveHeadKey() : "default");
     F.syncMiniThumb?.();

@@ -10,20 +10,6 @@
 .stage:has(#focusBadge:not([hidden])) .stage__focus-badge-text,
 .stage[data-focus="true"] .stage__focus-badge-text { max-inline-size: 56px; overflow: hidden; text-overflow: ellipsis; }
 
-/* Encuadre cero-salto para heads/*.webp animadas en #miniThumb */
-.stage__mini-thumb[data-mini-framed="full"][data-skin="hana"] { object-view-box: inset(1.25% 17.50% 30.00% 13.75%); }
-.stage__mini-thumb[data-mini-framed="full"][data-skin="kiriko"] { object-view-box: inset(5.94% 24.69% 40.94% 22.19%); }
-.stage__mini-thumb[data-mini-framed="full"][data-skin="2b"] { object-view-box: inset(3.12% 21.88% 38.44% 19.69%); }
-.stage__mini-thumb[data-mini-framed="full"][data-skin="marin"] { object-view-box: inset(5.62% 20.62% 36.25% 21.25%); }
-.stage__mini-thumb[data-mini-framed="full"][data-skin="yotsuba"] { object-view-box: inset(8.12% 21.56% 35.31% 21.88%); }
-.stage__mini-thumb[data-mini-framed="legacy"] { object-fit: contain; padding: 1px; }
-
-/* Respetar [hidden] en píldoras, medidor y toast */
-.stage__status-pill[hidden],
-.core-budget-meter[hidden],
-.stage-feedback-toast[hidden],
-.stage-feedback-toast__undo[hidden] { display: none !important; }
-
 /* Ocultar cabecera duplicada del dock durante Confirm Dialog */
 .agent-dock:has(#confirmBar:not([hidden])) .agent-dock__head { display: none; }
 
@@ -201,4 +187,9 @@ html[data-theme="light"][data-glass="normal"] .settings-group__title { color: #0
     background: Canvas !important; color: CanvasText !important; border: 1px solid ButtonBorder !important;
   }
   :focus-visible { outline: 2px solid Highlight !important; }
+}
+
+/* Invariante final de cascada: ningun display posterior puede pisar [hidden] */
+[hidden] {
+  display: none !important;
 }

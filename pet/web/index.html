@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="css/19-media-rail-popup.css">
   <link rel="stylesheet" href="css/20-avatar-chibi-particles.css">
   <link rel="stylesheet" href="css/20b-avatar-scenes.css">
+  <link rel="stylesheet" href="css/20c-head-expressions.css">
   <link rel="stylesheet" href="css/21-media-backdrop-light.css">
   <link rel="stylesheet" href="css/22-settings-scroll-prompt.css">
   <link rel="stylesheet" href="css/23-liquid-glass-dark.css">
@@ -62,7 +63,7 @@
           <div class="brief-viewport" id="briefViewport">
             <div class="brief-track" id="briefTrack">
               <div class="brief-card brief-card--avatar is-active" id="briefAvatar" data-brief="avatar" aria-label="Resumen de compañera">
-                <div class="stage__island-left brief-card__leading"><img class="stage__mini-thumb" id="miniThumb" src="skins/hana/heads/mini_static.webp" width="28" height="28" data-skin="hana" data-mini-framed="tight" alt="" decoding="async" aria-hidden="true"><div class="stage__mini-particles" id="miniParticles" aria-hidden="true"></div></div>
+                <div class="stage__island-left brief-card__leading"><img class="stage__mini-thumb" id="miniThumb" src="skins/hana/idle.webp" width="28" height="28" data-skin="hana" data-mini-framed="fullbody" alt="" decoding="async" aria-hidden="true"><div class="stage__mini-particles" id="miniParticles" aria-hidden="true"></div></div>
                 <div class="stage__island-center brief-card__center"><strong class="brief-card__title" id="skinNameLabel">Hana</strong><small class="brief-card__subtitle" id="stateLabel">En línea</small></div>
               </div>
               <div class="brief-card brief-card--media" id="briefMedia" data-brief="media" aria-label="Control multimedia">
@@ -141,7 +142,7 @@
           <div class="bubble" id="bubble" hidden aria-hidden="true"><div class="bubble__header"><span class="bubble__speaker" id="bubbleSpeaker">Hana</span></div><p class="bubble__text" id="bubbleText"></p></div>
           <div class="pet is-smooth" id="pet" tabindex="0" aria-label="Compañera: clic para interactuar, arrastrar para mover, clic derecho para menú">
             <div class="pet__aura" aria-hidden="true"></div>
-            <div class="pet__body" id="petBody" data-motion="breathe"><img class="pet__scene-layer pet__scene-layer--bg" id="petSceneBg" alt="" draggable="false" decoding="async" hidden><img class="pet__scene-layer pet__part--hair-back" id="petHairBack" alt="" draggable="false" decoding="async" hidden><img class="pet__sprite pet__img" id="petImg" width="208" height="208" alt="" loading="lazy" decoding="async" draggable="false"><canvas class="pet__sprite pet__sprite--pixel" id="pixelSprite" width="64" height="64" hidden></canvas><img class="pet__scene-layer pet__part--head" id="petHead" alt="" draggable="false" decoding="async" hidden><img class="pet__scene-layer pet__scene-layer--fg" id="petSceneFg" alt="" draggable="false" decoding="async" hidden><div class="pet__scene-layer pet__scene-layer--fx" id="petSceneFx" aria-hidden="true" hidden></div></div>
+            <div class="pet__body" id="petBody" data-motion="breathe"><img class="pet__scene-layer pet__scene-layer--bg" id="petSceneBg" alt="" draggable="false" decoding="async" hidden><img class="pet__scene-layer pet__part--hair-back" id="petHairBack" alt="" draggable="false" decoding="async" hidden><img class="pet__sprite pet__img" id="petImg" width="208" height="208" alt="" loading="lazy" decoding="async" draggable="false"><canvas class="pet__sprite pet__sprite--pixel" id="pixelSprite" width="64" height="64" hidden></canvas><img class="pet__scene-layer pet__part--head" id="petHead" alt="" draggable="false" decoding="async" hidden><div class="pet__scene-layer pet__head-emote" id="petHeadEmote" aria-hidden="true" hidden></div><img class="pet__scene-layer pet__scene-layer--fg" id="petSceneFg" alt="" draggable="false" decoding="async" hidden><div class="pet__scene-layer pet__scene-layer--fx" id="petSceneFx" aria-hidden="true" hidden></div></div>
             <div class="pet__shadow"></div>
             <div class="pet__particles" id="particles" aria-hidden="true"></div>
           </div>
@@ -332,6 +333,7 @@
   <script src="js/03-stage-views.js" defer></script>
   <script src="js/04-avatar-states.js" defer></script>
   <script src="js/04b-avatar-scenes.js" defer></script>
+  <script src="js/04c-avatar-expressions.js" defer></script>
   <script src="js/05-avatar-living-fx.js" defer></script>
   <script src="js/06-stack-dom.js" defer></script>
   <script src="js/07-stack-nav.js" defer></script>

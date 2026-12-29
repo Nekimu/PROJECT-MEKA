@@ -170,6 +170,7 @@
     img: F.$("petImg") || F.$("sprite"),
     pixel: F.$("pixelSprite"),
     petHead: F.$("petHead"),
+    petHeadEmote: F.$("petHeadEmote"),
     petSceneFg: F.$("petSceneFg"),
     petSceneFx: F.$("petSceneFx"),
     particles: F.$("particles"),

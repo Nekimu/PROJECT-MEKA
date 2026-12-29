@@ -109,7 +109,6 @@
         S.ambientStandbyTimer = null;
         return;
       }
-      if (!S.notchExpanded && !F.isStageHovered?.()) return;
       if ((!S.notchExpanded && S.activeBrief !== "avatar") || (S.notchExpanded && S.stageView !== "hero")) return;
       const inputFocused =
         F.isAnyStageInputActive() ||

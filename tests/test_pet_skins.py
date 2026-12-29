@@ -2,6 +2,8 @@
 
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -220,3 +222,22 @@ def test_paperdoll_parts_motion_architecture():
         assert n_frames == 1, (
             f"{p.relative_to(WEB)} debe ser WebP estático anclado de 1 frame (n_frames={n_frames})"
         )
+
+
+def test_web_js_css_invariants_suite():
+    """Ejecuta la suite nativa Node (`node:test`) de invariantes JS/CSS/bridge en pet/web/tests/."""
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("Node.js no disponible en PATH para ejecutar pet/web/tests/*.test.mjs")
+    test_files = sorted(str(p) for p in (WEB / "tests").glob("*.test.mjs"))
+    assert test_files, "no se encontraron archivos *.test.mjs en pet/web/tests/"
+    res = subprocess.run(
+        [node_bin, "--test", *test_files],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    assert res.returncode == 0, f"Fallo suite JS/CSS:\n{res.stdout}\n{res.stderr}"
