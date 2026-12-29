@@ -1,0 +1,7 @@
+{
+  "name": "meka",
+  "version": "1.0.0",
+  "description": "Lógica del robot MEKA, sin dependencias de Arduino",
+  "build": { "libArchive": false },
+  "dependencies": [{ "owner": "bblanchon", "name": "ArduinoJson", "version": "^7.4.2" }]
+}

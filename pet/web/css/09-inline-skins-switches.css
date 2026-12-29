@@ -1,0 +1,398 @@
+/* ------------------------------------------------------------------ Selector inline de Personajes en Dynamic Island */
+
+.stage__skins-card {
+  position: relative;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: 132px;
+  max-block-size: calc(var(--island-max-expanded-h) - 86px);
+  flex: 0 0 auto;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(192, 132, 252, 0.22);
+  border-radius: 18px;
+  overflow: hidden;
+  overflow-x: clip;
+  display: none;
+  flex-direction: column;
+  padding: var(--island-card-pad);
+  box-sizing: border-box;
+  transition:
+    background 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes skins-card-reveal {
+  0% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.stage__skins-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 8px;
+  padding-inline: 2px;
+  flex: none;
+}
+
+.stage__skins-title-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage__skins-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f5f5f7;
+  letter-spacing: -0.01em;
+}
+
+.stage__skins-close {
+  inline-size: 20px;
+  block-size: 20px;
+  display: inline-grid;
+  place-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 10.5px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.stage__skins-close:hover {
+  background: rgba(168, 85, 247, 0.3);
+  border-color: rgba(192, 132, 252, 0.5);
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+.stage__skins-card .skin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  margin: 0;
+}
+
+.stage__skins-card .skin-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+  min-inline-size: 0;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.stage__skins-card .skin-card:hover {
+  background: rgba(168, 85, 247, 0.18);
+  border-color: rgba(192, 132, 252, 0.45);
+  transform: translateY(-1px);
+}
+
+.stage__skins-card .skin-card.is-active {
+  background: rgba(168, 85, 247, 0.28);
+  border-color: rgba(192, 132, 252, 0.85);
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.35);
+}
+
+.stage__skins-card .skin-card__thumb,
+.stage__skins-card .skin-card__thumb img {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 1px;
+  object-fit: contain;
+  image-rendering: auto;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  flex: none;
+}
+
+.stage__skins-card .skin-card__info {
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.stage__skins-card .skin-card__name {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: clip;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.stage__skins-card .skin-card__meta {
+  display: block;
+  font-size: 8.5px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: clip;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+
+/* Interruptores Windows 11 (Concentración sin temporizador + Liquid Glass) */
+input[type="checkbox"][role="switch"] {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.stage__focus-bar {
+  position: relative;
+  z-index: 3;
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-block-start: auto;
+  flex: none;
+}
+
+.stage__switch-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  inline-size: 100%;
+}
+
+.win-switch-btn {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(245, 245, 247, 0.9);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: start;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.win-switch-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
+.win-switch-btn:focus-visible {
+  outline: 2px solid var(--accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+.win-switch__label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.win-switch__track {
+  position: relative;
+  flex: 0 0 auto;
+  inline-size: 34px;
+  block-size: 18px;
+  border-radius: 999px;
+  padding-inline: 2px;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  transition:
+    background 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.win-switch__thumb {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.84);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transform: translateX(0);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.18s ease;
+}
+
+.win-switch-btn[aria-checked="true"],
+.win-switch-btn.is-active {
+  background: rgba(168, 85, 247, 0.18);
+  border-color: rgba(192, 132, 252, 0.44);
+  color: #ffffff;
+}
+
+.glass-toggle-btn[aria-checked="true"],
+.glass-toggle-btn.is-active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(125, 211, 252, 0.48);
+}
+
+[aria-checked="true"] .win-switch__track,
+.win-switch-btn.is-active .win-switch__track {
+  background: linear-gradient(135deg, #a855f7, #38bdf8);
+  border-color: transparent;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+}
+
+.focus-toggle-btn[aria-checked="true"] .win-switch__track,
+.focus-toggle-btn.is-active .win-switch__track,
+.focus-card__switch[aria-checked="true"] .win-switch__track,
+.focus-card__switch.is-active .win-switch__track {
+  background: linear-gradient(135deg, #c084fc, #a855f7);
+  border-color: transparent;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.42);
+}
+
+[aria-checked="true"] .win-switch__thumb,
+.win-switch-btn.is-active .win-switch__thumb {
+  transform: translateX(16px);
+  background: #ffffff;
+}
+
+.focus-summary-text {
+  display: block;
+  font-size: 9.5px;
+  color: #e9d5ff;
+  background: rgba(16, 20, 34, 0.72);
+  border: 1px solid rgba(192, 132, 252, 0.25);
+  border-radius: 999px;
+  padding: 2px 8px;
+  text-align: center;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Reglas de visibilidad para la vista de Ajustes (data-stage-view="settings") */
+#stage[data-stage-view]:not([data-stage-view="settings"]) #stageSettingsCard,
+.stage[data-stage-view]:not([data-stage-view="settings"]) #stageSettingsCard,
+#stageShelf[data-stage-view]:not([data-stage-view="settings"]) #stageSettingsCard,
+#stageSettingsCard[hidden] {
+  display: none !important;
+}
+
+#stage[data-stage-view="settings"] #stageSettingsCard,
+.stage[data-stage-view="settings"] #stageSettingsCard,
+#stageShelf[data-stage-view="settings"] #stageSettingsCard {
+  display: flex !important;
+  flex: 0 0 auto;
+  block-size: auto;
+  min-block-size: 180px;
+  max-block-size: calc(var(--island-max-expanded-h) - 86px);
+  animation: stage-card-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#stage[data-stage-view="settings"] #stageHero,
+#stage[data-stage-view="settings"] #stageSkinsCard,
+#stage[data-stage-view="settings"] #stageNotifCard,
+#stage[data-stage-view="settings"] #mediaWidget,
+#stage[data-stage-view="settings"] #stageFocusCard,
+.stage[data-stage-view="settings"] #stageHero,
+.stage[data-stage-view="settings"] #stageSkinsCard,
+.stage[data-stage-view="settings"] #stageNotifCard,
+.stage[data-stage-view="settings"] #mediaWidget,
+.stage[data-stage-view="settings"] #stageFocusCard,
+#stageShelf[data-stage-view="settings"] #stageHero,
+#stageShelf[data-stage-view="settings"] #stageSkinsCard,
+#stageShelf[data-stage-view="settings"] #stageNotifCard,
+#stageShelf[data-stage-view="settings"] #mediaWidget,
+#stageShelf[data-stage-view="settings"] #stageFocusCard {
+  display: none !important;
+}
+
+/* Evita que aparezcan botones de Concentración o Liquid Glass en paneles ajenos */
+#stageHero .stage__focus-bar,
+#stageSkinsCard .stage__focus-bar,
+#stageNotifCard .stage__focus-bar,
+#mediaWidget .stage__focus-bar {
+  display: none !important;
+}
+
+/* Área anclada de diálogo / respuestas de Hanna debajo del avatar (#agentReplyDock) */
+.stage__hero {
+  gap: 6px;
+}
+
+.agent-dock {
+  position: relative;
+  z-index: 2;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px 7px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 6px 16px rgba(0, 0, 0, 0.24);
+  transition:
+    background 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.agent-dock:has(#confirmBar:not([hidden])) {
+  padding: 6px 10px 7px;
+  gap: 5px;
+  border-color: rgba(251, 191, 36, 0.44);
+}
+
+.agent-dock:has(#confirmBar:not([hidden])) .agent-dock__body {
+  max-block-size: 44px;
+}
+
+.agent-dock:not(.has-stack) #agentStackWrap {
+  display: none;
+}
+
+.agent-dock.has-stack .agent-dock__body {
+  display: none;
+}
+

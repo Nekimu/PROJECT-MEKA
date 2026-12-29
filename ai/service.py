@@ -9,7 +9,9 @@ from ai.prompts import build_system_prompt, build_vision_prompt
 from ai.providers import Provider, ProviderError, ProviderReply, build_provider
 from ai.recall import Recall
 from ai.routing import PrivacyError, Router
+from ai.spend import SpendMixin
 from ai.text_utils import split_into_messages
+from core.budget import Budget, ClientBudgetExhausted
 from core.config import resolve_path, settings
 from core.history import ConversationStore
 from core.logger import log_conversation, setup_logger
@@ -24,7 +26,7 @@ logger = setup_logger("AI_Service")
 __all__ = ["AIService", "Answer"]
 
 
-class AIService(MultimodalMixin):
+class AIService(MultimodalMixin, SpendMixin):
     def __init__(
         self,
         config: dict | None = None,
@@ -34,6 +36,7 @@ class AIService(MultimodalMixin):
         providers: dict[str, Provider] | None = None,
         semantic: SemanticMemory | None = None,
         runs: RunLog | None = None,
+        budget: Budget | None = None,
     ):
         config = settings if config is None else config
         ai_config = config.get("ai", {})
@@ -48,6 +51,7 @@ class AIService(MultimodalMixin):
             self.router.enforce_local()
         privacy_config = ai_config.get("privacy") or {}
         self.private_documents = privacy_config.get("documents", True)
+        self.private_images = privacy_config.get("images", True)
         self.detect_sensitive = privacy_config.get("detect_sensitive", True)
         # El audio no pasa por el detector de datos sensibles: a la nube solo si se permite
         self.audio_to_cloud = bool(privacy_config.get("audio_to_cloud", False))
@@ -70,8 +74,9 @@ class AIService(MultimodalMixin):
         )
         self.semantic = semantic
         self.recaller = Recall(self.memory, semantic, memory_config)  # ai/recall.py
-        self.log_conversations = config.get("app", {}).get("log_conversations", True)
+        self.log_conversations = config.get("app", {}).get("log_conversations", False)
         self.runs = runs  # Registro de ejecución sin contenido (core/runs.py)
+        self.budget = budget  # Presupuesto de la nube (core/budget.py); el motor lo asigna
         logger.info(f"Cerebro: {self.describe()}")
 
     def describe(self) -> str:
@@ -81,7 +86,7 @@ class AIService(MultimodalMixin):
         """Verifica los proveedores de la conversación y de la visión."""
         return all(self.providers[name].check_health() for name in self.router.health_targets())
 
-    def _privacy(self, chat_id, text: str, requested: bool) -> bool:
+    def _privacy(self, chat_id, text: str, requested: bool, epoch: int | None = None) -> bool:
         """¿Esta petición es privada? Lo es si se pide, si la conversación ya lo era o si
         el texto contiene datos sensibles. Una vez privada, lo sigue siendo hasta el reset."""
         if not (requested or self.history.is_private(chat_id)):
@@ -89,15 +94,18 @@ class AIService(MultimodalMixin):
             if reason is None:
                 return False
             logger.warning(f"Dato sensible detectado ({reason}): la conversación pasa a privada")
-        self.history.mark_private(chat_id)
+        self.history.mark_private(chat_id, epoch=epoch)
         return True
 
-    def _log(self, role: str, message: str):
+    def _log(self, role: str, message: str, *, private: bool = False):
+        """Muestra la conversación en consola. Lo privado o sensible no se imprime nunca."""
         if self.log_conversations:
-            log_conversation(role, message)
+            log_conversation(role, "[privado: no se registra]" if private else message)
 
     def _record(self, task: str, name: str, latency_ms: int, reply=None, error=None):
         """Anota la llamada en el registro de ejecución. Nunca guarda el texto."""
+        if reply is not None:
+            self._bill(name, reply)
         if self.runs is None:
             return
         try:
@@ -128,13 +136,15 @@ class AIService(MultimodalMixin):
         """Pregunta al proveedor que toque; si falla, al de respaldo (local si es privado).
         Con `need`, solo a los que entienden esa entrada de forma nativa (T-053)."""
         vision = task == "vision"
-        order = self.router.order(task, private=private, need=need)
+        order = self._within_budget(self.router.order(task, private=private, need=need), need)
         for index, name in enumerate(order):
             start = time.perf_counter()
             try:
                 reply = await self.providers[name].chat(system, messages, vision=vision)
             except ProviderError as e:
-                self._record(task, name, int((time.perf_counter() - start) * 1000), error=e)
+                elapsed = int((time.perf_counter() - start) * 1000)
+                used = getattr(e, "usage", None)  # Un rechazo facturado también cuenta
+                self._record(task, name, elapsed, used, error=e)
                 if index == len(order) - 1:
                     raise
                 logger.warning(f"{e}. Se prueba con '{order[index + 1]}'")
@@ -144,9 +154,11 @@ class AIService(MultimodalMixin):
             return reply, latency_ms, name
         raise ProviderError("Ningún proveedor respondió")  # pragma: no cover
 
-    def decide_privacy(self, chat_id, text: str, requested: bool = False) -> bool:
+    def decide_privacy(
+        self, chat_id, text: str, requested: bool = False, *, epoch: int | None = None
+    ) -> bool:
         """¿Será privada esta petición? (la decisión que tomará `answer`; queda anotada)."""
-        return self._privacy(chat_id, text, requested)
+        return self._privacy(chat_id, text, requested, epoch)
 
     def stays_local(self, task: str, private: bool) -> bool:
         return self._stays_local(task, private)
@@ -179,12 +191,16 @@ class AIService(MultimodalMixin):
         private: bool = False,
         extra_context: str = "",
         remote: bool = False,
+        epoch: int | None = None,
     ) -> Answer:
         """Genera una respuesta dividida en varios mensajes, con su resultado.
-        `extra_context`: datos reales que el cerebro debe conocer (la agenda, core/tasks/)."""
-        self._log("User", user_text)
+        `extra_context`: datos reales que el cerebro debe conocer (la agenda, core/tasks/).
+        `epoch`: generación de la conversación cuando llegó la petición; si se reinició
+        entretanto, no se guarda."""
+        epoch = self.history.epoch(chat_id) if epoch is None else epoch
         requested = private or (task == "document" and self.private_documents)
-        private = self._privacy(chat_id, user_text, requested)
+        private = self._privacy(chat_id, user_text, requested, epoch)
+        self._log("User", user_text, private=private)  # Tras detectar lo sensible, no antes
         context = (
             await self.recaller.context(
                 user_id,
@@ -196,12 +212,15 @@ class AIService(MultimodalMixin):
             if use_memory
             else ""
         )
+        local_voice = self.recaller.has_private(user_id, context)
         messages = [*self.history.get(chat_id), {"role": "user", "content": user_text}]
 
         try:
             reply, latency_ms, used = await self._chat(
                 self.system_prompt + context + extra_context, messages, task=task, private=private
             )
+        except ClientBudgetExhausted:
+            raise  # Tiene que llegar al cliente como 429
         except Exception as e:
             logger.error(f"Error generando respuesta: {e}")
             return Answer([self.persona.line("error")], ok=False, private=private)
@@ -210,12 +229,16 @@ class AIService(MultimodalMixin):
             return Answer([self.persona.line("empty_reply")], False, used, private=private)
 
         # Solo se guarda en el historial si la llamada tuvo éxito
-        self.history.add_exchange(chat_id, user_text, reply.text)
+        self.history.add_exchange(chat_id, user_text, reply.text, epoch=epoch)
         bot_messages = split_into_messages(reply.text)
 
         logger.info(f"Respuesta generada en {latency_ms}ms | {used}")
-        self._log(self.persona.name, f"({latency_ms}ms) " + " | ".join(bot_messages))
-        return Answer(bot_messages, True, used, self.providers[used].model, latency_ms, private)
+        self._log(
+            self.persona.name, f"({latency_ms}ms) " + " | ".join(bot_messages), private=private
+        )
+        return Answer(
+            bot_messages, True, used, self.providers[used].model, latency_ms, private, local_voice
+        )
 
     # Compatibilidad: devuelven solo los mensajes
     async def generate_response(self, chat_id, user_id, user_text, *, use_memory=True) -> list[str]:

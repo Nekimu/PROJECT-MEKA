@@ -96,7 +96,7 @@ def test_private_tasks_and_notifications_stay_home(tmp_path):
 def test_events_url_carries_the_token():
     assert CoreClient("http://127.0.0.1:8765").events_url() == "ws://127.0.0.1:8765/v1/events"
     secure = CoreClient("https://mi-pc.tail.ts.net", "a b").events_url()
-    assert secure == "wss://mi-pc.tail.ts.net/v1/events?token=a%20b"
+    assert secure == "wss://mi-pc.tail.ts.net/v1/events"  # El token ya no va en la URL
 
 
 # ---------------------------------------------------------------------- botones y /tareas

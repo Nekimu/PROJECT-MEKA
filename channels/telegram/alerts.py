@@ -51,7 +51,9 @@ async def forward_alerts(bot, core: CoreClient, owner: int, *, retry: float = 5.
     delay = retry
     while True:
         try:
-            async with websockets.connect(core.events_url()) as ws:
+            async with websockets.connect(
+                core.events_url(), subprotocols=core.events_subprotocols() or None
+            ) as ws:
                 await ws.send(json.dumps({"type": "client.hello", "data": {"client": "telegram"}}))
                 logger.info("Avisos de Hanna conectados: llegarán aquí cuando no estés al equipo")
                 delay = retry
@@ -96,7 +98,8 @@ async def task_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Los botones de un aviso: hecha o posponer."""
     query = update.callback_query
     allowed = context.application.bot_data.get("allowed_ids") or set()
-    if allowed and update.effective_user.id not in allowed:
+    open_bot = context.application.bot_data.get("allow_everyone", False)
+    if update.effective_user.id not in allowed and not (open_bot and not allowed):
         await query.answer("No autorizado")
         return
     try:

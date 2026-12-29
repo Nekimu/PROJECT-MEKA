@@ -2,7 +2,7 @@
 
 import pytest
 
-from server.routes.events import safe_radar_url
+from server.event_rules import safe_radar_url
 from tests.test_server import make_client, make_engine
 
 GOOD = [

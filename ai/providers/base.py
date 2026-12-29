@@ -6,10 +6,12 @@ y devuelven un `ProviderReply` normalizado: el texto y, si la API lo informa, el
 de tokens. Cada adaptador traduce ese formato al de su API.
 """
 
+import ipaddress
 import mimetypes
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+from urllib.parse import urlparse
 
 
 @dataclass
@@ -17,8 +19,10 @@ class ProviderReply:
     """Respuesta normalizada: el resto de MEKA no sabe qué proveedor la generó."""
 
     text: str
-    input_tokens: int | None = None
+    input_tokens: int | None = None  # Todos los de entrada (con los de caché)
     output_tokens: int | None = None
+    # Entrada en «tokens a precio base», si la caché cambia lo facturado; None = input_tokens
+    billable_input_tokens: float | None = None
 
 
 class ProviderError(RuntimeError):
@@ -26,7 +30,12 @@ class ProviderError(RuntimeError):
 
 
 class RefusalError(ProviderError):
-    """El proveedor se negó a responder (políticas de seguridad)."""
+    """El proveedor se negó a responder (políticas de seguridad). `usage`: lo que aun así
+    factura, para el presupuesto."""
+
+    def __init__(self, message: str, *, usage: ProviderReply | None = None):
+        super().__init__(message)
+        self.usage = usage
 
 
 # Lo que un cerebro puede entender de forma nativa (T-053). Depende del MODELO, no solo del
@@ -75,6 +84,24 @@ def file_bytes(path: str | Path, default_mime: str) -> tuple[bytes, str]:
     """Audio o documento con su tipo MIME."""
     path = Path(path)
     return path.read_bytes(), guess_mime(path, default_mime)
+
+
+def is_local_url(url: str) -> bool:
+    """¿Apunta a este equipo (loopback)? Admite «host:puerto» sin esquema."""
+    url = str(url)
+    host = urlparse(url if "://" in url else f"http://{url}").hostname or ""
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:  # Un nombre: no se sabe a qué máquina va
+        return False
+
+
+def is_cloud_model(model: str) -> bool:
+    """Modelos que Ollama ejecuta en ollama.com aunque se pidan al servidor local
+    (p. ej. `gpt-oss:120b-cloud` o `nombre:cloud`)."""
+    return str(model).lower().endswith((":cloud", "-cloud"))
 
 
 def build_provider(name: str, config: dict) -> Provider:

@@ -1,0 +1,409 @@
+/* Slide track translation based on active brief */
+#skinBadge[data-active-brief="avatar"] .brief-track,
+#skinBadge:has(#briefAvatar.is-active) .brief-track {
+  transform: translate3d(0%, 0, 0);
+}
+#skinBadge[data-active-brief="media"] .brief-track,
+#skinBadge:has(#briefMedia.is-active) .brief-track {
+  transform: translate3d(-100%, 0, 0);
+}
+#skinBadge[data-active-brief="notif"] .brief-track,
+#skinBadge:has(#briefNotif.is-active) .brief-track {
+  transform: translate3d(-200%, 0, 0);
+}
+
+/* Capas internas de refracción y ambientación Liquid Glass (blur único optimizado en GPU) */
+.stage__glass-fx {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint;
+  z-index: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-glass="liquid"] .stage__glass-fx,
+.stage[data-glass="liquid"] .stage__glass-fx {
+  opacity: 1;
+  visibility: visible;
+}
+
+.stage__glass-blob {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.42;
+  transform: translateZ(0);
+  pointer-events: none;
+}
+
+.stage:not(.is-expanded) .stage__glass-blob,
+.stage.is-spring-active .stage__glass-blob,
+.stage.is-springing .stage__glass-blob {
+  animation-play-state: paused !important;
+}
+
+.stage__glass-blob--1 {
+  inline-size: 230px;
+  block-size: 230px;
+  inset-block-start: -76px;
+  inset-inline-start: -64px;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--island-illum-1, #38bdf8) 42%, transparent) 0%,
+    color-mix(in oklab, var(--island-illum-1, #38bdf8) 18%, transparent) 38%,
+    transparent 70%
+  );
+  animation: glass-blob-float-a 16s ease-in-out infinite alternate;
+}
+
+.stage__glass-blob--2 {
+  inline-size: 245px;
+  block-size: 245px;
+  inset-block-end: -86px;
+  inset-inline-end: -72px;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--island-illum-2, #0284c7) 38%, transparent) 0%,
+    color-mix(in oklab, var(--island-illum-2, #0284c7) 16%, transparent) 40%,
+    transparent 72%
+  );
+  animation: glass-blob-float-b 19s ease-in-out infinite alternate;
+}
+
+.stage__glass-blob--3 {
+  inline-size: 190px;
+  block-size: 190px;
+  inset-block-start: 30%;
+  inset-inline-start: 20%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--island-illum-1, #38bdf8) 24%, transparent) 0%,
+    color-mix(in oklab, var(--island-illum-2, #0284c7) 10%, transparent) 42%,
+    transparent 72%
+  );
+  animation: glass-blob-float-c 22s ease-in-out infinite alternate;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage__glass-blob {
+  opacity: 0.46;
+}
+
+.stage__glass-cover {
+  position: absolute;
+  inset: -14px;
+  inline-size: calc(100% + 28px);
+  block-size: calc(100% + 28px);
+  object-fit: cover;
+  contain: strict;
+  filter: blur(22px) saturate(1.65) brightness(0.76);
+  transform: scale(1.12) translateZ(0);
+  opacity: 0.32;
+  transition: opacity 0.45s ease;
+}
+
+.stage__glass-cover[hidden] {
+  display: none !important;
+}
+
+.stage__glass-frost {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(16, 18, 28, 0.14) 55%,
+    color-mix(in oklab, var(--island-illum-1, #38bdf8) 10%, transparent) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22);
+}
+
+html[data-glass="liquid"] .stage.is-expanded .stage__glass-frost,
+.stage[data-glass="liquid"].is-expanded .stage__glass-frost {
+  background: linear-gradient(
+    160deg,
+    rgba(18, 22, 38, 0.56) 0%,
+    rgba(10, 12, 22, 0.64) 55%,
+    rgba(28, 20, 48, 0.52) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage__glass-frost {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(240, 244, 255, 0.24) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded .stage__glass-frost,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded .stage__glass-frost {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(240, 244, 255, 0.46) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@keyframes glass-blob-float-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(26px, 20px, 0) scale(1.12); }
+}
+
+@keyframes glass-blob-float-b {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-28px, -22px, 0) scale(1.08); }
+}
+
+@keyframes glass-blob-float-c {
+  0% { transform: translate3d(0, 0, 0) scale(0.96); }
+  100% { transform: translate3d(-14px, 18px, 0) scale(1.14); }
+}
+
+#stageTop,
+#stageShelf,
+#chatForm {
+  position: relative;
+  z-index: 2;
+}
+
+/* Brief Card Internal Elements */
+.brief-card__leading,
+.stage__island-left {
+  display: flex;
+  align-items: center;
+  flex: none;
+  position: relative;
+}
+
+.brief-card--media .brief-card__leading {
+  inline-size: 24px;
+  block-size: 24px;
+  display: grid;
+  place-content: center;
+}
+
+.brief-card__cover {
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 7px;
+  object-fit: cover;
+  display: block;
+  flex: none;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.30);
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brief-card__cover[hidden],
+.brief-card__icon[hidden] {
+  display: none !important;
+}
+
+/* Exclusión mutua estricta: nunca mostrar carátula y símbolo de nota al mismo tiempo */
+#briefMedia.has-cover #briefMediaIcon,
+.brief-card__leading:has(#briefMediaCover:not([hidden])) #briefMediaIcon,
+.hud-media__artwork.has-cover #mediaDiscIcon,
+.hud-media__artwork:has(#mediaCoverImg:not([hidden])) #mediaDiscIcon {
+  display: none !important;
+}
+
+.brief-card__center,
+.stage__island-center {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  min-inline-size: 0;
+}
+
+.brief-card__title,
+.stage__island-center strong {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.brief-card__subtitle,
+.stage__island-center small {
+  font-size: 10px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+/* Centrado de <Avatar> Stand By en el brief del avatar (colapsado y expandido) */
+#briefAvatar .brief-card__center {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.stage:not(.is-expanded) #briefAvatar .brief-card__center {
+  padding-inline-end: 14px;
+}
+
+.stage.is-expanded #briefAvatar .brief-card__center {
+  padding-inline: 0;
+}
+
+#briefAvatar #skinNameLabel,
+#briefAvatar #stateLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline: 2px;
+}
+
+#briefAvatar #stateLabel.has-inline-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.state-inline-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 12px;
+  block-size: 12px;
+  flex: none;
+  color: var(--state-icon-color, currentColor);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--state-icon-color, currentColor) 65%, transparent));
+}
+
+.state-inline-icon svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+.state-inline-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Opción A: texto de estado del brief del avatar con brillo neón encendido y transición cromática por estado */
+#briefAvatar .marquee-wrapper:last-child {
+  padding-block: 3px;
+  margin-block: -3px;
+  padding-inline: 2px;
+  margin-inline: -2px;
+}
+
+html #briefAvatar #stateLabel,
+#briefAvatar #stateLabel {
+  font-weight: 500;
+  letter-spacing: 0.012em;
+  color: color-mix(in srgb, #ffffff 66%, var(--state-color, #38bdf8));
+  text-shadow:
+    0 0 4px color-mix(in srgb, var(--state-color, #38bdf8) 88%, #ffffff),
+    0 0 10px color-mix(in srgb, var(--state-color, #38bdf8) 60%, transparent);
+  transition:
+    color 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    text-shadow 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+  animation: avatar-state-neon-breathe 3.8s ease-in-out infinite;
+}
+
+html #briefAvatar #stateLabel.is-neon-ignite,
+#briefAvatar #stateLabel.is-neon-ignite {
+  animation:
+    avatar-state-neon-ignite 0.48s cubic-bezier(0.22, 1, 0.36, 1) 1,
+    avatar-state-neon-breathe 3.8s ease-in-out 0.48s infinite;
+}
+
+html[data-theme="light"] #briefAvatar #stateLabel,
+html[data-theme="light"][data-glass="liquid"] .stage.is-expanded #briefAvatar #stateLabel,
+html[data-theme="light"] .stage[data-glass="liquid"].is-expanded #briefAvatar #stateLabel {
+  color: color-mix(in srgb, var(--state-color, #0284c7) 78%, #0f172a);
+  text-shadow:
+    0 0 3px color-mix(in srgb, var(--state-color, #0284c7) 36%, transparent),
+    0 0 8px color-mix(in srgb, var(--state-color, #0284c7) 22%, transparent);
+}
+
+@keyframes avatar-state-neon-breathe {
+  0%, 100% {
+    opacity: 0.98;
+  }
+  50% {
+    opacity: 0.78;
+  }
+}
+
+@keyframes avatar-state-neon-ignite {
+  0% {
+    opacity: 0.48;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.96;
+  }
+}
+
+.brief-card__trailing,
+.stage__island-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.stage__mini-thumb {
+  display: block;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 7px;
+  object-fit: contain;
+  object-position: center;
+  padding: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  image-rendering: auto;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.5);
+  box-sizing: border-box;
+  flex: none;
+  transform-origin: 50% 80%;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background-color 0.3s ease;
+}
+
+.pet.is-smooth ~ * .stage__mini-thumb,
+.stage.is-smooth .stage__mini-thumb,
+html[data-style="anime"] .stage__mini-thumb {
+  image-rendering: auto;
+}
+

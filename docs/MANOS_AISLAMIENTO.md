@@ -1,9 +1,9 @@
 # Aislamiento de las manos (T-042)
 
 Las «manos» de MEKA pueden crear, mover y borrar archivos en las carpetas que autorizas con
-`writable: true`. Antes de esta tarea tenían **una** capa de protección (la del propio Core) y
-por decisión del proyecto la escritura estaba desactivada hasta tener una **segunda capa del
-sistema operativo**.
+`writable: true`. Además de la protección del propio Core, cada cambio lo ejecuta un proceso con
+una **segunda capa del sistema operativo** (integridad baja de Windows), que es la que impide
+escribir fuera de esas carpetas.
 
 ## Las capas, de fuera a dentro
 
@@ -67,12 +67,25 @@ de fuera, el trabajador la acepta pero Windows la deniega (HTTP 403).
   de la carpeta; si una subcarpeta pasó a ser un enlace o junction que sale, aborta todo (409).
 - **Trabajador**: recibe la raíz también por línea de comandos y exige que coincida con la del JSON.
 
+## Puntos de restauración y poda
+
+- El git «sombra» vive en `data/hands/<carpeta>.git` (nunca dentro de tu carpeta) y solo guarda los
+  archivos que cada operación va a tocar.
+- Cada punto de restauración es un **commit sin padre**, colgado de su propia referencia
+  (`refs/meka/ops`), no una cadena de commits. Así, al podar una operación se borra su referencia y
+  `git gc` libera sus objetos.
+- `hands.restore_keep` (por defecto **200**) fija cuántas operaciones deshacibles se conservan por
+  carpeta; las más antiguas se podan. El `git gc` se lanza en segundo plano al podar 50 o más
+  operaciones o, si se podó algo, como mucho una vez al día.
+- Deshacer una operación ya podada devuelve **410**: es tan antigua que ya no está en el historial.
+
 ## Configuración
 
 ```yaml
 hands:
   sandbox: low_integrity      # low_integrity (por defecto) | off (solo pruebas)
   block_executables: true     # true: rechaza crear/mover ejecutables y scripts | false: solo avisa
+  restore_keep: 200           # operaciones deshacibles que se conservan por carpeta
   folders:
     ordenar: {path: "~/Ordenar", writable: true}
 ```

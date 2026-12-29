@@ -12,7 +12,9 @@ Flujo de cada cambio (VISION.md, «Seguridad de las manos»):
 import asyncio
 import time
 
+from core.confirmations import TooManyPending
 from core.hands import writer
+from core.hands.names import visible
 from core.hands.policy import HandsError
 
 MAX_BACKUP_BYTES = 50 * 1024 * 1024  # Un punto de restauración no guarda más de 50 MB
@@ -36,28 +38,32 @@ class ChangesMixin:
                 kwargs["block_exec"] = self.block_executables
             change = plan(folder, denied=self.denied, **kwargs)
             self._check_backup_size(folder, change)
+            summary = visible(change.summary)  # Un nombre no puede disfrazarse en el diálogo
             approved = await self.confirmations.ask(
-                change.summary,
+                summary,
                 details={
                     "folder": folder.name,
                     "op": change.op,
-                    "paths": change.paths,
+                    "paths": [visible(p) for p in change.paths],
                     "danger": change.danger,
-                    "preview": change.preview,
+                    "preview": change.preview and visible(change.preview),
                 },
             )
             if not approved:
                 raise HandsError("No hubo permiso: no se ha cambiado nada", 403)
-            self._publish("agent.working", task=change.summary)
+            self._publish("agent.working", task=summary)
             operation = await asyncio.to_thread(
                 self.restore_points.snapshot, folder, change.op, change.paths
             )
             await asyncio.to_thread(self.sandbox.apply, change, folder)
-            self._publish("agent.done", summary=f"Hecho: {change.summary}")
+            self._publish("agent.done", summary=f"Hecho: {summary}")
             return {"op_id": operation.id, "op": change.op, "paths": change.paths}
         except HandsError as e:
             error = e
             self._publish("agent.error", message=str(e))
+            raise
+        except TooManyPending as e:
+            error = e  # Ni se preguntó: solo queda anotado como fallo
             raise
         finally:
             self._record(op, name, int((time.perf_counter() - start) * 1000), error)
@@ -106,7 +112,8 @@ class ChangesMixin:
             operation = self.restore_points and self.restore_points.last_undoable(folder.name)
             if not operation:
                 raise HandsError("No hay nada que deshacer en esta carpeta", 404)
-            summary = f"Deshacer: {operation.op} de {', '.join(operation.paths)} en {folder.name}"
+            paths = visible(", ".join(operation.paths))
+            summary = f"Deshacer: {operation.op} de {paths} en {folder.name}"
             approved = await self.confirmations.ask(
                 summary, details={"folder": folder.name, "op": "undo", "undo": operation.id}
             )
@@ -115,7 +122,7 @@ class ChangesMixin:
             await asyncio.to_thread(self.restore_points.restore, folder, operation)
             self._publish("agent.done", summary=summary)
             return {"undone": operation.id, "op": operation.op, "paths": operation.paths}
-        except HandsError as e:
+        except (HandsError, TooManyPending) as e:
             error = e
             raise
         finally:

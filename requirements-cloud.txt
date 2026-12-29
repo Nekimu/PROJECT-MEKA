@@ -2,3 +2,4 @@
 -r requirements.txt
 anthropic>=2.7,<3          # Claude (ANTHROPIC_API_KEY)
 google-genai>=3.0,<4       # Gemini (GEMINI_API_KEY)
+claude-agent-sdk>=0.2.187,<0.3  # Agente de carpetas (core/agent.py); trae su propio binario

@@ -4,6 +4,9 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+# Fechas en epoch: finitas y entre 2000 y 2100
+MIN_EPOCH, MAX_EPOCH = 946_684_800, 4_102_444_800
+
 
 class ChatRequest(BaseModel):
     session: str = Field(
@@ -17,6 +20,9 @@ class ChatRequest(BaseModel):
     remote: bool = Field(
         False,
         description="La respuesta sale del equipo (Telegram, MCP): sin tareas ni recuerdos privados",
+    )
+    speak_all: bool = Field(
+        False, description="Sintetizar todas las frases (un robot sin pantalla de texto)"
     )
 
 
@@ -49,6 +55,11 @@ class HandsPath(BaseModel):
     path: str = Field(min_length=1, max_length=500)
 
 
+class AgentTask(BaseModel):
+    folder: str = Field(min_length=1, max_length=100, description="Carpeta autorizada (no privada)")
+    task: str = Field(min_length=1, max_length=4_000, description="Qué quieres que haga")
+
+
 class ConfirmationRequest(BaseModel):
     action: str = Field(min_length=1, max_length=300, description="Qué se va a hacer")
     timeout: float | None = Field(None, ge=1, le=600, description="Segundos de espera")
@@ -76,8 +87,20 @@ class TaskRequest(BaseModel):
     when: str | None = Field(
         None, max_length=200, description="En lenguaje natural: «mañana a las 5», «el viernes»"
     )
-    due_at: float | None = Field(None, description="Cuándo vence (epoch); ignorado si hay `when`")
-    remind_at: float | None = Field(None, description="Cuándo avisar (epoch)")
+    due_at: float | None = Field(
+        None,
+        ge=MIN_EPOCH,
+        le=MAX_EPOCH,
+        allow_inf_nan=False,
+        description="Cuándo vence (epoch); ignorado si hay `when`",
+    )
+    remind_at: float | None = Field(
+        None,
+        ge=MIN_EPOCH,
+        le=MAX_EPOCH,
+        allow_inf_nan=False,
+        description="Cuándo avisar (epoch)",
+    )
     private: bool = False
     source: str = Field("api", pattern="^(api|mcp|pet)$")
 

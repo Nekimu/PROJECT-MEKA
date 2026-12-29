@@ -25,6 +25,12 @@ FINGERPRINTS = {
     "1.11": "6d6c19ad1eeaac2d",
     "1.12": "7a4bdddfc0a96909",
     "1.13": "4abf9a06792476bf",
+    "1.14": "256e7e4122aac90d",
+    "1.15": "6244b01a2f01deae",
+    "1.16": "6244b01a2f01deae",  # Mismo contrato; cambia lo que puede el token remoto
+    "1.17": "23112ecf4f542230",  # GET /v1/client/me (T-110)
+    "1.18": "8c1faab1457a9074",  # `client` en agent.confirm (T-111)
+    "1.19": "cd069901e2fd8102",  # Agente de carpetas, `speak_all` y audio en WAV
 }
 
 

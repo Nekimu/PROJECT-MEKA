@@ -57,6 +57,11 @@ class DirectWriter:
         writer.apply(change)
 
 
+def system_tool(name: str) -> str:
+    """Ruta absoluta en System32: Windows también busca un nombre suelto en la carpeta actual."""
+    return os.path.join(os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32", name)
+
+
 class LowIntegritySandbox:
     mode = "low_integrity"
 
@@ -71,7 +76,7 @@ class LowIntegritySandbox:
         if root in self._prepared:
             return
         result = subprocess.run(
-            ["icacls", str(root), "/setintegritylevel", "(OI)(CI)L", "/T", "/C", "/Q"],
+            [system_tool("icacls.exe"), str(root), "/setintegritylevel", "(OI)(CI)L", "/T", "/C", "/Q"],
             capture_output=True, text=True, timeout=120, creationflags=lowproc.NO_WINDOW,
         )  # fmt: skip
         if result.returncode != 0:

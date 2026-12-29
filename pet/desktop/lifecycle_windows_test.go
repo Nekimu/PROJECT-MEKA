@@ -90,23 +90,23 @@ func TestComputeClickThroughInterval(t *testing.T) {
 	r := rectF{Left: 72, Top: 8, Right: 308, Bottom: 54}
 
 	nearMoved := computeClickThroughInterval(point{X: 150, Y: 30}, r, 1.0, true)
-	if nearMoved != 16*time.Millisecond {
-		t.Fatalf("nearMoved = %s, want 16ms", nearMoved)
+	if nearMoved != 24*time.Millisecond {
+		t.Fatalf("nearMoved = %s, want 24ms", nearMoved)
 	}
 
 	nearIdle := computeClickThroughInterval(point{X: 150, Y: 30}, r, 1.0, false)
-	if nearIdle != 32*time.Millisecond {
-		t.Fatalf("nearIdle = %s, want 32ms", nearIdle)
+	if nearIdle != 64*time.Millisecond {
+		t.Fatalf("nearIdle = %s, want 64ms", nearIdle)
 	}
 
 	farMoved := computeClickThroughInterval(point{X: 900, Y: 700}, r, 1.0, true)
-	if farMoved != 48*time.Millisecond {
-		t.Fatalf("farMoved = %s, want 48ms", farMoved)
+	if farMoved != 96*time.Millisecond {
+		t.Fatalf("farMoved = %s, want 96ms", farMoved)
 	}
 
 	farIdle := computeClickThroughInterval(point{X: 900, Y: 700}, r, 1.0, false)
-	if farIdle != 80*time.Millisecond {
-		t.Fatalf("farIdle = %s, want 80ms", farIdle)
+	if farIdle != 180*time.Millisecond {
+		t.Fatalf("farIdle = %s, want 180ms", farIdle)
 	}
 }
 

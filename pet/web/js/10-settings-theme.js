@@ -1,0 +1,300 @@
+/* MEKA · Theme, Settings & Chat Form */
+(function (root) {
+  "use strict";
+  const M = (root.MEKA_APP = root.MEKA_APP || { state: {}, els: {}, fn: {}, cfg: {} });
+  const S = M.state;
+  const C = M.cfg;
+  const F = M.fn;
+  const els = M.els;
+
+  function onPetClick() {
+    if (S.pet.sleeping) {
+      F.wake();
+      return;
+    }
+    const now = Date.now();
+    if (now - S.lastPet < 450) return;
+    S.lastPet = now;
+    els.pet.classList.add("is-clicked");
+    setTimeout(() => els.pet.classList.remove("is-clicked"), 200);
+    const clickMoods = ["happy", "love", "excited", "shy", "proud", "curious", "chill"];
+    const nextMood = clickMoods[S.petClickMoodIndex % clickMoods.length];
+    S.petClickMoodIndex += 1;
+    F.play(nextMood, F.line(nextMood));
+  }
+
+  function setSkin(id, opts = {}) {
+    if (!C.CATALOG.skins[id]) return;
+    S.pet.skin = id;
+    const scenesCatalog = typeof root !== "undefined" ? root.MEKA_SCENES : window.MEKA_SCENES;
+    if (!opts.keepOutfit && S.pet.outfit) {
+      const outfitSpec = scenesCatalog?.outfits?.[S.pet.outfit];
+      if (!outfitSpec || outfitSpec.inherits !== id) {
+        S.pet.outfit = "";
+      }
+    }
+    if (S.pet.headVariant && !scenesCatalog?.skinParts?.[id]?.heads?.[S.pet.headVariant]) {
+      S.pet.headVariant = "";
+    }
+    F.preload(F.skin());
+    if (els.miniThumb) {
+      const thumbSrc = typeof F.miniThumbSrcFor === "function" ? F.miniThumbSrcFor(S.current) : F.skin().sprites.idle;
+      if (thumbSrc) els.miniThumb.src = thumbSrc;
+    }
+    F.renderPixel();
+    F.show(S.current);
+    F.updateStageBadges();
+    F.updateAllMarquees();
+    F.say(F.line("greet"));
+    F.renderSkinCards();
+    if (S.core.connected) {
+      F.sendClientHello(S.pet.skin);
+    }
+    F.save();
+  }
+
+  function toggleStyle() {
+    S.pet.style = "anime";
+    F.renderPixel();
+    F.save();
+  }
+
+  function hydrateStaticIcons() {
+    const icons = window.MEKA_ICONS;
+    if (!icons) return;
+
+    const toggleIcon = els.heroMoodToggleIcon || F.$("heroMoodToggleIcon");
+    if (toggleIcon && icons.UI_ICONS?.chevronDown) {
+      toggleIcon.innerHTML = icons.UI_ICONS.chevronDown;
+    }
+
+    const moodBar = els.heroMoodBar || F.$("heroMoodBar");
+    if (moodBar && icons.MOOD_ICONS) {
+      moodBar.querySelectorAll("[data-mood-icon]").forEach((el) => {
+        const key = el.dataset.moodIcon;
+        if (key && icons.MOOD_ICONS[key]) {
+          el.innerHTML = icons.MOOD_ICONS[key];
+        }
+      });
+    }
+
+    if (icons.SETTINGS_ICONS) {
+      document.querySelectorAll("[data-settings-icon]").forEach((el) => {
+        const key = el.dataset.settingsIcon;
+        if (!key || key === "theme") return;
+        if (key === "settings" && icons.UI_ICONS?.settings) {
+          el.innerHTML = icons.UI_ICONS.settings;
+        } else if (icons.SETTINGS_ICONS[key]) {
+          el.innerHTML = icons.SETTINGS_ICONS[key];
+        }
+      });
+    }
+
+    if (icons.UI_ICONS || icons.BRAND_ICONS) {
+      const radarSvg = icons.UI_ICONS?.radar || icons.BRAND_ICONS?.radar_novedades?.svg || "";
+      if (typeof document.querySelectorAll === "function") {
+        document.querySelectorAll("[data-ui-icon]").forEach((el) => {
+          const key = el.dataset?.uiIcon || el.getAttribute?.("data-ui-icon");
+          if (!key) return;
+          if (key === "battery" && typeof icons.getBatteryIcon === "function") {
+            el.innerHTML = icons.getBatteryIcon(100, false);
+          } else if (key === "radar" && radarSvg) {
+            el.innerHTML = radarSvg;
+          } else if (icons.UI_ICONS?.[key]) {
+            el.innerHTML = icons.UI_ICONS[key];
+          }
+        });
+      }
+
+      const ensureRadarButtonHydrated = (btnEl) => {
+        if (!btnEl || !radarSvg) return;
+        const iconSlot = btnEl.querySelector?.(".ui-inline-icon") ||
+          btnEl.querySelector?.(".settings-action-btn__icon") ||
+          btnEl.children?.[0] ||
+          null;
+        if (iconSlot && iconSlot.tagName !== "SVG" && !String(iconSlot.innerHTML || "").includes("<svg")) {
+          const uiKey = iconSlot.dataset?.uiIcon || iconSlot.getAttribute?.("data-ui-icon");
+          if (uiKey === "radar" || !iconSlot.textContent) {
+            iconSlot.innerHTML = radarSvg;
+          }
+        } else if (!iconSlot && !String(btnEl.innerHTML || "").includes("<svg")) {
+          btnEl.innerHTML = `<span class="ui-inline-icon" data-ui-icon="radar" aria-hidden="true">${radarSvg}</span><span>Radar</span>`;
+        }
+      };
+      ensureRadarButtonHydrated(els.notifRadarBtn || F.$("notifRadarBtn"));
+      ensureRadarButtonHydrated(els.settingsRadarBtn || F.$("settingsRadarBtn"));
+
+      const radarShortcutBtn = els.radarExternalShortcutBtn || F.$("radarExternalShortcutBtn");
+      if (radarShortcutBtn && icons.UI_ICONS?.externalApp && !String(radarShortcutBtn.innerHTML || "").includes("<svg")) {
+        radarShortcutBtn.innerHTML = icons.UI_ICONS.externalApp;
+      }
+
+      const compactClose = els.compactNotifCloseBtn || F.$("compactNotifCloseBtn");
+      if (compactClose && icons.UI_ICONS?.close && !String(compactClose.innerHTML || "").includes("<svg")) {
+        compactClose.innerHTML = icons.UI_ICONS.close;
+      }
+    }
+  }
+
+  function applyTheme(theme) {
+    S.pet.theme = theme === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = S.pet.theme;
+    const isLight = S.pet.theme === "light";
+    if (els.themeToggle) {
+      els.themeToggle.classList.toggle("is-active", isLight);
+      els.themeToggle.setAttribute("aria-checked", String(isLight));
+      const lbl = els.themeToggleLabel || els.themeToggle.querySelector(".win-switch__label");
+      if (lbl) {
+        lbl.textContent = "Tema claro";
+      }
+      const iconWrap = els.themeToggle.querySelector("[data-settings-icon]");
+      const settingsIcons = window.MEKA_ICONS?.SETTINGS_ICONS;
+      if (iconWrap && settingsIcons) {
+        const svgMarkup = isLight ? settingsIcons.themeLight : settingsIcons.themeDark;
+        if (svgMarkup) iconWrap.innerHTML = svgMarkup;
+      }
+    }
+  }
+
+  function setPrivateMode(enabled, { persist = true } = {}) {
+    S.pet.privateMode = Boolean(enabled);
+    const privBtn = els.privateToggleBtn || F.$("privateToggleBtn");
+    if (privBtn) {
+      privBtn.classList.toggle("is-active", S.pet.privateMode);
+      privBtn.setAttribute("aria-checked", String(S.pet.privateMode));
+    }
+    F.setSessionPrivateIndicator?.(S.pet.privateMode);
+    if (persist) {
+      F.save(S.pet);
+    }
+  }
+
+  function setAutoExpandMode(enabled, { persist = true } = {}) {
+    S.pet.autoExpandEvents = Boolean(enabled);
+    if (persist) {
+      S.pet.autoExpandManual = true;
+    }
+    const autoBtn = els.autoExpandToggleBtn || F.$("autoExpandToggleBtn");
+    if (autoBtn) {
+      autoBtn.classList.toggle("is-active", S.pet.autoExpandEvents);
+      autoBtn.setAttribute("aria-checked", String(S.pet.autoExpandEvents));
+    }
+    if (persist) {
+      F.save(S.pet);
+    }
+  }
+
+  function setWinEventsEnabled(enabled, { persist = true } = {}) {
+    S.pet.winEventsEnabled = Boolean(enabled);
+    const winBtn = els.winEventsToggleBtn || F.$("winEventsToggleBtn");
+    if (winBtn) {
+      winBtn.classList.toggle("is-active", S.pet.winEventsEnabled);
+      winBtn.setAttribute("aria-checked", String(S.pet.winEventsEnabled));
+    }
+    if (persist) {
+      F.save(S.pet);
+    }
+  }
+
+  async function syncAutoStartUI(explicitState) {
+    const btn = els.autoStartToggleBtn || F.$("autoStartToggleBtn");
+    if (!btn) return;
+    if (!F.hasNativeHost() || typeof window.mekaGetAutoStart !== "function") {
+      btn.hidden = true;
+      return;
+    }
+    btn.hidden = false;
+    try {
+      const enabled = typeof explicitState === "boolean"
+        ? explicitState
+        : Boolean(await Promise.resolve(window.mekaGetAutoStart()));
+      btn.classList.toggle("is-active", enabled);
+      btn.setAttribute("aria-checked", String(enabled));
+    } catch (_) {
+      // Silencioso si el host aún inicializa
+    }
+  }
+
+  async function toggleAutoStart() {
+    if (typeof window.mekaSetAutoStart !== "function") return;
+    const btn = els.autoStartToggleBtn || F.$("autoStartToggleBtn");
+    const next = !(btn && btn.getAttribute("aria-checked") === "true");
+    try {
+      const resulting = Boolean(await Promise.resolve(window.mekaSetAutoStart(next)));
+      await F.syncAutoStartUI(resulting);
+    } catch (_) {
+      await F.syncAutoStartUI();
+    }
+  }
+
+  function setGlassMode(mode, { persist = true } = {}) {
+    const nextGlass = mode === "normal" ? "normal" : "liquid";
+    S.pet.glass = nextGlass;
+    document.documentElement.dataset.glass = nextGlass;
+    if (els.stage) {
+      els.stage.dataset.glass = nextGlass;
+    }
+    const isLiquid = nextGlass === "liquid";
+    const glassBtn = els.glassToggleBtn || F.$("glassToggleBtn");
+    if (glassBtn) {
+      glassBtn.classList.toggle("is-active", isLiquid);
+      glassBtn.setAttribute("aria-checked", String(isLiquid));
+    }
+    if (persist) {
+      F.save(S.pet);
+    }
+  }
+
+  function launchPopout() {
+    const url = new URL(location.href);
+    url.searchParams.set("desktop", "1");
+    window.open(
+      url.toString(),
+      "MekaCompanionPopup",
+      "width=300,height=380,menubar=no,toolbar=no,location=no,status=no,resizable=no"
+    );
+  }
+
+  Object.assign(F, { onPetClick, setSkin, toggleStyle, hydrateStaticIcons, applyTheme, setPrivateMode, setAutoExpandMode, setWinEventsEnabled, syncAutoStartUI, toggleAutoStart, setGlassMode, launchPopout });
+
+  els.popoutBtn?.addEventListener("click", F.launchPopout);
+  els.styleToggleBtn?.addEventListener("click", F.toggleStyle);
+
+  els.menuBtn?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    F.toggleSettingsCard();
+  });
+
+  // ------------------------------------------------------------------ chat con el agente
+
+  els.chatForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = els.chatInput.value.trim();
+    if (!text) return;
+    els.chatInput.value = "";
+    F.logActivity("user.message", S.pet.privateMode ? `🔒 ${text}` : text);
+    if (S.core.connected) {
+      F.sendUserMessage(text, Boolean(S.pet.privateMode));
+      F.play("thinking", null, { duration: 15_000 });
+      F.updateAgentDock("Procesando tu mensaje…", {
+        tone: "working",
+        badge: S.pet.privateMode ? "🔒 Pensando…" : "💭 Pensando…",
+        animate: "update",
+      });
+    } else {
+      F.play("thinking");
+      F.updateAgentDock("Pensando…", {
+        tone: "working",
+        badge: "💭 En chat",
+        animate: "update",
+      });
+      setTimeout(() => {
+        F.play("happy", F.line("chat"), {
+          directToDock: true,
+          dockTone: "reply",
+          dockBadge: "💬 Respuesta",
+        });
+      }, 900);
+    }
+  });
+})(typeof window !== "undefined" ? window : globalThis);

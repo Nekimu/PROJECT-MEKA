@@ -78,3 +78,8 @@ audio/
 
 # Material de origen del arte (zips y fotogramas): pesado, se queda en local
 /assets/
+
+# Pruebas del firmware compiladas en el PC (robot/README.md)
+/build/
+# Lo genera robot/simulador/compilar.py
+/robot/simulador/index.html

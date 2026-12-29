@@ -13,3 +13,4 @@ class Answer:
     model: str | None = None
     latency_ms: int = 0
     private: bool = False  # Atendida solo por proveedores locales
+    local_voice: bool = False  # Usó datos privados (agenda, recuerdos): voz solo local

@@ -75,7 +75,11 @@ class Hands(ChangesMixin):
 
     def _record(self, action: str, folder: str, latency_ms: int, error):
         """Registro de lo que hacen las manos: acción, carpeta y resultado. Sin rutas ni texto."""
-        logger.info(f"Manos: {action} en '{folder}' -> {'ok' if error is None else error}")
+        line = f"Manos: {action} en '{folder}' -> "
+        logger.info(
+            f"{line}{'ok' if error is None else error}",  # El error puede nombrar rutas
+            extra={"file_msg": line + ("ok" if error is None else type(error).__name__)},
+        )
         if self.runs is not None:
             self.runs.record(
                 Run(

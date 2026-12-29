@@ -1,0 +1,331 @@
+/* Micro-partículas flotantes sobre #miniThumb (.stage__mini-particles) */
+.stage__mini-particles {
+  position: absolute;
+  inset: -8px -14px -2px -4px;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 6;
+}
+
+.mini-particle {
+  position: absolute;
+  inset-inline-start: var(--mini-x, 62%);
+  inset-block-end: var(--mini-y, 58%);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: mini-particle-rise var(--mini-dur, 1.55s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mini-particle:nth-child(2n) {
+  --mini-dx: 14px;
+  --mini-dy: -18px;
+  --mini-dur: 1.7s;
+}
+
+.mini-particle:nth-child(3n) {
+  --mini-dx: 7px;
+  --mini-dy: -14px;
+  --mini-dur: 1.45s;
+}
+
+.mini-particle--z {
+  font-family: "SF Pro Rounded", "Segoe UI Variable", system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ddd6fe;
+  text-shadow:
+    0 0 8px rgba(168, 85, 247, 0.85),
+    0 1px 2px rgba(0, 0, 0, 0.72);
+  --mini-dx: 13px;
+  --mini-dy: -22px;
+  --mini-sway: 3.5px;
+  will-change: transform, opacity;
+  animation: mini-particle-z-smooth 3.1s cubic-bezier(0.37, 0, 0.63, 1) forwards !important;
+}
+
+.mini-particle--z[data-z-tier="1"] { font-size: 8.5px; --mini-dx: 10px; --mini-dy: -19px; }
+.mini-particle--z[data-z-tier="2"] { font-size: 10px; --mini-dx: 13px; --mini-dy: -22px; }
+.mini-particle--z[data-z-tier="3"] { font-size: 11.5px; --mini-dx: 16px; --mini-dy: -25px; }
+
+.mini-particle--heart {
+  font-size: 10.5px;
+  --mini-dx: 9px;
+  --mini-dy: -16px;
+  animation-name: mini-particle-heart-rise;
+}
+
+.mini-particle--fx {
+  font-size: 10px;
+}
+.mini-particle--svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 11px;
+  block-size: 11px;
+  color: var(--p-color, #c084fc);
+}
+.mini-particle--svg svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+@keyframes mini-particle-z-smooth {
+  0% {
+    opacity: 0;
+    transform: translate3d(0px, 3px, 0) scale(0.46) rotate(-8deg);
+  }
+  16% {
+    opacity: 0.48;
+    transform: translate3d(calc(var(--mini-dx, 13px) * 0.14 - var(--mini-sway, 3.5px)), calc(var(--mini-dy, -22px) * 0.18), 0) scale(0.78) rotate(-4deg);
+  }
+  38% {
+    opacity: 0.94;
+    transform: translate3d(calc(var(--mini-dx, 13px) * 0.42 + var(--mini-sway, 3.5px)), calc(var(--mini-dy, -22px) * 0.44), 0) scale(0.96) rotate(4deg);
+  }
+  64% {
+    opacity: 0.84;
+    transform: translate3d(calc(var(--mini-dx, 13px) * 0.72 - var(--mini-sway, 3.5px) * 0.7), calc(var(--mini-dy, -22px) * 0.72), 0) scale(1.06) rotate(-2deg);
+  }
+  84% {
+    opacity: 0.38;
+    transform: translate3d(calc(var(--mini-dx, 13px) * 0.90 + var(--mini-sway, 3.5px) * 0.5), calc(var(--mini-dy, -22px) * 0.88), 0) scale(1.12) rotate(6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--mini-dx, 13px), var(--mini-dy, -22px), 0) scale(1.16) rotate(9deg);
+  }
+}
+
+@keyframes mini-particle-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.58) rotate(-8deg);
+  }
+  22% {
+    opacity: 0.96;
+    transform: translate(calc(var(--dx, var(--mini-dx, 11px)) * 0.32), calc(var(--mini-dy, -15px) * 0.34)) scale(1.04) rotate(3deg);
+  }
+  72% {
+    opacity: 0.84;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, var(--mini-dx, 11px)), var(--mini-dy, -15px)) scale(0.90) rotate(10deg);
+  }
+}
+
+@keyframes mini-particle-heart-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.55) rotate(-6deg);
+  }
+  24% {
+    opacity: 1;
+    transform: translate(calc(var(--dx, var(--mini-dx, 9px)) * 0.30), calc(var(--mini-dy, -16px) * 0.34)) scale(1.08) rotate(5deg);
+  }
+  62% {
+    opacity: 0.90;
+    transform: translate(calc(var(--dx, var(--mini-dx, 9px)) * 0.72), calc(var(--mini-dy, -16px) * 0.70)) scale(0.98) rotate(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, var(--mini-dx, 9px)), var(--mini-dy, -16px)) scale(0.86) rotate(6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage:not(.is-expanded),
+  .stage:not(.is-expanded)::before,
+  .stage:not(.is-expanded)::after,
+  .stage:not(.is-expanded).is-island-pulsing,
+  .stage:not(.is-expanded).is-island-pulsing::after,
+  .stage:not(.is-expanded).is-illum-transitioning::after,
+  .stage:not(.is-expanded)[data-active-brief="media"]:is(.is-media-glow, [data-island-pulse="media"])::after,
+  .stage:not(.is-expanded) .stage__mini-thumb,
+  .stage:not(.is-expanded) .stage__mini-thumb[data-mini-state],
+  .stage:not(.is-expanded) .stage__mini-thumb[data-head-variant],
+  .stage:not(.is-expanded) #miniThumb[data-mini-state],
+  .stage:not(.is-expanded):hover .stage__mini-thumb {
+    animation: none !important;
+  }
+  .mini-particle {
+    opacity: 0 !important;
+    animation: none !important;
+  }
+  .stage__hero .pet {
+    transition-duration: 0.08s;
+  }
+  .stage__mini-music i,
+  .oneui-eq__bar,
+  .hud-media__bar-fill,
+  .hud-media__bar-fill::after,
+  .hud-media__playhead,
+  .hud-media__disc-icon,
+  .brief-media__bottom-glow,
+  .brief-card__badge-dot,
+  .marquee-content,
+  .is-marquee .marquee-content,
+  .marquee-wrapper.is-marquee .marquee-content,
+  .marquee-360 .marquee-content,
+  .prompt__mic.is-listening,
+  .stage__glass-blob,
+  .pet__aura,
+  html #briefAvatar #stateLabel,
+  #briefAvatar #stateLabel,
+  #briefAvatar #stateLabel.is-neon-ignite {
+    animation: none !important;
+  }
+  .proactive-banner,
+  .task-item,
+  .stage__hero,
+  .stage__skins-card,
+  .stage__notif-card,
+  .hud-media,
+  .stage__focus-card,
+  .stage__settings-card {
+    animation: none !important;
+  }
+  .win-switch__thumb,
+  .win-switch__track,
+  .stage,
+  .hud-media,
+  .hud-media__cover,
+  .brief-card__cover,
+  .stage__hero,
+  .stage__notif-card,
+  .stage__skins-card,
+  .stage__focus-card,
+  .stage__settings-card,
+  .hero-mood-toggle,
+  .hero-mood-toggle__icon,
+  .hero-mood-drawer__panel,
+  .hero-mood-bar,
+  .hero-mood-btn,
+  .settings-tile__control,
+  .settings-tile__dot,
+  .notif-item,
+  .task-item,
+  .proactive-banner,
+  .prompt,
+  .brief-stack,
+  .brief-stack__card,
+  .notif-brief-mode-btn,
+  .notif-card__ask-btn,
+  .notif-card__radar-btn,
+  .notif-card__shortcut-btn,
+  .compact-notif__avatar,
+  .compact-notif__close,
+  .stack-card__dismiss-btn,
+  .notif-card__item-dismiss,
+  #stageNotifList.is-stacked,
+  #stageNotifList.is-stacked .notif-item {
+    transition-duration: 0.08s !important;
+  }
+  .notif-scroll-area.is-switching,
+  #stageNotifCard[data-notif-section="tasks"] #taskQuickForm:not([hidden]),
+  .brief-stack[data-transition] .brief-stack__card,
+  .brief-stack__card[data-transition],
+  .brief-stack__card.is-glide-out-up,
+  .brief-stack__card.is-glide-in-front,
+  #stageNotifList.is-stacked[data-transition] .notif-item,
+  #stageNotifList.is-stacked .notif-item[data-transition],
+  #stageNotifList.is-stacked .notif-item.is-glide-out-up,
+  #stageNotifList.is-stacked .notif-item.is-glide-in-front {
+    animation: none !important;
+  }
+  .notif-item.is-dismissing {
+    transition: opacity 0.05s ease !important;
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .brief-track,
+  .brief-card {
+    transition-duration: 0.05s !important;
+  }
+  .pet__body[data-motion],
+  .pet__body[data-motion] ~ .pet__shadow,
+  .pet.is-clicked .pet__body,
+  .pet.is-clicked .pet__shadow {
+    animation: none !important;
+  }
+  .particle {
+    opacity: 0 !important;
+    animation: none !important;
+  }
+  .bubble,
+  .menu {
+    translate: none;
+    scale: none;
+    transition-duration: 0.08s;
+  }
+  @starting-style {
+    .bubble,
+    .menu {
+      translate: none;
+      scale: none;
+    }
+  }
+  .bubble:where([hidden], [data-closing]),
+  .menu:where([hidden], [data-closing]) {
+    translate: none;
+    scale: none;
+  }
+}
+
+/* ------------------------------------------------------------------ Suspensión de animaciones ocultas / reposo (T-076) */
+html.is-island-hidden *,
+html.is-island-hidden *::before,
+html.is-island-hidden *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
+.brief-card:not(.is-active),
+.brief-card:not(.is-active) * {
+  animation-play-state: paused !important;
+}
+
+.stage:not(.is-expanded) .stage__shelf *,
+.stage:not(.is-expanded) .pet__body,
+.stage:not(.is-expanded) .pet__shadow,
+.stage:not(.is-expanded) .pet__aura,
+.stage.is-expanded:not([data-stage-view="hero"]) .pet__aura,
+.stage.is-expanded:not([data-stage-view="hero"]) .pet__scene-layer--fx,
+.stage.is-expanded:not([data-stage-view="hero"]) .pet__part--head,
+.stage.is-expanded:not([data-stage-view="hero"]) .pet__part--hair-back,
+.stage.is-expanded:not([data-stage-view="hero"]) .pet__body {
+  animation-play-state: paused !important;
+}
+
+.stage:not(.is-expanded):not(:hover):not(.is-island-pulsing)::after,
+.stage:not(.is-expanded):not(:hover):not(.is-island-pulsing) #briefAvatar #stateLabel,
+.stage:not(.is-expanded):not(:hover):not(.is-island-pulsing) .stage__mini-thumb,
+.stage:not(.is-expanded):not(:hover):not(.is-island-pulsing) .stage__mini-thumb[data-head-variant],
+.stage:not(.is-expanded):not(:hover):not(.is-island-pulsing) .brief-card__badge-dot {
+  animation-play-state: paused !important;
+}
+
+/* Mantener animación continua de título y artista solo en modo expandido o hover colapsado */
+html:not(.is-island-hidden) .stage:not(.is-expanded):hover #briefMedia.is-active .marquee-content.is-marquee,
+html:not(.is-island-hidden) .stage.is-expanded #mediaWidget:not([hidden]) .marquee-content.is-marquee {
+  animation-play-state: running !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage:not(.is-expanded):hover .stage__mini-thumb,
+  .stage__icon-btn,
+  .pet__part--head,
+  .pet__part--hair-back,
+  .agent-dock.is-catching,
+  .agent-dock.is-updating {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

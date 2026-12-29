@@ -2,6 +2,12 @@
 
 Este documento resume la evaluación empírica de **MEKA Desktop (`MEKA.exe` + Microsoft Edge WebView2 + MEKA Core en Python)** ejecutándose en segundo plano sobre Windows, las medidas implementadas para arranque con el sistema, notificaciones, protección anti-cuelgues, la comparativa directa **Baseline vs. Post-Optimización** y su contraste frente a arquitecturas de referencia de la industria.
 
+
+> **Nota (diciembre de 2026):** las cifras del backend Python de este documento (~288 MB, ~15 s de arranque en
+> frío, sondeo de Ollama que bloquea `/v1/health`) son de la medición original y ya están superadas: el Core
+> corrige esos puntos y se re-midió en [RENDIMIENTO_CORE.md](RENDIMIENTO_CORE.md) (la cifra de arranque está
+> pendiente de re-medir en reposo). Las cifras del cliente Go/WebView2 se mantienen como línea base.
+
 ---
 
 ## 1. Arquitectura en Segundo Plano y Protecciones Implementadas

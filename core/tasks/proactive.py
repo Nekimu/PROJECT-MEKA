@@ -29,6 +29,8 @@ from core.tasks.welcome import WelcomeMixin
 
 logger = setup_logger("Proactive")
 
+MAX_REMIND_TRIES = 3  # Un aviso que falla se reintenta poco y luego se da por avisado
+
 
 def _minutes(value: str) -> int:
     hours, minutes = str(value).split(":")
@@ -75,6 +77,7 @@ class Proactive(WelcomeMixin):
         self.last_nudge_at: float | None = None
         self.last_signature: tuple | None = None
         self.sent_today: dict[str, int] = {}
+        self._failures: dict[int, int] = {}  # Intentos fallidos de aviso por tarea
         self._task: asyncio.Task | None = None
 
     # ------------------------------------------------------------------ ciclo
@@ -117,9 +120,15 @@ class Proactive(WelcomeMixin):
         # esperan: si se dieran ahora, se marcarían como avisados sin que nadie los viera
         due = self.tasks.store.due_reminders(now) if self.bus.subscribers else []
         for task in due:
+            if self._failures.get(task.id, 0) >= MAX_REMIND_TRIES:
+                continue
             # Al móvil solo los del dueño del bot: el resto de usuarios no tienen su Telegram aquí
             to_phone = remote and not task.private and task.user_id == str(self.user)
-            reminded.append(self.tasks.remind(task, remote=to_phone, now=now))
+            try:  # Una tarea mala no bloquea los avisos de las demás
+                reminded.append(self.tasks.remind(task, remote=to_phone, now=now))
+            except Exception as e:
+                self._remind_failed(task.id, e, now)
+                continue
             self.note_missed(task.title)
         welcome = self.track_presence(now)  # ¿Acabas de volver? (core/tasks/welcome.py)
         if welcome is not None:
@@ -127,6 +136,15 @@ class Proactive(WelcomeMixin):
         reason = self.why_not(now)
         nudge = self.nudge(now) if reason is None else None
         return {"reminded": len(reminded), "nudge": nudge, "skipped": reason}
+
+    def _remind_failed(self, task_id: int, error: Exception, now: float):
+        tries = self._failures[task_id] = self._failures.get(task_id, 0) + 1
+        if tries == 1:
+            logger.warning(f"No se pudo dar el aviso de la tarea {task_id}: {type(error).__name__}")
+        if tries >= MAX_REMIND_TRIES:
+            logger.warning(f"Se abandona el aviso de la tarea {task_id} tras {tries} intentos")
+            with contextlib.suppress(Exception):
+                self.tasks.store.mark_reminded(task_id, now)
 
     def remote(self) -> bool:
         """¿Avisar también al móvil? Con `away`, solo si no estás frente al equipo."""

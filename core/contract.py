@@ -32,9 +32,24 @@ Historial:
        `shareable` en `nudge` (T-058).
 - 1.12 Carátulas: `album` y `artwork` en `system.media`; `GET /v1/system/media/artwork` (T-060).
 - 1.13 Radar de Novedades: `radar.alert` en `OUTBOUND` para avisos en la Dynamic Island.
+- 1.14 Reemplazo de notificaciones (T-102): `replaces` y `silent` opcionales en
+       `system.notification` (la app cambió su toast por otro con otra ID y el mismo contenido).
+- 1.15 Presupuesto de la nube: campos opcionales en `budget.low` y `GET /v1/budget` (T-010);
+       modo privado desde canales: `POST /v1/sessions/{session}/private` y
+       `GET /v1/sessions/{session}` (T-032).
+- 1.16 Alcance del token remoto decidido por el servidor (T-106): campo opcional `remote` en
+       `/v1/files`; el remoto recibe 403 en las rutas de la isla y en sesiones locales, y por el
+       WebSocket solo `reminder.due` y `nudge` aptos para salir (contadores a 0).
+- 1.17 Un token por cliente con scopes (T-110): `GET /v1/client/me`; error `scope_missing`.
+- 1.18 Quién pide permiso (T-111): campo opcional `client` en `agent.confirm` y en
+       `GET /v1/confirmations`; 429 al superar los pendientes por cliente. Uso por cliente
+       (T-112): campo `client` en `GET /v1/runs` y `clients` en `GET /v1/budget`.
+- 1.19 Agente de carpetas (Claude Agent SDK): `GET /v1/agent` y `POST /v1/agent/tasks`, solo con
+       el token completo. Robot: `speak_all` en `/v1/chat` y `/v1/voice`, y `format=wav` en
+       `GET /v1/audio/{audio_id}`. Aditivo.
 """
 
-CONTRACT_VERSION = "1.13"
+CONTRACT_VERSION = "1.19"
 
 EMOTIONS = frozenset({
     "idle", "happy", "working", "thinking", "sleeping", "eating", "error", "celebrate", "sad",
@@ -51,11 +66,18 @@ OUTBOUND: dict[str, dict[str, str]] = {
         "timeout": "int",  # Segundos que quedan para responder
         "expires_at": "float",  # Epoch en segundos
         "details": "dict?",
+        "client": "str?",  # Cliente de la API que lo pide; ausente si es la isla o MEKA
     },
     "agent.confirmed": {"id": "str", "approved": "bool", "by": "str"},
     "message": {"text": "str", "emotion": "emotion?"},  # El núcleo siempre la envía
     "emotion": {"emotion": "emotion"},
-    "budget.low": {},
+    "budget.low": {  # Presupuesto de la nube al 80 % y al 100 % (core/budget.py); una vez por mes
+        "percent": "int?",
+        "spent_usd": "float?",
+        "limit_usd": "float?",
+        "exhausted": "bool?",  # true = la nube se pausa y responde el modelo local
+        "month": "str?",
+    },
     # Datos del sistema para la Dynamic Island (core/system/); solo cuando cambian
     "system.media": {
         "playing": "bool",
@@ -74,7 +96,9 @@ OUTBOUND: dict[str, dict[str, str]] = {
         "app": "str",
         "title": "str?",
         "body": "str?",  # Códigos de verificación y datos sensibles ya ocultos
-        "time": "float",  # Epoch en segundos
+        "time": "float",  # Epoch en segundos (en un reemplazo, la hora de la original)
+        "replaces": "int?",  # ID de la notificación a la que reemplaza (misma app y contenido)
+        "silent": "bool?",  # true en un reemplazo: actualizar la ID sin volver a avisar
     },
     "system.notification_removed": {"id": "int"},
     # Modo concentración (core/focus.py)

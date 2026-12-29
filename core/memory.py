@@ -229,13 +229,16 @@ class MemoryStore(SessionsMixin):
 
     # ------------------------------------------------------------------ vectores
 
-    def facts_without_vectors(self, user_id, model: str, limit: int = 64) -> list[tuple[int, str]]:
+    def facts_without_vectors(
+        self, user_id, model: str, limit: int = 64, *, include_private: bool = True
+    ) -> list[tuple[int, str]]:
         """Recuerdos sin vector de `model` (nuevos, migrados o de un modelo anterior)."""
         with self._lock:
             return self.db.execute(
                 "SELECT f.id, f.fact FROM facts f LEFT JOIN fact_vectors v ON v.fact_id = f.id "
-                "WHERE f.user_id = ? AND (v.fact_id IS NULL OR v.model != ?) ORDER BY f.id LIMIT ?",
-                (str(user_id), model, limit),
+                "WHERE f.user_id = ? AND (v.fact_id IS NULL OR v.model != ?) "
+                "AND (f.private = 0 OR ?) ORDER BY f.id LIMIT ?",
+                (str(user_id), model, int(include_private), limit),
             ).fetchall()
 
     def set_vectors(self, model: str, items: list[tuple[int, list[float]]]):

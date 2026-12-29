@@ -5,7 +5,10 @@ from urllib.parse import quote
 
 import httpx
 
+from channels.client_token import ClientTokenError as ClientTokenError  # Reexportado
+from channels.client_token import check_identity, own_token, rejected
 from core.config import core_url
+from core.confirmations import MAX_TIMEOUT
 from core.logger import setup_logger
 from core.persona import Persona
 from core.tokens import client_token
@@ -17,8 +20,44 @@ class CoreUnavailableError(RuntimeError):
     """MEKA Core no responde."""
 
 
+def _detail(response: httpx.Response) -> str:
+    try:
+        detail = response.json().get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    return str(detail or f"HTTP {response.status_code}")
+
+
 class CoreRequestError(ValueError):
     """MEKA Core rechazó la petición (4xx). El mensaje es el `detail` del servidor."""
+
+
+class CoreRateLimitedError(CoreRequestError):
+    """MEKA Core respondió 429 y el reintento acotado no bastó (límite de peticiones por minuto)."""
+
+    def __init__(self, message: str, retry_after: float | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+    def user_text(self) -> str:
+        """Mensaje claro para quien escribe (Telegram): qué pasó y cuánto esperar."""
+        wait = (
+            f" Prueba de nuevo en unos {max(1, round(self.retry_after))} s."
+            if self.retry_after
+            else ""
+        )
+        return f"Estoy recibiendo demasiadas peticiones seguidas y me pongo al día.{wait}"
+
+
+MAX_RATE_RETRIES = 1  # Reintentos tras un 429 (con Retry-After); nunca un bucle
+MAX_RETRY_WAIT = 20.0  # Segundos: si Core pide esperar más, se avisa en vez de bloquear
+
+
+def retry_after_seconds(response: httpx.Response) -> float | None:
+    try:
+        return max(0.0, float(response.headers.get("Retry-After", "")))
+    except ValueError:
+        return None
 
 
 class CoreClient:
@@ -31,6 +70,9 @@ class CoreClient:
         transport: httpx.AsyncBaseTransport | None = None,
     ):
         self.token = token
+        self.token_env: str | None = None  # Variable de la que salió un token propio
+        self.client_name: str | None = None  # El único cliente que ese canal admite
+        self.identity: dict | None = None
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         # Los modelos locales pueden tardar minutos en responder (sobre todo con keep_alive=0)
         self.http = httpx.AsyncClient(
@@ -38,30 +80,67 @@ class CoreClient:
         )
 
     @classmethod
-    def from_config(cls, config: dict, *, scope: str = "remote", **kwargs) -> "CoreClient":
-        """Telegram y MCP usan el token remoto (sin acceso a lo privado ni a aprobar permisos)."""
-        return cls(core_url(config), client_token(config, scope), **kwargs)
+    def from_config(
+        cls,
+        config: dict,
+        *,
+        scope: str = "remote",
+        token_env: str | None = None,
+        client_name: str | None = None,
+        **kwargs,
+    ) -> "CoreClient":
+        """Token remoto (sin lo privado ni aprobar permisos), o el propio si hay `token_env`."""
+        own = own_token(token_env)
+        core = cls(core_url(config), own or client_token(config, scope), **kwargs)
+        if own:
+            core.token_env, core.client_name = token_env, client_name
+        return core
+
+    async def identify(self) -> dict:
+        """`GET /v1/client/me` del token propio (se recuerda). `ClientTokenError` si no vale."""
+        if self.identity is None:
+            try:
+                me = await self._json("GET", "/v1/client/me")
+            except CoreRateLimitedError:
+                raise
+            except CoreRequestError as e:
+                raise rejected(self.token_env, f"MEKA Core rechazó el token ({e}).") from e
+            check_identity(me, self.token_env, self.client_name)
+            self.identity = me
+        return self.identity
 
     async def close(self):
         await self.http.aclose()
 
     def events_url(self) -> str:
-        """WebSocket de eventos (el token va en `?token=`: así lo acepta el núcleo)."""
+        """WebSocket de eventos. El token NO va en la URL (quedaría en logs): se envía con
+        `events_subprotocols()` o con la cabecera Authorization."""
         base = str(self.http.base_url).rstrip("/")
-        url = base.replace("https://", "wss://", 1).replace("http://", "ws://", 1) + "/v1/events"
-        return f"{url}?token={quote(self.token, safe='')}" if self.token else url
+        return base.replace("https://", "wss://", 1).replace("http://", "ws://", 1) + "/v1/events"
+
+    def events_subprotocols(self) -> list[str]:
+        """Subprotocolo `meka.token.<token>` para `websockets.connect(..., subprotocols=...)`."""
+        return [f"meka.token.{self.token}"] if self.token else []
 
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
-        try:
-            response = await self.http.request(method, path, **kwargs)
-        except httpx.TransportError as e:
-            raise CoreUnavailableError(f"MEKA Core no responde en {self.http.base_url}: {e}") from e
-        if 400 <= response.status_code < 500:
+        for attempt in range(MAX_RATE_RETRIES + 1):
             try:
-                detail = response.json().get("detail")
-            except ValueError:
-                detail = None
-            raise CoreRequestError(str(detail or f"HTTP {response.status_code}"))
+                response = await self.http.request(method, path, **kwargs)
+            except httpx.TransportError as e:
+                raise CoreUnavailableError(
+                    f"MEKA Core no responde en {self.http.base_url}: {e}"
+                ) from e
+            if response.status_code != 429:
+                break
+            # El 429 se corta antes de ejecutar nada: reintentar es seguro. Un solo reintento
+            # (o dos si se sube MAX_RATE_RETRIES) y solo si la espera es razonable.
+            wait = retry_after_seconds(response)
+            if attempt >= MAX_RATE_RETRIES or wait is None or wait > MAX_RETRY_WAIT:
+                raise CoreRateLimitedError(_detail(response), wait)
+            logger.info(f"Core pide esperar {wait:.0f} s ({path}): reintento {attempt + 1}")
+            await asyncio.sleep(wait)
+        if 400 <= response.status_code < 500:
+            raise CoreRequestError(_detail(response))
         response.raise_for_status()
         return response
 
@@ -81,6 +160,8 @@ class CoreClient:
         for attempt in range(1, attempts + 1):
             try:
                 await self.health()
+                if self.token_env:
+                    await self.identify()
                 return await self.persona()
             except CoreUnavailableError:
                 if attempt == attempts:
@@ -126,6 +207,14 @@ class CoreClient:
 
     async def reset(self, session: str):
         await self._request("POST", f"/v1/sessions/{quote(session, safe='')}/reset")
+
+    async def mark_private(self, session: str) -> bool:
+        """Conversación privada ya (solo cerebros locales). Devuelve si ya lo era."""
+        path = f"/v1/sessions/{quote(session, safe='')}/private"
+        return (await self._json("POST", path))["was_private"]
+
+    async def is_private(self, session: str) -> bool:
+        return (await self._json("GET", f"/v1/sessions/{quote(session, safe='')}"))["private"]
 
     # ------------------------------------------------------------------ voz
 
@@ -198,7 +287,9 @@ class CoreClient:
         return await self._json("POST", path, json=body or {}, params=params)
 
     async def forget(self, user: str) -> int:
-        return (await self._json("DELETE", f"/v1/users/{quote(user, safe='')}/memories"))["removed"]
+        """Con el token remoto espera a que se apruebe en la isla; si no, CoreRequestError."""
+        path = f"/v1/users/{quote(user, safe='')}/memories"
+        return (await self._json("DELETE", path, timeout=MAX_TIMEOUT + 15))["removed"]
 
     # ------------------------------------------------------------------ eventos
 

@@ -11,6 +11,7 @@ Acciones posibles: descartar y abrir la app que la envió. Windows no permite pu
 de las notificaciones de otras apps (p. ej. "Responder" de WhatsApp).
 """
 
+import os
 import re
 import subprocess
 
@@ -187,7 +188,8 @@ class WindowsNotificationSource:
         if not SAFE_AUMID.match(aumid or ""):
             return False
         # Lanza la app registrada con ese identificador (sin shell)
-        subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{aumid}"])
+        windows = os.environ.get("SYSTEMROOT", r"C:\Windows")
+        subprocess.Popen([os.path.join(windows, "explorer.exe"), f"shell:AppsFolder\\{aumid}"])
         return True
 
 

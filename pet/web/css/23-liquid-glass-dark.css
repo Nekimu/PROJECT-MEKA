@@ -1,0 +1,446 @@
+/* ------------------------------------------------------------------ Modo Liquid Glass (data-glass="liquid" vs "normal") */
+
+/* Refracción interna sin backdrop-filter sobre HWND transparente (ahorra GPU full-window 60fps en WebView2) */
+html[data-glass="liquid"] .stage,
+.stage[data-glass="liquid"] {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-block-start-color: rgba(255, 255, 255, 0.55);
+  border-inline-start-color: rgba(255, 255, 255, 0.40);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.12),
+    inset 0 14px 30px rgba(255, 255, 255, 0.08),
+    0 16px 40px rgba(0, 0, 0, 0.38);
+}
+
+/* Durante el resize con resorte activo, desactiva backdrop-filter y pausa animaciones ambientales para mantener 60fps estables en WebView2 */
+html[data-glass="liquid"] .stage.is-spring-active,
+html[data-glass="liquid"] .stage.is-springing,
+.stage[data-glass="liquid"].is-spring-active,
+.stage[data-glass="liquid"].is-springing,
+.stage.is-spring-active,
+.stage.is-springing,
+.stage.is-spring-active *,
+.stage.is-springing * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.stage.is-spring-active::before,
+.stage.is-spring-active::after,
+.stage.is-spring-active *,
+.stage.is-springing::before,
+.stage.is-springing::after,
+.stage.is-springing * {
+  animation-play-state: paused !important;
+}
+
+html[data-glass="liquid"] .stage:not(.is-expanded),
+.stage[data-glass="liquid"]:not(.is-expanded) {
+  background: linear-gradient(
+    145deg,
+    rgba(26, 32, 52, 0.74) 0%,
+    rgba(14, 18, 30, 0.68) 100%
+  );
+}
+
+html[data-glass="liquid"] .stage.is-expanded,
+.stage[data-glass="liquid"].is-expanded {
+  background: linear-gradient(
+    145deg,
+    rgba(20, 24, 42, 0.90) 0%,
+    rgba(10, 13, 24, 0.87) 55%,
+    rgba(16, 20, 36, 0.90) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.32);
+  border-block-start-color: rgba(255, 255, 255, 0.58);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.12),
+    inset 0 14px 30px rgba(255, 255, 255, 0.08),
+    0 18px 44px rgba(0, 0, 0, 0.48);
+}
+
+html[data-glass="liquid"] .stage:not(.is-expanded):hover,
+.stage[data-glass="liquid"]:not(.is-expanded):hover {
+  border-color: color-mix(in oklab, var(--island-illum-1, #38bdf8) 66%, rgba(255, 255, 255, 0.38));
+  border-block-start-color: color-mix(in oklab, var(--island-illum-1, #38bdf8) 54%, rgba(255, 255, 255, 0.62));
+  border-inline-start-color: color-mix(in oklab, var(--island-illum-1, #38bdf8) 58%, rgba(255, 255, 255, 0.46));
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
+    inset 0 0 24px color-mix(in oklab, var(--island-illum-1, #38bdf8) 28%, transparent),
+    inset 0 0 30px color-mix(in oklab, var(--island-illum-2, #0284c7) 18%, transparent),
+    0 14px 36px color-mix(in oklab, var(--island-illum-1, #38bdf8) 30%, rgba(0, 0, 0, 0.42));
+}
+
+html[data-glass="liquid"] .stage::before,
+.stage[data-glass="liquid"]::before {
+  opacity: 0.92;
+  background:
+    radial-gradient(
+      ellipse 85% 48% at 16% 0%,
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(255, 255, 255, 0.08) 40%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 80% 55% at 78% 100%,
+      color-mix(in oklab, var(--island-illum-1, #38bdf8) 22%, transparent) 0%,
+      color-mix(in oklab, var(--island-illum-2, #0284c7) 16%, transparent) 50%,
+      transparent 85%
+    );
+}
+
+html[data-glass="liquid"] .stage:not(.is-expanded):hover::before,
+.stage[data-glass="liquid"]:not(.is-expanded):hover::before {
+  opacity: 1;
+  background:
+    radial-gradient(
+      ellipse 90% 52% at 16% 0%,
+      rgba(255, 255, 255, 0.38) 0%,
+      rgba(255, 255, 255, 0.12) 45%,
+      transparent 80%
+    ),
+    radial-gradient(
+      ellipse 85% 60% at 78% 100%,
+      color-mix(in oklab, var(--island-illum-1, #38bdf8) 30%, transparent) 0%,
+      color-mix(in oklab, var(--island-illum-2, #0284c7) 22%, transparent) 50%,
+      transparent 85%
+    );
+}
+
+html[data-glass="liquid"] .stage.is-expanded::before,
+.stage[data-glass="liquid"].is-expanded::before {
+  opacity: 0.72;
+  background:
+    radial-gradient(
+      ellipse 90% 42% at 14% 0%,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.05) 44%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 85% 50% at 80% 100%,
+      color-mix(in oklab, var(--island-illum-1, #38bdf8) 14%, transparent) 0%,
+      color-mix(in oklab, var(--island-illum-2, #0284c7) 10%, transparent) 48%,
+      transparent 85%
+    );
+}
+
+html[data-glass="liquid"] .stage__hero,
+html[data-glass="liquid"] .stage__notif-card,
+html[data-glass="liquid"] .stage__skins-card,
+html[data-glass="liquid"] .stage__focus-card,
+html[data-glass="liquid"] .stage__settings-card,
+html[data-glass="liquid"] .hud-media.nowbar-player {
+  background: linear-gradient(
+    155deg,
+    rgba(24, 29, 48, 0.78) 0%,
+    rgba(14, 17, 30, 0.74) 55%,
+    rgba(22, 27, 46, 0.78) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-block-start-color: rgba(255, 255, 255, 0.50);
+  border-inline-start-color: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 22px rgba(0, 0, 0, 0.26);
+}
+
+html[data-glass="liquid"] .hud-media.nowbar-player {
+  background:
+    radial-gradient(circle at 14% 10%, color-mix(in srgb, var(--media-accent) 24%, transparent), transparent 58%),
+    radial-gradient(circle at 88% 92%, color-mix(in srgb, var(--media-accent-2) 20%, transparent), transparent 60%),
+    linear-gradient(
+      155deg,
+      rgba(24, 29, 48, 0.78) 0%,
+      rgba(14, 17, 30, 0.74) 55%,
+      rgba(22, 27, 46, 0.78) 100%
+    );
+}
+
+/* Controles e items internos bajo Liquid Glass (contraste >= 4.5:1 en texto, >= 3:1 en bordes) */
+html[data-glass="liquid"] .agent-dock {
+  background: rgba(18, 22, 38, 0.78);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-block-start-color: rgba(255, 255, 255, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 18px rgba(0, 0, 0, 0.30);
+}
+
+html[data-glass="liquid"] .agent-dock[data-tone="reply"] {
+  border-color: rgba(216, 180, 254, 0.58);
+}
+
+html[data-glass="liquid"] .agent-dock[data-tone="working"] {
+  border-color: rgba(125, 211, 252, 0.62);
+}
+
+html[data-glass="liquid"] .agent-dock[data-tone="reminder"],
+html[data-glass="liquid"] .agent-dock[data-tone="nudge"] {
+  border-color: rgba(244, 114, 182, 0.62);
+}
+
+html[data-glass="liquid"] .agent-dock[data-tone="error"] {
+  border-color: rgba(252, 165, 165, 0.68);
+}
+
+html[data-glass="liquid"] .agent-dock__meta,
+html[data-glass="liquid"] .agent-dock[data-tone="idle"] .agent-dock__text {
+  color: rgba(241, 245, 249, 0.86);
+}
+
+html[data-glass="liquid"] .agent-dock[data-tone="idle"] .agent-dock__badge {
+  color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+
+html[data-glass="liquid"] .notif-item,
+html[data-glass="liquid"] .task-item {
+  background: rgba(18, 22, 38, 0.78);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-block-start-color: rgba(255, 255, 255, 0.50);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20);
+}
+
+html[data-glass="liquid"] .notif-item:hover,
+html[data-glass="liquid"] .task-item:hover {
+  background: rgba(28, 34, 58, 0.88);
+  border-color: rgba(255, 255, 255, 0.50);
+}
+
+html[data-glass="liquid"] .task-item.is-overdue {
+  background: rgba(68, 22, 32, 0.84);
+  border-color: rgba(252, 165, 165, 0.62);
+  border-block-start-color: rgba(254, 202, 202, 0.72);
+}
+
+html[data-glass="liquid"] .task-item.is-overdue:hover {
+  background: rgba(88, 28, 40, 0.90);
+  border-color: rgba(254, 202, 202, 0.78);
+}
+
+html[data-glass="liquid"] .notif-card__title,
+html[data-glass="liquid"] .tasks-section__title,
+html[data-glass="liquid"] .settings-group__title,
+html[data-glass="liquid"] .focus-card__desc {
+  color: rgba(226, 232, 240, 0.86);
+}
+
+html[data-glass="liquid"] .notif-card__clear-all,
+html[data-glass="liquid"] .notif-item__time,
+html[data-glass="liquid"] .notif-item__body,
+html[data-glass="liquid"] .brief-card__subtitle,
+html[data-glass="liquid"] .stage__island-center small,
+html[data-glass="liquid"] .stage__core-summary,
+html[data-glass="liquid"] .stage__settings-disclosure summary {
+  color: rgba(241, 245, 249, 0.84);
+}
+
+html[data-glass="liquid"] .notif-empty {
+  background: rgba(18, 22, 38, 0.72);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: rgba(241, 245, 249, 0.84);
+}
+
+html[data-glass="liquid"] .task-quick-form {
+  border-block-end-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-glass="liquid"] .task-quick-form__input {
+  background: rgba(14, 18, 34, 0.82);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #f8fafc;
+}
+
+html[data-glass="liquid"] .task-quick-form__input::placeholder {
+  color: rgba(226, 232, 240, 0.76);
+}
+
+html[data-glass="liquid"] .task-quick-form__input:focus,
+html[data-glass="liquid"] .task-quick-form__input:focus-visible {
+  background: rgba(10, 13, 26, 0.94);
+  border-color: rgba(216, 180, 254, 0.90);
+  box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.34);
+}
+
+html[data-glass="liquid"] .task-item button,
+html[data-glass="liquid"] .task-btn,
+html[data-glass="liquid"] .notif-btn--dismiss {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #f8fafc;
+}
+
+html[data-glass="liquid"] .skin-card,
+html[data-glass="liquid"] .stage__skins-card .skin-card,
+html[data-glass="liquid"] .win-switch-btn:not(.settings-tile-btn),
+html[data-glass="liquid"] .settings-action-btn {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.46);
+  border-block-start-color: rgba(255, 255, 255, 0.62);
+  color: #f8fafc;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+html[data-glass="liquid"] .skin-card:hover,
+html[data-glass="liquid"] .stage__skins-card .skin-card:hover,
+html[data-glass="liquid"] .win-switch-btn:not(.settings-tile-btn):hover,
+html[data-glass="liquid"] .settings-action-btn:hover {
+  background: rgba(168, 85, 247, 0.28);
+  border-color: rgba(216, 180, 254, 0.72);
+  color: #ffffff;
+}
+
+html[data-glass="liquid"] #settingsRadarBtn:hover {
+  background: rgba(14, 165, 233, 0.26);
+  border-color: rgba(103, 232, 249, 0.68);
+  color: #ffffff;
+}
+
+html[data-glass="liquid"] .settings-action-btn.settings-action-btn--danger {
+  background: rgba(255, 69, 58, 0.18);
+  border-color: rgba(252, 165, 165, 0.48);
+  border-block-start-color: rgba(254, 202, 202, 0.62);
+  color: #fee2e2;
+}
+
+html[data-glass="liquid"] .settings-action-btn.settings-action-btn--danger:hover,
+html[data-glass="liquid"] .settings-action-btn.settings-action-btn--danger:focus-visible {
+  background: rgba(255, 69, 58, 0.32);
+  border-color: rgba(254, 202, 202, 0.78);
+  color: #ffffff;
+}
+
+html[data-glass="liquid"] .skin-card.is-active,
+html[data-glass="liquid"] .stage__skins-card .skin-card.is-active {
+  background: rgba(168, 85, 247, 0.36);
+  border-color: rgba(216, 180, 254, 0.90);
+  color: #ffffff;
+}
+
+html[data-glass="liquid"] .skin-card__meta,
+html[data-glass="liquid"] .stage__skins-card .skin-card__meta {
+  color: rgba(226, 232, 240, 0.88);
+}
+
+html[data-glass="liquid"] .win-switch-btn:not(.settings-tile-btn)[aria-checked="true"],
+html[data-glass="liquid"] .win-switch-btn:not(.settings-tile-btn).is-active {
+  background: rgba(168, 85, 247, 0.28);
+  border-color: rgba(216, 180, 254, 0.68);
+  color: #ffffff;
+}
+
+html[data-glass="liquid"] .glass-toggle-btn:not(.settings-tile-btn)[aria-checked="true"],
+html[data-glass="liquid"] .glass-toggle-btn:not(.settings-tile-btn).is-active {
+  background: rgba(56, 189, 248, 0.26);
+  border-color: rgba(125, 211, 252, 0.72);
+  color: #ffffff;
+}
+
+html[data-glass="liquid"] .settings-switch-grid .settings-tile-btn {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-glass="liquid"] .settings-tile__control {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.34);
+  border-block-start-color: rgba(255, 255, 255, 0.50);
+  color: rgba(248, 250, 252, 0.82);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20);
+}
+
+html[data-glass="liquid"] .settings-tile-btn:hover .settings-tile__control {
+  background: rgba(255, 255, 255, 0.19);
+  border-color: rgba(255, 255, 255, 0.56);
+  color: #ffffff;
+}
+
+html[data-glass="liquid"] .settings-tile-btn[aria-checked="true"] .settings-tile__control,
+html[data-glass="liquid"] .settings-tile-btn.is-active .settings-tile__control {
+  background: color-mix(in srgb, var(--tile-accent, #a855f7) 30%, rgba(16, 20, 34, 0.64));
+  border-color: color-mix(in srgb, var(--tile-accent, #a855f7) 78%, rgba(255, 255, 255, 0.44));
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 0 16px color-mix(in srgb, var(--tile-accent, #a855f7) 40%, transparent);
+}
+
+html[data-glass="liquid"] .win-switch__track {
+  border-color: rgba(255, 255, 255, 0.58);
+}
+
+html[data-glass="liquid"] .stage__icon-btn,
+html[data-glass="liquid"] .stage__header-battery,
+html[data-glass="liquid"] .settings-card__close,
+html[data-glass="liquid"] .stage__skins-close {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #f8fafc;
+}
+
+html[data-glass="liquid"] .proactive-banner {
+  background: linear-gradient(
+    145deg,
+    rgba(38, 26, 68, 0.84) 0%,
+    rgba(20, 34, 58, 0.82) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(216, 180, 254, 0.44);
+  border-block-start-color: rgba(255, 255, 255, 0.56);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+html[data-glass="liquid"] .prompt {
+  background: rgba(18, 22, 38, 0.78);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-block-start-color: rgba(255, 255, 255, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
+html[data-glass="liquid"] .prompt input {
+  color: #f8fafc;
+}
+
+html[data-glass="liquid"] .prompt input::placeholder {
+  color: rgba(226, 232, 240, 0.78);
+}
+
+html[data-glass="liquid"] .prompt__mic {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.40);
+  color: #f8fafc;
+}
+
+html[data-glass="liquid"] .bubble,
+html[data-glass="liquid"] .menu {
+  background: rgba(18, 22, 38, 0.90);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-block-start-color: rgba(255, 255, 255, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 12px 30px rgba(0, 0, 0, 0.38);
+}
+

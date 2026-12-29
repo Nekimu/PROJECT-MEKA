@@ -64,8 +64,12 @@ def configure_logging(level: str | int | None = None) -> logging.Logger:
 
 def log_to_stderr():
     """Para el servidor MCP por stdio: stdout queda reservado al protocolo."""
+    # El cliente MCP lee stderr como UTF-8; en Windows, al ir por tubería, sería cp1252
+    with contextlib.suppress(AttributeError, ValueError, OSError):
+        sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     for handler in configure_logging().handlers:
-        if isinstance(handler, logging.StreamHandler):
+        # El archivo también es un StreamHandler: ese no se redirige (core/logfile.py)
+        if type(handler) is logging.StreamHandler:
             handler.setStream(sys.stderr)
 
 

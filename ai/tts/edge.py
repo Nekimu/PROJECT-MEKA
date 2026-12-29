@@ -11,6 +11,7 @@ logger = setup_logger("TTS_Service")
 
 class EdgeEngine:
     name = "edge-tts"
+    local = False
 
     def __init__(self, settings: dict):
         # La voz la define el personaje activo (persona.yml) y tiene prioridad sobre config.yml

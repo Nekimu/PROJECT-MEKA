@@ -29,6 +29,7 @@ jobs:
   test:
     name: Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -44,5 +45,33 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Instalar dependencias
         run: pip install -r requirements-dev.txt
+      - name: Cliente del robot (habla con un MEKA Core real en los tests)
+        run: |
+          cmake -S robot/firmware/test -B build/robot
+          cmake --build build/robot -j --target core_client
       - name: Tests
         run: pytest
+        env:
+          MEKA_ROBOT_BUILD: build/robot
+
+  robot:
+    name: Robot (firmware ESP32-S3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Lógica en el PC
+        run: |
+          cmake -S robot/firmware/test -B build/robot
+          cmake --build build/robot -j
+          ctest --test-dir build/robot --output-on-failure
+      - name: Compilar para la placa
+        run: |
+          pip install platformio==6.2.0
+          cp robot/firmware/include/secrets.example.h robot/firmware/include/secrets.h
+          pio run -d robot/firmware

@@ -12,14 +12,13 @@ from telegram.ext import (
     filters,
 )
 
-from channels.client import CoreClient
+from channels.client import ClientTokenError, CoreClient
 from channels.telegram.alerts import forward_alerts, task_button, tasks_command
 from channels.telegram.handlers import (
     TelegramSettings,
     chat_handler,
     document_handler,
     error_handler,
-    forget_command,
     memories_command,
     photo_handler,
     reset_command,
@@ -28,32 +27,50 @@ from channels.telegram.handlers import (
     unauthorized_handler,
     voice_handler,
 )
+from channels.telegram.privacy import (
+    forget_command,
+    help_command,
+    private_command,
+    public_command,
+)
 from core.config import is_valid_token
 from core.logger import setup_logger
 from core.persona import Persona
 
 logger = setup_logger("Telegram")
 
+TOKEN_ENV = "MEKA_TELEGRAM_TOKEN"  # Token de cliente propio; sin ella, el remoto heredado
+
 
 def bot_commands(persona_name: str) -> list[BotCommand]:
     return [
         BotCommand("start", f"Saludar a {persona_name}"),
         BotCommand("reset", "Empezar la conversación de cero"),
+        BotCommand("privado", "Modo privado: solo el modelo local, nada a la nube"),
+        BotCommand("publico", "Salir del modo privado (reinicia la conversación)"),
+        BotCommand("ayuda", "Ver los comandos"),
         BotCommand("recuerdos", f"Ver lo que {persona_name} recuerda de ti"),
         BotCommand("olvidar", "Borrar tus recuerdos guardados"),
         BotCommand("tareas", "Ver tus tareas pendientes"),
     ]
 
 
-def build_access_filter(allowed_user_ids) -> filters.BaseFilter:
-    """Restringe el bot a los IDs de ALLOWED_USER_IDS. Sin lista, el bot es público."""
-    if not allowed_user_ids:
+def build_access_filter(allowed_user_ids, allow_everyone: bool = False) -> filters.BaseFilter:
+    """Restringe el bot a los IDs de ALLOWED_USER_IDS. Sin lista, **nadie** entra (el bot
+    responde que no está configurado) salvo `telegram.allow_everyone: true` explícito."""
+    if allowed_user_ids:
+        return filters.User(user_id=allowed_user_ids)
+    if allow_everyone:
         logger.warning(
-            "ALLOWED_USER_IDS está vacío: el bot responderá a CUALQUIER usuario de Telegram. "
-            "Añade tu ID en .env para hacerlo privado."
+            "telegram.allow_everyone=true y ALLOWED_USER_IDS vacío: el bot responderá a CUALQUIER "
+            "usuario de Telegram. Añade tu ID en .env para hacerlo privado."
         )
         return filters.ALL
-    return filters.User(user_id=allowed_user_ids)
+    logger.warning(
+        "ALLOWED_USER_IDS está vacío: el bot no atenderá a nadie. Añade tu ID en .env "
+        "(o pon telegram.allow_everyone: true si de verdad quieres un bot público)."
+    )
+    return ~filters.ALL
 
 
 async def _post_init(application: Application):
@@ -90,19 +107,26 @@ def build_application(
     )
 
     # Solo mensajes nuevos: los editados llegan con update.message = None
-    allowed = build_access_filter(telegram_config.get("allowed_user_ids"))
+    allowed = build_access_filter(
+        telegram_config.get("allowed_user_ids"), bool(telegram_config.get("allow_everyone", False))
+    )
     base = filters.UpdateType.MESSAGE & allowed
 
     application.add_handler(CommandHandler("start", start, filters=base))
     application.add_handler(CommandHandler("reset", reset_command, filters=base))
+    application.add_handler(CommandHandler(["ayuda", "help"], help_command, filters=base))
+    application.add_handler(CommandHandler("privado", private_command, filters=base))
+    application.add_handler(CommandHandler("publico", public_command, filters=base))
     application.add_handler(CommandHandler("recuerdos", memories_command, filters=base))
-    application.add_handler(CommandHandler("olvidar", forget_command, filters=base))
+    # block=False: espera el permiso en la isla sin frenar los demás mensajes
+    application.add_handler(CommandHandler("olvidar", forget_command, filters=base, block=False))
     application.add_handler(CommandHandler("tareas", tasks_command, filters=base))
     # Botones de los avisos («Hecho», «Posponer»). Los filtros no aplican a los botones:
     # task_button comprueba ALLOWED_USER_IDS por su cuenta
     application.bot_data["allowed_ids"] = {
         int(i) for i in telegram_config.get("allowed_user_ids") or []
     }
+    application.bot_data["allow_everyone"] = bool(telegram_config.get("allow_everyone", False))
     application.add_handler(CallbackQueryHandler(task_button, pattern=r"^task:"))
     application.add_handler(MessageHandler(base & filters.TEXT & ~filters.COMMAND, chat_handler))
     application.add_handler(MessageHandler(base & filters.VOICE, voice_handler))
@@ -143,6 +167,9 @@ async def run_telegram(config: dict, *, retry: float = 10.0):
             await _serve_telegram(config, token, telegram_config)
         except asyncio.CancelledError:
             raise
+        except ClientTokenError as e:  # Reintentar no lo arregla
+            logger.critical(f"Telegram no arranca: {e}")
+            return
         except Exception as e:
             logger.error(
                 f"Telegram se detuvo ({type(e).__name__}: {e}); reintento en {delay:.0f} s"
@@ -154,7 +181,7 @@ async def run_telegram(config: dict, *, retry: float = 10.0):
 
 
 async def _serve_telegram(config: dict, token: str, telegram_config: dict):
-    core = CoreClient.from_config(config)
+    core = CoreClient.from_config(config, token_env=TOKEN_ENV, client_name="telegram")
     try:
         persona = await core.wait_ready()
         application = build_application(token, config, core=core, persona=persona)
