@@ -141,9 +141,11 @@ class ClientSession:
             except (ValueError, TypeError) as e:
                 logger.info(f"user.task no válido: {e}")
         elif type_ == "user.confirm" and data.get("id"):
-            if not self.engine.confirmations.resolve(
-                str(data["id"]), bool(data.get("approved")), by=self.name
-            ):
+            approved = data.get("approved")
+            if not isinstance(approved, bool):  # "false" o 1 no deciden un permiso
+                logger.warning(f"user.confirm con approved no booleano de {self.name}; se ignora")
+                return
+            if not self.engine.confirmations.resolve(str(data["id"]), approved, by=self.name):
                 stale = "user.confirm para un permiso que ya no está pendiente"
                 logger.info(f"{stale}: {data['id']}", extra={"file_msg": stale})
         else:

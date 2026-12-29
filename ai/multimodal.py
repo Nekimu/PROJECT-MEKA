@@ -91,9 +91,9 @@ class MultimodalMixin:
         self, chat_id, user_text: str, image_path, *, private=False, epoch=None
     ) -> Answer:
         """Analiza una imagen con el cerebro de visión."""
-        self._log("User (Multimodal)", f"{user_text} [Imagen]")
         epoch = self.history.epoch(chat_id) if epoch is None else epoch
-        private = self._privacy(chat_id, user_text, private, epoch)
+        private = self._privacy(chat_id, user_text, private or self.private_images, epoch)
+        self._log("User (Multimodal)", f"{user_text} [Imagen]", private=private)
         messages = [{"role": "user", "content": user_text, "images": [str(image_path)]}]
         try:
             logger.info("Enviando imagen al modelo para análisis...")
@@ -111,7 +111,9 @@ class MultimodalMixin:
         history_text = f"[Te envié una imagen] {user_text}"
         self.history.add_exchange(chat_id, history_text, reply.text, epoch=epoch)
         logger.info(f"Análisis multimodal completado en {latency_ms}ms | {used}")
-        self._log(f"{self.persona.name} (visión)", f"({latency_ms}ms) {reply.text}")
+        self._log(
+            f"{self.persona.name} (visión)", f"({latency_ms}ms) {reply.text}", private=private
+        )
         paragraphs = split_paragraphs(reply.text)
         if not paragraphs:
             return Answer([self.persona.line("empty_reply")], False, used, private=private)

@@ -4,7 +4,7 @@ persona: "dva"
 app:
   name: "Project MEKA"
   log_level: "INFO"          # DEBUG | INFO | WARNING | ERROR
-  log_conversations: true    # Imprime la conversación en la consola
+  log_conversations: false   # true = imprime la conversación en la consola (solo para depurar: es privada)
   log_file:                  # Registro del Core en data/logs/core.log: nunca conversaciones ni contenido
     enabled: true
     max_mb: 2                # Tamaño de cada archivo antes de rotar
@@ -74,6 +74,7 @@ ai:
   privacy:                   # Lo privado NUNCA sale del equipo, ni siquiera como respaldo
     provider: "ollama"       # Cerebro local para lo privado; si no hay ninguno local, no se envía
     documents: true          # Los documentos se tratan como privados (análisis privado = local)
+    images: true             # Las imágenes también (fotos de documentos, pantallas, credenciales)
     detect_sensitive: true   # Contraseñas, llaves de API, tokens, tarjetas o CURP vuelven privada la conversación
     audio_to_cloud: false    # Notas de voz SIN transcribir a cerebros en la nube (no pasan por el detector)
     # Una conversación privada lo sigue siendo hasta reiniciarla (/v1/sessions/{id}/reset):

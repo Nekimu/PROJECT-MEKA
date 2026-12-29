@@ -31,6 +31,7 @@ class TTSService:
         self.fallback_engine = tts_config.get("fallback_engine")
         # Telegram solo muestra como nota de voz OGG/Opus (y MP3/M4A); el WAV llega como archivo
         self.convert_to_ogg = tts_config.get("convert_to_ogg", True)
+        self.local_only = bool((config.get("ai") or {}).get("local_only", False))
         temp_dir = resolve_path(config.get("paths", {}).get("temp_dir", "temp"))
         self.output_dir = temp_dir / "audio"
 
@@ -68,17 +69,20 @@ class TTSService:
 
     async def generate_audio(self, text: str, *, private: bool = False):
         """Genera un archivo de audio (OGG/Opus si hay FFmpeg) a partir de un texto. Con
-        `private`, solo motores locales (respaldo incluido); sin ninguno, devuelve None."""
+        `private` o `ai.local_only`, solo motores locales (respaldo incluido); sin ninguno,
+        devuelve None."""
         if not self.enabled:
             return None
         clean_text = clean_for_speech(text)
         if not clean_text:
             return None
         names = self._order()
-        if private:
+        if private or self.local_only:
             names = [n for n in names if getattr(self.engines.get(n), "local", False)]
             if not names:
-                logger.info("Texto privado sin motor de voz local: se responde solo con texto")
+                logger.info(
+                    "Texto que no puede salir del equipo sin motor de voz local: se responde solo con texto"
+                )
                 return None
 
         self.output_dir.mkdir(parents=True, exist_ok=True)

@@ -306,7 +306,7 @@ Los secretos van en `.env` y todo lo demás en [`config.yml`](config.yml).
 |---|---|---|
 | `persona` | `dva` | Personaje activo: una carpeta de [`personas/`](personas/README.md). También con `MEKA_PERSONA` en `.env`. |
 | `app.log_level` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR`. |
-| `app.log_conversations` | `true` | Muestra la conversación en la consola. |
+| `app.log_conversations` | `false` | `true` muestra la conversación en la consola (solo para depurar: es privada). |
 | `server.host` / `server.port` | `127.0.0.1` / `8765` | Dónde escucha MEKA Core. El token es obligatorio siempre (`MEKA_API_TOKEN` o el generado en `data/api_token`); el de MCP y Telegram es `MEKA_REMOTE_TOKEN` (o `data/api_token_remote`). |
 | `server.url` | `""` | Cómo encuentran los canales al núcleo si está en otro equipo (o `MEKA_CORE_URL`). |
 | `server.allowed_origins` | `[]` | Webs extra que pueden conectarse; la mascota y `localhost` ya están permitidas. |
@@ -322,7 +322,7 @@ Los secretos van en `.env` y todo lo demás en [`config.yml`](config.yml).
 | `ai.local_only` | `false` | `true` ignora los proveedores en la nube: nada sale del equipo. |
 | `ai.routing.chat` / `vision` / `document` | `""` | Cerebro por tarea (vacío = `ai.provider`). |
 | `ai.privacy.provider` | `ollama` | Cerebro local para lo privado. Lo privado **nunca** va a la nube, ni como respaldo; si no hay proveedor local, no se envía. |
-| `ai.privacy.documents` / `detect_sensitive` | `true` / `true` | Documentos siempre privados; contraseñas, llaves de API, tokens, tarjetas o CURP vuelven privada la conversación hasta reiniciarla. Lo que pidas recordar en privado solo vuelve a prompts de proveedores locales y nunca sale por MCP ni Telegram. |
+| `ai.privacy.documents` / `images` / `detect_sensitive` | `true` / `true` / `true` | Documentos e imágenes siempre privados (solo cerebro local; `images: false` deja que las fotos vayan a `vision_provider`); contraseñas, llaves de API, tokens, tarjetas o CURP vuelven privada la conversación hasta reiniciarla. Lo que pidas recordar en privado solo vuelve a prompts de proveedores locales y nunca sale por MCP ni Telegram. |
 | `system.notifications.apps` / `blocked` / `hide_codes` | `["*"]` / `[]` / `true` | Notificaciones de Windows que ve la isla. Son privadas: nunca van a la nube ni al MCP, y los códigos de verificación se ocultan. |
 | `tasks.morning_hour` | `9` | Las tareas de un día sin hora (*«el viernes»*) se avisan a esta hora; *«antes del 15»*, la mañana anterior. |
 | `proactive.enabled` | `true` | **Hanna proactiva**: cada `check_seconds` (60) mira si toca un aviso (una consulta a SQLite, sin IA ni red). Los avisos que pediste llegan a su hora, también en modo concentración. |

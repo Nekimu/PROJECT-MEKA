@@ -52,6 +52,7 @@ class Routing(Section):
 class Privacy(Section):
     provider: MaybeProvider = None
     documents: bool = None
+    images: bool = None
     detect_sensitive: bool = None
     audio_to_cloud: bool = None
 

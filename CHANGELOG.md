@@ -20,6 +20,12 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 - **Errores con código** (`code` junto a `detail`) y autenticación documentada en OpenAPI.
 - **Manos**: no se crean nombres con caracteres invisibles o que invierten el texto; los que ya existen se muestran escapados en el diálogo.
 
+### Seguridad: auditoría del 9 dic 2026
+- **`user.confirm`** solo acepta `approved` booleano: `"false"` ya no aprueba un permiso.
+- **Imágenes privadas por defecto** (`ai.privacy.images: true`): se analizan con el cerebro local. Con `false` vuelven a ir a `ai.vision_provider`.
+- **`ai.local_only`** también vale para la voz: sin motor local, la respuesta llega sin audio.
+- `app.log_conversations: false` por defecto; `icacls.exe` y `explorer.exe` con ruta absoluta.
+
 ### Seguridad y privacidad (paquete G, T-106 y T-107; contrato 1.16)
 - **El servidor decide el alcance del token remoto** (Telegram, MCP), no el cliente: `server/access.py` cierra toda ruta que no esté decidida. Ya no lee notificaciones, sistema, tareas privadas ni conversaciones de la isla, y por el WebSocket solo recibe `reminder.due` y `nudge` aptos para salir.
 - **`/olvidar` desde Telegram** pide permiso en la isla. El token remoto no puede publicar `message` ni alertas con enlaces libres.

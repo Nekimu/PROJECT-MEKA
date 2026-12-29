@@ -249,6 +249,7 @@ def test_429_llega_al_cliente_y_no_toca_la_nube_ni_la_agenda(tmp_path, kind, mon
     monkeypatch.setattr("core.media.extract_text", lambda *a: ExtractedText("contenido", False))
     claude = cloud("no")
     app, engine, store = build(tmp_path, claude)
+    engine.ai.private_images = False  # Privadas por defecto: ni llegarían a la nube
     headers = token(store, "gemini", cap=0.01)
     engine.budget.record("claude", 1000, 0, client="gemini")
     with TestClient(app) as client:

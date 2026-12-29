@@ -29,7 +29,8 @@ def _destino(app, update):
 def test_lo_privado_o_sensible_no_se_imprime(tmp_path, monkeypatch):
     lineas = []
     monkeypatch.setattr(service_module, "log_conversation", lambda r, m: lineas.append(m))
-    service = make_service(tmp_path, FakeClient("a", "b", "c"), log_conversations=True)
+    service = make_service(tmp_path, FakeClient("a", "b", "c"))
+    service.log_conversations = True  # Apagado por defecto
     run(service.generate_response(1, 1, "hola normal"))
     assert any("hola normal" in m for m in lineas)
     lineas.clear()
