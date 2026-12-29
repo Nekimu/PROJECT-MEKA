@@ -163,22 +163,28 @@
       return "focus_glasses";
     }
 
+    const allowMediaHeadset = S.pet?.headsetInMedia !== false;
     if (
       (st === "gaming" ||
-        st === "dance" ||
         S.activeWindowsContext === "gaming" ||
-        S.activeMedia?.playing) &&
+        (allowMediaHeadset && (st === "dance" || S.activeMedia?.playing))) &&
       has("gaming_headset")
     ) {
       return "gaming_headset";
     }
 
     if (opts.sceneRecommendedHead && has(opts.sceneRecommendedHead)) {
+      if (opts.sceneRecommendedHead === "gaming_headset" && !allowMediaHeadset && st !== "gaming" && S.activeWindowsContext !== "gaming") {
+        return "default";
+      }
       return opts.sceneRecommendedHead;
     }
 
     const exprSpec = C.EMOTION_EXPR_MAP[st];
     if (exprSpec?.autoHead && has(exprSpec.autoHead)) {
+      if (exprSpec.autoHead === "gaming_headset" && !allowMediaHeadset && st !== "gaming" && S.activeWindowsContext !== "gaming") {
+        return "default";
+      }
       return exprSpec.autoHead;
     }
     return "default";

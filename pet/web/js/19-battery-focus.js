@@ -20,7 +20,7 @@
     // Update #headerBattery in top header (minimalist custom SVG battery)
     const batterySvg = window.MEKA_ICONS?.getBatteryIcon?.(pct, isCharging);
     if (els.hudBatteryIcon && batterySvg) {
-      els.hudBatteryIcon.innerHTML = batterySvg;
+      F.setSvgIcon(els.hudBatteryIcon, batterySvg);
     }
     const headerBat = F.$("headerBattery") || els.headerBattery;
     const headerBatIcon = F.$("headerBatteryIcon");
@@ -30,7 +30,7 @@
       const fallbackTxt = isCharging ? "[+]" : "";
       if (headerBatIcon && headerBatText) {
         if (batterySvg) {
-          headerBatIcon.innerHTML = batterySvg;
+          F.setSvgIcon(headerBatIcon, batterySvg);
         } else {
           headerBatIcon.textContent = fallbackTxt;
         }

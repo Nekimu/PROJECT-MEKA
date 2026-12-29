@@ -117,7 +117,7 @@
         const iconSpan = document.createElement("span");
         iconSpan.className = "state-inline-icon";
         iconSpan.setAttribute("aria-hidden", "true");
-        iconSpan.innerHTML = iconSvg;
+        F.setSvgIcon(iconSpan, iconSvg);
         const textSpan = document.createElement("span");
         textSpan.className = "state-inline-text";
         textSpan.textContent = raw;
@@ -127,7 +127,7 @@
         const iconSpan = document.createElement("span");
         iconSpan.className = "state-inline-icon";
         iconSpan.setAttribute("aria-hidden", "true");
-        iconSpan.innerHTML = iconSvg;
+        F.setSvgIcon(iconSpan, iconSvg);
         const textSpan = document.createElement("span");
         textSpan.className = "state-inline-text";
         textSpan.textContent = raw;
@@ -243,14 +243,14 @@
     if (els.hudMoodIcon) {
       const icons = window.MEKA_ICONS;
       const moodSvg = moodSpec.iconSvg || icons?.MOOD_ICONS?.[S.current] || icons?.UI_ICONS?.sparkleMini;
-      if (moodSvg) els.hudMoodIcon.innerHTML = moodSvg;
+      if (moodSvg) F.setSvgIcon(els.hudMoodIcon, moodSvg);
     }
     if (els.hudSkinText) els.hudSkinText.textContent = cleanName;
     if (els.hudActionSleepLabel) els.hudActionSleepLabel.textContent = S.pet.sleeping ? "Despertar" : "Reposo";
     if (els.hudActionSleepIcon) {
       const sIcons = window.MEKA_ICONS?.SETTINGS_ICONS;
       const svgIcon = S.pet.sleeping ? sIcons?.themeLight : sIcons?.sleep;
-      if (svgIcon) els.hudActionSleepIcon.innerHTML = svgIcon;
+      if (svgIcon) F.setSvgIcon(els.hudActionSleepIcon, svgIcon);
     }
     if (els.hudActionStyleLabel) els.hudActionStyleLabel.textContent = "Chibi HD";
     const moodBar = els.heroMoodBar || F.$("heroMoodBar");

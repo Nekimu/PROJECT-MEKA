@@ -336,7 +336,7 @@
       els.briefNotif.setAttribute("data-unread", "true");
       els.briefNotif.setAttribute("data-count", String(count));
       if (els.briefNotifBrand) {
-        els.briefNotifBrand.innerHTML = spec.svg;
+        F.setSvgIcon(els.briefNotifBrand, spec.svg);
         els.briefNotifBrand.dataset.brand = spec.brand;
         els.briefNotifBrand.style.setProperty("--brand-color", spec.color || "#38bdf8");
         els.briefNotifBrand.hidden = false;

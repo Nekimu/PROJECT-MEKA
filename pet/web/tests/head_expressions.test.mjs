@@ -111,8 +111,10 @@ function bootExpressionsEnv() {
     "scenes/manifest.js",
     "js/00-core-state.js",
     "js/01-dom-els.js",
+    "js/02b-svg-safe.js",
     "js/04c-avatar-expressions.js",
     "js/04b-avatar-scenes.js",
+    "js/10-settings-theme.js",
   ]) {
     vm.runInContext(fs.readFileSync(path.join(WEB_DIR, rel), "utf8"), ctx, { filename: rel });
   }
@@ -255,6 +257,103 @@ test("Full-body standing, scenes (sofa/desk/bed), pijama awake, hair_back, emote
     assert.match(css, /data-head-motion="bob"/);
     assert.match(css, /data-head-motion="surprise"/);
     assert.match(css, /data-head-motion="shake"/);
+  } finally {
+    env.cleanup();
+  }
+});
+
+test("Oleada 2: zero innerHTML in pet/web JS, safe SVG sanitizer & Cristal ligero (lite) mode", () => {
+  const jsFiles = [];
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (ent.name.endsWith(".js") && !ent.name.endsWith("manifest.js")) jsFiles.push(full);
+    }
+  };
+  walk(path.join(WEB_DIR, "js"));
+  jsFiles.push(path.join(WEB_DIR, "pet.js"));
+
+  const violations = [];
+  for (const file of jsFiles) {
+    const clean = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const lines = clean.split(/\r?\n/);
+    lines.forEach((line, i) => {
+      const code = line.split("//")[0];
+      if (/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(code)) {
+        violations.push(`${path.relative(WEB_DIR, file)}:${i + 1}`);
+      }
+    });
+  }
+  assert.deepEqual(violations, [], `innerHTML regressed in: ${violations.join(", ")}`);
+
+  const env = bootExpressionsEnv();
+  try {
+    const { sandbox, M } = env;
+    const { fn: F, els } = M;
+    const host = sandbox.document.createElement("span");
+    const dirty = '<svg onload="alert(1)" viewBox="0 0 24 24"><script>evil()</script><path d="M1 1" onclick="x()"/><a href="javascript:alert(2)"></a></svg>';
+    assert.equal(F.setSvgIcon(host, dirty), true);
+    assert.equal(F.hasSvgIcon(host), true);
+    assert.equal(host._children.length, 1);
+    const svg = host._children[0];
+    assert.equal(svg.tagName, "SVG");
+    assert.equal(svg.getAttribute("onload"), null);
+    assert.equal(svg._children.length, 1);
+    assert.equal(svg._children[0].tagName, "PATH");
+    assert.equal(svg._children[0].getAttribute("onclick"), null);
+
+    const textSvgHost = sandbox.document.createElement("span");
+    assert.equal(F.setSvgIcon(textSvgHost, '<svg viewBox="0 0 24 24"><text x="4" y="16">VS</text></svg>'), true);
+    assert.equal(textSvgHost._children[0]._children[0].tagName, "TEXT");
+    assert.equal(textSvgHost._children[0]._children[0].textContent, "VS");
+
+    const logoHost = sandbox.document.createElement("span");
+    assert.equal(F.setSvgIcon(logoHost, '<img class="radar-logo-img" src="assets/radar-logos/overwatch.webp" alt="Overwatch" draggable="false" decoding="async">'), true);
+    assert.equal(logoHost._children[0].tagName, "IMG");
+    assert.equal(logoHost._children[0].getAttribute("src"), "assets/radar-logos/overwatch.webp");
+
+    const remoteImgHost = sandbox.document.createElement("span");
+    assert.equal(F.setSvgIcon(remoteImgHost, '<img src="https://evil.example/a.png" onerror="alert(1)">'), false);
+    assert.equal(remoteImgHost._children.length, 0);
+
+    F.setGlassMode("lite", { persist: false });
+    assert.equal(sandbox.document.documentElement.dataset.glass, "lite");
+    assert.equal(els.stage.dataset.glass, "lite");
+    assert.equal(els.glassToggleBtn.dataset.glassMode, "lite");
+  } finally {
+    env.cleanup();
+  }
+});
+
+test("Oleada 3: music_lounge separates media from gaming and respects headsetInMedia toggle", () => {
+  const env = bootExpressionsEnv();
+  try {
+    const { M } = env;
+    const { state: S, fn: F, els } = M;
+    S.notchExpanded = true;
+    S.stageView = "hero";
+    S.hostVisible = true;
+    S.pet.skin = "2b";
+    S.pet.headVariant = "";
+    S.pet.headsetInMedia = true;
+    S.current = "idle";
+    S.activeMedia = { playing: true };
+
+    F.syncAvatarScene();
+    assert.equal(S.activeSceneId, "music_lounge");
+    assert.equal(els.petSceneBg.src, "scenes/music_lounge/bg.webp");
+    assert.equal(els.petSceneFg.src, "scenes/music_lounge/fg_music_deck.webp");
+    assert.equal(els.petHead.src, "skins/2b/heads/gaming_headset.webp");
+
+    F.setHeadsetInMedia(false, { persist: false });
+    assert.equal(S.activeSceneId, "music_lounge");
+    assert.equal(els.petHead.src, "skins/2b/heads/default.webp");
+
+    S.activeWindowsContext = "gaming";
+    F.syncAvatarScene();
+    assert.equal(S.activeSceneId, "sofa_gaming");
+    assert.equal(els.petHead.src, "skins/2b/heads/gaming_headset.webp");
   } finally {
     env.cleanup();
   }

@@ -53,6 +53,7 @@
     F.setPrivateMode(S.pet.privateMode, { persist: false });
     F.setAutoExpandMode(S.pet.autoExpandEvents, { persist: false });
     F.setWinEventsEnabled(S.pet.winEventsEnabled, { persist: false });
+    F.setHeadsetInMedia?.(S.pet.headsetInMedia !== false, { persist: false });
     F.setHeroMoodDrawerOpen(false);
     F.syncAutoStartUI();
     F.updateStageBadges();
@@ -77,6 +78,10 @@
     els.winEventsToggleBtn?.addEventListener("click", (event) => {
       event.stopPropagation();
       F.setWinEventsEnabled(!S.pet.winEventsEnabled);
+    });
+    (els.headsetMediaToggleBtn || F.$("headsetMediaToggleBtn"))?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      F.setHeadsetInMedia?.(!(S.pet.headsetInMedia !== false));
     });
     (els.autoStartToggleBtn || F.$("autoStartToggleBtn"))?.addEventListener("click", (event) => {
       event.stopPropagation();

@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/10-agent-reply-dock.css">
   <link rel="stylesheet" href="css/11-settings-panel.css">
   <link rel="stylesheet" href="css/12-quick-tasks-proactive.css">
+  <link rel="stylesheet" href="css/12b-focus-proactive-banners.css">
   <link rel="stylesheet" href="css/13-radar-notif-center.css">
   <link rel="stylesheet" href="css/14-confirm-dialog-tasks.css">
   <link rel="stylesheet" href="css/15-notif-items-empty.css">
@@ -181,12 +182,13 @@
               <span class="settings-group__title">Modos e interfaz</span>
               <div class="settings-switch-grid">
                 <button type="button" class="focus-toggle-btn win-switch-btn settings-tile-btn" id="focusToggleBtn" role="switch" aria-checked="false" title="Activar o desactivar modo concentración sin temporizador"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-settings-icon="focus"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption">Concentración</span></button>
-                <button type="button" class="glass-toggle-btn win-switch-btn settings-tile-btn is-active" id="glassToggleBtn" role="switch" aria-checked="true" title="Cambiar entre estilo Liquid Glass y modo Normal"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-settings-icon="glass"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption">Liquid Glass</span></button>
+                <button type="button" class="glass-toggle-btn win-switch-btn settings-tile-btn is-active" id="glassToggleBtn" role="switch" aria-checked="true" title="Alternar estilo visual: Liquid Glass, Cristal normal o Cristal ligero (iGPU)"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-settings-icon="glass"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption">Liquid Glass</span></button>
                 <button type="button" class="private-toggle-btn win-switch-btn settings-tile-btn" id="privateToggleBtn" role="switch" aria-checked="false" title="Modo privado: no guarda mensajes o tareas en memoria ni los comparte fuera"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-settings-icon="private"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption">Privado</span></button>
                 <button type="button" class="sleep-toggle-btn win-switch-btn settings-tile-btn" id="sleepToggleBtn" role="switch" aria-checked="false" title="Poner o despertar a Hanna"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-settings-icon="sleep"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption">Reposo</span></button>
                 <button type="button" class="theme-toggle-btn win-switch-btn settings-tile-btn" id="themeToggle" role="switch" aria-checked="false" title="Cambiar entre tema oscuro y tema claro"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-settings-icon="theme"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption" id="themeToggleLabel">Tema claro</span></button>
                 <button type="button" class="auto-expand-toggle-btn win-switch-btn settings-tile-btn" id="autoExpandToggleBtn" role="switch" aria-checked="false" title="Desactivado por defecto: la Dynamic Island usa pulso sutil y partículas en la píldora en lugar de abrirse automáticamente"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-settings-icon="autoExpand"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption">Avisos auto</span></button>
                 <button type="button" class="win-events-toggle-btn win-switch-btn settings-tile-btn is-active" id="winEventsToggleBtn" role="switch" aria-checked="true" title="Reaccionar a eventos nativos de Windows (inactividad real, energía, sesión, contexto, dispositivos, red, capturas y volumen)"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-settings-icon="winEvents"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption">Eventos Win</span></button>
+                <button type="button" class="headset-media-toggle-btn win-switch-btn settings-tile-btn is-active" id="headsetMediaToggleBtn" role="switch" aria-checked="true" title="Usar cabeza con audífonos al escuchar música (si se desactiva, solo se usan en modo gaming)"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-ui-icon="music" aria-hidden="true"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption">Audíf. música</span></button>
                 <button type="button" class="autostart-toggle-btn win-switch-btn settings-tile-btn" id="autoStartToggleBtn" role="switch" aria-checked="false" title="Iniciar MEKA automáticamente al encender Windows"><span class="settings-tile__control" aria-hidden="true"><span class="settings-tile__icon" data-settings-icon="autoStart"></span><span class="settings-tile__dot"></span></span><span class="win-switch__label settings-tile__caption">Autoarranque</span></button>
               </div>
               <small class="focus-summary-text" id="focusSummaryText" hidden></small>
@@ -342,6 +344,7 @@
   <script src="icons.js" defer></script>
   <script src="js/00-core-state.js" defer></script>
   <script src="js/01-dom-els.js" defer></script>
+  <script src="js/02b-svg-safe.js" defer></script>
   <script src="js/02-emotions.js" defer></script>
   <script src="js/03-stage-views.js" defer></script>
   <script src="js/04-avatar-states.js" defer></script>
@@ -352,6 +355,7 @@
   <script src="js/07-stack-nav.js" defer></script>
   <script src="js/08-hanna-cards.js" defer></script>
   <script src="js/09-hanna-dock-say.js" defer></script>
+  <script src="js/09b-confirm-queue.js" defer></script>
   <script src="js/10-settings-theme.js" defer></script>
   <script src="js/11-menu-window-drag.js" defer></script>
   <script src="js/12-marquee-brands.js" defer></script>
@@ -359,12 +363,14 @@
   <script src="js/14-notif-cards.js" defer></script>
   <script src="js/15-notif-sections-render.js" defer></script>
   <script src="js/16-notif-actions.js" defer></script>
+  <script src="js/16b-notif-ingest.js" defer></script>
   <script src="js/17-media-cover.js" defer></script>
   <script src="js/18-media-player.js" defer></script>
   <script src="js/19-battery-focus.js" defer></script>
   <script src="js/20-proactive-radar-urls.js" defer></script>
   <script src="js/21-radar-inbox-sync.js" defer></script>
   <script src="js/22-compact-radar-banners.js" defer></script>
+  <script src="js/22b-radar-alert-banner.js" defer></script>
   <script src="js/23-tasks-schedule-store.js" defer></script>
   <script src="js/24-tasks-render-sync.js" defer></script>
   <script src="js/25-hanna-proactive-presets.js" defer></script>

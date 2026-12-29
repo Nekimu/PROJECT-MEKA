@@ -23,7 +23,7 @@
     const icons = window.MEKA_ICONS?.UI_ICONS;
     const svg = playing ? icons?.pause : icons?.play;
     if (svg) {
-      els.mediaPlayPause.innerHTML = svg;
+      F.setSvgIcon(els.mediaPlayPause, svg);
     } else {
       els.mediaPlayPause.textContent = playing ? "⏸" : "▶";
     }
@@ -39,7 +39,7 @@
     const icons = window.MEKA_ICONS?.UI_ICONS;
     const svg = isMuted ? icons?.volumeMuted : icons?.volumeOn;
     if (svg) {
-      muteBtn.innerHTML = svg;
+      F.setSvgIcon(muteBtn, svg);
     }
   }
 
@@ -60,12 +60,12 @@
       if (iconWrap) {
         iconWrap.style?.removeProperty?.("--brand-color");
         iconWrap.style?.removeProperty?.("color");
-        iconWrap.innerHTML = defaultHeadphonesSvg;
+        F.setSvgIcon(iconWrap, defaultHeadphonesSvg);
       }
       if (briefIcon) {
         briefIcon.style?.removeProperty?.("--brand-color");
         briefIcon.style?.removeProperty?.("color");
-        briefIcon.innerHTML = defaultNoteSvg;
+        F.setSvgIcon(briefIcon, defaultNoteSvg);
       }
       return null;
     }
@@ -73,14 +73,14 @@
     const spec = F.getNotificationBrandSpec(appName, title || "", "", "");
     if (spec?.svg) {
       if (iconWrap) {
-        iconWrap.innerHTML = spec.svg;
+        F.setSvgIcon(iconWrap, spec.svg);
         if (spec.color) {
           iconWrap.style?.setProperty?.("--brand-color", spec.color);
           iconWrap.style?.setProperty?.("color", spec.color);
         }
       }
       if (briefIcon) {
-        briefIcon.innerHTML = spec.svg;
+        F.setSvgIcon(briefIcon, spec.svg);
         if (spec.color) {
           briefIcon.style?.setProperty?.("--brand-color", spec.color);
           briefIcon.style?.setProperty?.("color", spec.color);

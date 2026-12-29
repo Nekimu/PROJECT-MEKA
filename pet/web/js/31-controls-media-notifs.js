@@ -144,11 +144,11 @@
         F.showStageFeedbackToast?.("Copiado ✓", { durationMs: 1800 });
         const icons = window.MEKA_ICONS?.UI_ICONS;
         copyBtn.classList?.add?.("is-active");
-        if (icons?.check) copyBtn.innerHTML = icons.check;
+        if (icons?.check) F.setSvgIcon(copyBtn, icons.check);
         clearTimeout(S.lastCopiedTrackTimer);
         S.lastCopiedTrackTimer = setTimeout(() => {
           copyBtn.classList?.remove?.("is-active");
-          if (icons?.copy) copyBtn.innerHTML = icons.copy;
+          if (icons?.copy) F.setSvgIcon(copyBtn, icons.copy);
         }, 1200);
       });
     });

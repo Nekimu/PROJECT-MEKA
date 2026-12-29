@@ -63,6 +63,7 @@ class PaperDollSpec:
 SCENE_SPECS: tuple[SceneSpec, ...] = (
     SceneSpec("desk_pc", "seated_desk", "bg.webp", ("fg_laptop_code.webp",)),
     SceneSpec("sofa_gaming", "seated_sofa_pad", "bg.webp", ("fg_gamepad.webp", "fg_snack.webp")),
+    SceneSpec("music_lounge", "seated_desk", "bg.webp", ("fg_music_deck.webp",)),
     SceneSpec("bed_sleep", "lying_bed", "bg.webp", ("fg_blanket_sleep.webp",)),
 )
 

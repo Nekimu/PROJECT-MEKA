@@ -19,6 +19,7 @@
     if (active) {
       const started = Date.now();
       const tick = () => {
+        if (!S.hostVisible || (typeof document !== "undefined" && document.hidden)) return;
         const sec = Math.min(25, Math.floor((Date.now() - started) / 1000));
         F.showStageFeedbackToast?.(`● 0:${String(sec).padStart(2, "0")} / 0:25 · Esc cancelar`, { durationMs: 26_000 });
       };

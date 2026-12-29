@@ -192,7 +192,7 @@
       } else if (pSpec && pSpec.svg) {
         el.className = "particle particle--svg";
         el.style.setProperty("--p-color", pSpec.color || "#c084fc");
-        el.innerHTML = pSpec.svg;
+        F.setSvgIcon(el, pSpec.svg);
       } else {
         el.className = "particle";
         el.textContent = kind === "food" ? F.pick(F.skin().food) : kind;
@@ -253,7 +253,7 @@
       } else if (pSpec && pSpec.svg) {
         el.className = "mini-particle mini-particle--fx mini-particle--svg";
         el.style.setProperty("--p-color", pSpec.color || "#c084fc");
-        el.innerHTML = pSpec.svg;
+        F.setSvgIcon(el, pSpec.svg);
       } else {
         el.className = "mini-particle mini-particle--fx";
         el.textContent = kind === "food" ? F.pick(F.skin().food) : kind;

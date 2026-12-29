@@ -66,7 +66,7 @@
       badgeIconEl = document.createElement("span");
       badgeIconEl.className = "brief-stack__card-badge-icon";
       badgeIconEl.setAttribute("aria-hidden", "true");
-      if (badgeSvg) badgeIconEl.innerHTML = badgeSvg;
+      if (badgeSvg) F.setSvgIcon(badgeIconEl, badgeSvg);
       if (badgeVisual.color) {
         badgeIconEl.style.setProperty("--badge-icon-color", badgeVisual.color);
       }
@@ -104,7 +104,7 @@
       dismissBtn.setAttribute("aria-label", "Eliminar");
       const closeSvg = window.MEKA_ICONS?.UI_ICONS?.close;
       if (closeSvg) {
-        dismissBtn.innerHTML = closeSvg;
+        F.setSvgIcon(dismissBtn, closeSvg);
       } else {
         dismissBtn.textContent = "✕";
       }
@@ -136,8 +136,8 @@
       dismissBtn = metaEl?.querySelector?.(".stack-card__dismiss-btn") || null;
       textEl = card.querySelector?.(".brief-stack__card-text") || card.children?.[1];
 
-      if (badgeIconEl && badgeSvg && badgeIconEl.innerHTML !== badgeSvg) {
-        badgeIconEl.innerHTML = badgeSvg;
+      if (badgeIconEl && badgeSvg) {
+        F.setSvgIcon(badgeIconEl, badgeSvg);
       }
       if (badgeIconEl) {
         if (badgeVisual.color) {

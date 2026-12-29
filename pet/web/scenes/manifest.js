@@ -33,6 +33,20 @@ window.MEKA_SCENES = {
       "allowLegacyStageFallback": false,
       "fx": { "kind": "tv_glow", "defaultColor": "#818cf8", "particle": "gamepad" }
     },
+    "music_lounge": {
+      "label": "Rincón Musical",
+      "bodyPose": "seated_desk",
+      "recommendedHead": "gaming_headset",
+      "bg": "scenes/music_lounge/bg.webp",
+      "defaultFg": "music_deck",
+      "fgVariants": {
+        "music_deck": "scenes/music_lounge/fg_music_deck.webp"
+      },
+      "seatAnchor": { "x": 160, "y": 236 },
+      "fallbackStates": ["dance"],
+      "allowLegacyStageFallback": false,
+      "fx": { "kind": "music_glow", "defaultColor": "#a855f7", "particle": "music" }
+    },
     "bed_sleep": {
       "label": "Descanso en Cama",
       "bodyPose": "lying_bed",
@@ -83,6 +97,7 @@ window.MEKA_SCENES = {
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     },
@@ -119,6 +134,7 @@ window.MEKA_SCENES = {
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     },
@@ -155,6 +171,7 @@ window.MEKA_SCENES = {
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     },
@@ -191,6 +208,7 @@ window.MEKA_SCENES = {
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     },
@@ -227,6 +245,7 @@ window.MEKA_SCENES = {
       "sceneOffsets": {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     }

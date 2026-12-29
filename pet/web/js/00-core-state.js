@@ -126,6 +126,7 @@
       privateMode: false,
       autoExpandEvents: false,
       winEventsEnabled: true,
+      headsetInMedia: true,
     };
   }
 
@@ -133,7 +134,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(C.STORAGE_KEY));
       if (saved && typeof saved === "object") {
-        const glass = saved.glass === "normal" ? "normal" : "liquid";
+        const glass = saved.glass === "normal" || saved.glass === "lite" ? saved.glass : "liquid";
         // Ignora autoExpandEvents de sesiones antiguas salvo toggle manual explícito
         const autoExpandEvents = saved.autoExpandManual === true
           ? Boolean(saved.autoExpandEvents)
@@ -141,7 +142,10 @@
         const winEventsEnabled = typeof saved.winEventsEnabled === "boolean"
           ? saved.winEventsEnabled
           : true;
-        return { ...F.defaults(), ...saved, glass, autoExpandEvents, winEventsEnabled, style: "anime" };
+        const headsetInMedia = typeof saved.headsetInMedia === "boolean"
+          ? saved.headsetInMedia
+          : true;
+        return { ...F.defaults(), ...saved, glass, autoExpandEvents, winEventsEnabled, headsetInMedia, style: "anime" };
       }
     } catch {
       /* Almacenamiento no disponible */

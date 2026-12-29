@@ -392,7 +392,8 @@
       const glassBtn = event.target.closest("#glassToggleBtn");
       if (glassBtn) {
         event.stopPropagation();
-        F.setGlassMode(S.pet.glass === "liquid" ? "normal" : "liquid");
+        const nextGlass = S.pet.glass === "liquid" ? "normal" : (S.pet.glass === "normal" ? "lite" : "liquid");
+        F.setGlassMode(nextGlass);
         return;
       }
       const focusBtn = event.target.closest("#focusToggleBtn, #focusCardSwitchBtn");

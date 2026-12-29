@@ -62,7 +62,7 @@
 
     const toggleIcon = els.heroMoodToggleIcon || F.$("heroMoodToggleIcon");
     if (toggleIcon && icons.UI_ICONS?.chevronDown) {
-      toggleIcon.innerHTML = icons.UI_ICONS.chevronDown;
+      F.setSvgIcon(toggleIcon, icons.UI_ICONS.chevronDown);
     }
 
     const moodBar = els.heroMoodBar || F.$("heroMoodBar");
@@ -70,7 +70,7 @@
       moodBar.querySelectorAll("[data-mood-icon]").forEach((el) => {
         const key = el.dataset.moodIcon;
         if (key && icons.MOOD_ICONS[key]) {
-          el.innerHTML = icons.MOOD_ICONS[key];
+          F.setSvgIcon(el, icons.MOOD_ICONS[key]);
         }
       });
     }
@@ -80,9 +80,9 @@
         const key = el.dataset.settingsIcon;
         if (!key || key === "theme") return;
         if (key === "settings" && icons.UI_ICONS?.settings) {
-          el.innerHTML = icons.UI_ICONS.settings;
+          F.setSvgIcon(el, icons.UI_ICONS.settings);
         } else if (icons.SETTINGS_ICONS[key]) {
-          el.innerHTML = icons.SETTINGS_ICONS[key];
+          F.setSvgIcon(el, icons.SETTINGS_ICONS[key]);
         }
       });
     }
@@ -94,11 +94,11 @@
           const key = el.dataset?.uiIcon || el.getAttribute?.("data-ui-icon");
           if (!key) return;
           if (key === "battery" && typeof icons.getBatteryIcon === "function") {
-            el.innerHTML = icons.getBatteryIcon(100, false);
+            F.setSvgIcon(el, icons.getBatteryIcon(100, false));
           } else if (key === "radar" && radarSvg) {
-            el.innerHTML = radarSvg;
+            F.setSvgIcon(el, radarSvg);
           } else if (icons.UI_ICONS?.[key]) {
-            el.innerHTML = icons.UI_ICONS[key];
+            F.setSvgIcon(el, icons.UI_ICONS[key]);
           }
         });
       }
@@ -109,26 +109,33 @@
           btnEl.querySelector?.(".settings-action-btn__icon") ||
           btnEl.children?.[0] ||
           null;
-        if (iconSlot && iconSlot.tagName !== "SVG" && !String(iconSlot.innerHTML || "").includes("<svg")) {
+        if (iconSlot && iconSlot.tagName !== "SVG" && !F.hasSvgIcon?.(iconSlot)) {
           const uiKey = iconSlot.dataset?.uiIcon || iconSlot.getAttribute?.("data-ui-icon");
           if (uiKey === "radar" || !iconSlot.textContent) {
-            iconSlot.innerHTML = radarSvg;
+            F.setSvgIcon(iconSlot, radarSvg);
           }
-        } else if (!iconSlot && !String(btnEl.innerHTML || "").includes("<svg")) {
-          btnEl.innerHTML = `<span class="ui-inline-icon" data-ui-icon="radar" aria-hidden="true">${radarSvg}</span><span>Radar</span>`;
+        } else if (!iconSlot && !F.hasSvgIcon?.(btnEl)) {
+          const iconWrap = document.createElement("span");
+          iconWrap.className = "ui-inline-icon";
+          iconWrap.setAttribute("data-ui-icon", "radar");
+          iconWrap.setAttribute("aria-hidden", "true");
+          F.setSvgIcon(iconWrap, radarSvg);
+          const txt = document.createElement("span");
+          txt.textContent = "Radar";
+          btnEl.replaceChildren(iconWrap, txt);
         }
       };
       ensureRadarButtonHydrated(els.notifRadarBtn || F.$("notifRadarBtn"));
       ensureRadarButtonHydrated(els.settingsRadarBtn || F.$("settingsRadarBtn"));
 
       const radarShortcutBtn = els.radarExternalShortcutBtn || F.$("radarExternalShortcutBtn");
-      if (radarShortcutBtn && icons.UI_ICONS?.externalApp && !String(radarShortcutBtn.innerHTML || "").includes("<svg")) {
-        radarShortcutBtn.innerHTML = icons.UI_ICONS.externalApp;
+      if (radarShortcutBtn && icons.UI_ICONS?.externalApp && !F.hasSvgIcon?.(radarShortcutBtn)) {
+        F.setSvgIcon(radarShortcutBtn, icons.UI_ICONS.externalApp);
       }
 
       const compactClose = els.compactNotifCloseBtn || F.$("compactNotifCloseBtn");
-      if (compactClose && icons.UI_ICONS?.close && !String(compactClose.innerHTML || "").includes("<svg")) {
-        compactClose.innerHTML = icons.UI_ICONS.close;
+      if (compactClose && icons.UI_ICONS?.close && !F.hasSvgIcon?.(compactClose)) {
+        F.setSvgIcon(compactClose, icons.UI_ICONS.close);
       }
     }
   }
@@ -148,7 +155,7 @@
       const settingsIcons = window.MEKA_ICONS?.SETTINGS_ICONS;
       if (iconWrap && settingsIcons) {
         const svgMarkup = isLight ? settingsIcons.themeLight : settingsIcons.themeDark;
-        if (svgMarkup) iconWrap.innerHTML = svgMarkup;
+        if (svgMarkup) F.setSvgIcon(iconWrap, svgMarkup);
       }
     }
   }
@@ -224,22 +231,44 @@
     }
   }
 
+  const GLASS_LABELS = {
+    liquid: "Liquid Glass",
+    normal: "Cristal normal",
+    lite: "Cristal ligero",
+  };
+
   function setGlassMode(mode, { persist = true } = {}) {
-    const nextGlass = mode === "normal" ? "normal" : "liquid";
+    const nextGlass = mode === "normal" || mode === "lite" ? mode : "liquid";
     S.pet.glass = nextGlass;
     document.documentElement.dataset.glass = nextGlass;
     if (els.stage) {
       els.stage.dataset.glass = nextGlass;
     }
-    const isLiquid = nextGlass === "liquid";
+    const isActive = nextGlass !== "normal";
     const glassBtn = els.glassToggleBtn || F.$("glassToggleBtn");
     if (glassBtn) {
-      glassBtn.classList.toggle("is-active", isLiquid);
-      glassBtn.setAttribute("aria-checked", String(isLiquid));
+      glassBtn.classList.toggle("is-active", isActive);
+      glassBtn.dataset.glassMode = nextGlass;
+      glassBtn.setAttribute("aria-checked", String(isActive));
+      const lbl = glassBtn.querySelector?.(".win-switch__label");
+      if (lbl) lbl.textContent = GLASS_LABELS[nextGlass];
     }
     if (persist) {
       F.save(S.pet);
     }
+  }
+
+  function setHeadsetInMedia(enabled, { persist = true } = {}) {
+    S.pet.headsetInMedia = Boolean(enabled);
+    const btn = els.headsetMediaToggleBtn || F.$("headsetMediaToggleBtn");
+    if (btn) {
+      btn.classList.toggle("is-active", S.pet.headsetInMedia);
+      btn.setAttribute("aria-checked", String(S.pet.headsetInMedia));
+    }
+    if (persist) {
+      F.save(S.pet);
+    }
+    F.syncAvatarScene?.();
   }
 
   function launchPopout() {
@@ -252,7 +281,7 @@
     );
   }
 
-  Object.assign(F, { onPetClick, setSkin, toggleStyle, hydrateStaticIcons, applyTheme, setPrivateMode, setAutoExpandMode, setWinEventsEnabled, syncAutoStartUI, toggleAutoStart, setGlassMode, launchPopout });
+  Object.assign(F, { onPetClick, setSkin, toggleStyle, hydrateStaticIcons, applyTheme, setPrivateMode, setAutoExpandMode, setWinEventsEnabled, syncAutoStartUI, toggleAutoStart, setGlassMode, setHeadsetInMedia, launchPopout });
 
   els.popoutBtn?.addEventListener("click", F.launchPopout);
   els.styleToggleBtn?.addEventListener("click", F.toggleStyle);

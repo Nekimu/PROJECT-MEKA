@@ -124,8 +124,12 @@
     if (S.activeWindowsContext === "coding" || S.activeWindowsContext === "meeting" || S.agentWorking || S.focusActive) {
       return { sceneId: "desk_pc", fgKey: "laptop_code", headKey: "focus_glasses" };
     }
-    if (S.activeMedia?.playing) {
-      return { sceneId: "sofa_gaming", fgKey: "gamepad", headKey: "gaming_headset" };
+    if (st === "dance" || S.activeMedia?.playing) {
+      return {
+        sceneId: "music_lounge",
+        fgKey: "music_deck",
+        headKey: S.pet?.headsetInMedia === false ? "default" : "gaming_headset",
+      };
     }
     return null;
   }

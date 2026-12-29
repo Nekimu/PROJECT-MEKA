@@ -159,7 +159,7 @@
       if (typeof els.stageTaskList.replaceChildren === "function") {
         els.stageTaskList.replaceChildren(emptyEl);
       } else {
-        els.stageTaskList.innerHTML = "";
+        els.stageTaskList.textContent = "";
         els.stageTaskList.appendChild?.(emptyEl);
       }
       F.requestExpandedHeightUpdate();

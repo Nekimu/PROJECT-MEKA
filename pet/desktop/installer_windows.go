@@ -65,13 +65,14 @@ func resolveInstallPaths(localAppData, appData, userProfile string) InstallPaths
 	}
 }
 
-func utf16PtrToString(ptr uintptr) string {
-	if ptr == 0 {
+func utf16PtrToString(ptr *uint16) string {
+	if ptr == nil {
 		return ""
 	}
-	for i := 0; i < 4096; i++ {
-		if *(*uint16)(unsafe.Pointer(ptr + uintptr(i)*2)) == 0 {
-			return syscall.UTF16ToString(unsafe.Slice((*uint16)(unsafe.Pointer(ptr)), i))
+	buf := unsafe.Slice(ptr, 4096)
+	for i, v := range buf {
+		if v == 0 {
+			return syscall.UTF16ToString(buf[:i])
 		}
 	}
 	return ""
@@ -79,17 +80,17 @@ func utf16PtrToString(ptr uintptr) string {
 
 func resolveDesktopDir(userProfile string) string {
 	if procAvailable(procSHGetKnownFolderPath) && procAvailable(procCoTaskMemFree) {
-		var pathPtr uintptr
+		var pathPtr *uint16
 		hr, _, _ := procSHGetKnownFolderPath.Call(
 			uintptr(unsafe.Pointer(&folderIDDesktop)),
 			0,
 			0,
 			uintptr(unsafe.Pointer(&pathPtr)),
 		)
-		if pathPtr != 0 {
-			defer procCoTaskMemFree.Call(pathPtr)
+		if pathPtr != nil {
+			defer procCoTaskMemFree.Call(uintptr(unsafe.Pointer(pathPtr)))
 		}
-		if hr == 0 && pathPtr != 0 {
+		if hr == 0 && pathPtr != nil {
 			if p := strings.TrimSpace(utf16PtrToString(pathPtr)); p != "" {
 				return p
 			}

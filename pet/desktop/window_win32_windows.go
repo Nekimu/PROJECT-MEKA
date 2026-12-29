@@ -291,13 +291,13 @@ func getWebViewChromium(w webview2.WebView) (*edge.Chromium, error) {
 		return nil, errors.New("puntero webview inválido")
 	}
 	elem := val.Elem()
-	browserField := elem.FieldByName("browser")
-	if !browserField.IsValid() {
+	fieldSpec, ok := elem.Type().FieldByName("browser")
+	if !ok {
 		return nil, errors.New("campo browser no encontrado")
 	}
 
-	fieldAddr := browserField.UnsafeAddr()
-	dataPtr := *(*unsafe.Pointer)(unsafe.Pointer(fieldAddr + unsafe.Sizeof(uintptr(0))))
+	slot := (*[2]unsafe.Pointer)(unsafe.Add(val.UnsafePointer(), fieldSpec.Offset))
+	dataPtr := slot[1]
 	if dataPtr == nil {
 		return nil, errors.New("puntero chromium nulo")
 	}
@@ -374,7 +374,7 @@ func installPreCreationHook(x, y, w, h int, startVisible bool) uintptr {
 	cb := syscall.NewCallback(func(nCode int32, wParam uintptr, lParam uintptr) uintptr {
 		defer recoverAndLog("cbt-hook")
 		if nCode == hcbtCreateWnd {
-			cbt := (*cbtCreateWnd)(unsafe.Pointer(lParam))
+			cbt := *(*(*cbtCreateWnd))(unsafe.Pointer(&lParam))
 			if cbt != nil && cbt.lpcs != nil && cbt.lpcs.hwndParent == 0 {
 				if initialStartVisible {
 					cbt.lpcs.x = int32(initialTargetX)

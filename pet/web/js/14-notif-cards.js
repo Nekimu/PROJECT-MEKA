@@ -165,7 +165,7 @@
         F.setAttrIfChanged(badge, "role", "img");
         F.setAttrIfChanged(badge, "aria-label", tooltip);
         badge.title = tooltip;
-        if (iconSpec?.svg) badge.innerHTML = iconSpec.svg;
+        if (iconSpec?.svg) F.setSvgIcon(badge, iconSpec.svg);
         else badge.textContent = line.label;
         row.appendChild(badge);
         if (line.detail) {
@@ -243,7 +243,7 @@
       brandEl.setAttribute("aria-hidden", "true");
       F.setAttrIfChanged(brandEl, "data-brand", brandStr);
       brandEl.style?.setProperty?.("--brand-color", colorStr);
-      brandEl.innerHTML = spec.svg;
+      F.setSvgIcon(brandEl, spec.svg);
 
       appEl = document.createElement("span");
       appEl.className = "notif-item__app";
@@ -273,7 +273,7 @@
       headDismissBtn.title = "Eliminar";
       headDismissBtn.setAttribute("aria-label", "Eliminar");
       if (closeIconSvg) {
-        headDismissBtn.innerHTML = closeIconSvg;
+        F.setSvgIcon(headDismissBtn, closeIconSvg);
       } else {
         headDismissBtn.textContent = "✕";
       }
@@ -330,7 +330,7 @@
       dismissBtn.title = "Marcar como vista";
       dismissBtn.hidden = true;
       if (closeIconSvg) {
-        dismissBtn.innerHTML = closeIconSvg;
+        F.setSvgIcon(dismissBtn, closeIconSvg);
       } else {
         dismissBtn.textContent = "✕";
       }
@@ -378,9 +378,7 @@
         const prevBrand = F.getAttrOrDataset(brandEl, "data-brand");
         if (prevBrand !== brandStr) {
           F.setAttrIfChanged(brandEl, "data-brand", brandStr);
-          if (brandEl.innerHTML !== spec.svg) {
-            brandEl.innerHTML = spec.svg;
-          }
+          F.setSvgIcon(brandEl, spec.svg);
         }
         if (brandEl.style?.getPropertyValue?.("--brand-color") !== colorStr) {
           brandEl.style?.setProperty?.("--brand-color", colorStr);

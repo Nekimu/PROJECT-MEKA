@@ -75,7 +75,7 @@
         ? uiIcons?.clock
         : (kind === "error" ? window.MEKA_ICONS?.PARTICLE_ICONS?.alert?.svg : uiIcons?.sparkleMini);
       if (alertSvg) {
-        els.proactiveBannerIcon.innerHTML = alertSvg;
+        F.setSvgIcon(els.proactiveBannerIcon, alertSvg);
       } else {
         els.proactiveBannerIcon.textContent = icon || "!";
       }

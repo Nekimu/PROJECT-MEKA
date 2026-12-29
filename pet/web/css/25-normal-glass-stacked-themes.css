@@ -442,3 +442,36 @@ html[data-theme="light"][data-glass="normal"] .task-quick-form__input:focus-visi
   }
 }
 
+/* Modo Cristal ligero (iGPU / bajo consumo): desactiva backdrop-filter y blobs animados */
+html[data-glass="lite"] .stage,
+html[data-glass="lite"] .stage__glass-frost,
+html[data-glass="lite"] .stage__top,
+html[data-glass="lite"] .stage__settings-card,
+html[data-glass="lite"] .stage__notif-card,
+html[data-glass="lite"] .stage__skins-card,
+html[data-glass="lite"] .stage__focus-card,
+html[data-glass="lite"] .hud-media,
+html[data-glass="lite"] .compact-notif__card,
+html[data-glass="lite"] .proactive-banner,
+html[data-glass="lite"] .brief-stack__card,
+html[data-glass="lite"] .menu {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-glass="lite"] .stage__glass-blob,
+html[data-glass="lite"] .stage__glass-cover {
+  display: none;
+}
+
+html[data-glass="lite"] .stage {
+  background: rgba(16, 20, 34, 0.94);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+html[data-theme="light"][data-glass="lite"] .stage {
+  background: rgba(246, 248, 253, 0.96);
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+

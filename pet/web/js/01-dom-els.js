@@ -84,6 +84,7 @@
     focusCardSwitchBtn: F.$("focusCardSwitchBtn"),
     focusCardSwitchLabel: F.$("focusCardSwitchLabel"),
     glassToggleBtn: F.$("glassToggleBtn"),
+    headsetMediaToggleBtn: F.$("headsetMediaToggleBtn"),
     focusSummaryText: F.$("focusSummaryText"),
     stageFocusCard: F.$("stageFocusCard"),
     stageHero: F.$("stageHero"),
