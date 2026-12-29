@@ -65,6 +65,9 @@ def _iter_scene_skin_paths(scenes_manifest: dict) -> set[str]:
             paths.add(part["hairBack"])
         paths.update(part.get("bodies", {}).values())
         paths.update(part.get("heads", {}).values())
+        for expr_map in part.get("headExpressions", {}).values():
+            if isinstance(expr_map, dict):
+                paths.update(expr_map.values())
     for outfit in scenes_manifest.get("outfits", {}).values():
         if outfit.get("fullBody"):
             paths.add(outfit["fullBody"])
@@ -130,6 +133,22 @@ def test_skin_parts_and_outfits_inheritance():
             hdp = WEB / rel
             assert hdp.is_file(), f"falta head {rel}"
             assert hdp.stat().st_size <= 80 * 1024
+        head_exprs = parts.get("headExpressions", {})
+        expected_exprs = {
+            "default": {"happy", "surprise", "down"},
+            "gaming_headset": {"happy", "surprise", "down"},
+            "focus_glasses": {"happy", "down"},
+        }
+        for style, expr_keys in expected_exprs.items():
+            assert style in head_exprs, f"falta headExpressions.{style} en {skin_id}"
+            assert expr_keys.issubset(head_exprs[style]), (
+                f"faltan arquetipos {expr_keys} en {skin_id}.headExpressions.{style}"
+            )
+            for rel in head_exprs[style].values():
+                ep = WEB / rel
+                assert ep.is_file(), f"falta headExpression {rel}"
+                assert ep.stat().st_size <= 80 * 1024, f"{rel} supera 80 KB"
+                assert _webp_frame_count(ep.read_bytes()) >= 3, f"{rel} requiere >= 3 frames ANMF"
         assert f"{skin_id}_pijama" in SCENES_MANIFEST.get("outfits", {}), (
             f"falta outfit pijama para {skin_id}"
         )

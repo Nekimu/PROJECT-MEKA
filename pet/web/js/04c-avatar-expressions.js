@@ -184,6 +184,35 @@
     return "default";
   }
 
+  function resolveHeadAsset(parts, headStyle, exprKey) {
+    if (!parts || !parts.heads) return "";
+    const style = headStyle && parts.heads[headStyle] ? headStyle : "default";
+    const expr = exprKey ? String(exprKey) : "neutral";
+    return parts.headExpressions?.[style]?.[expr] || parts.heads[style] || parts.heads.default || "";
+  }
+
+  function applyHeadExpressionSrc(exprKey) {
+    const bodyEl = els.body;
+    const headEl = els.petHead;
+    if (!bodyEl || !headEl || headEl.hidden || !bodyEl.classList.contains("is-paperdoll")) return;
+    const skinId = S.pet?.skin || "hana";
+    const parts = root.MEKA_SCENES?.skinParts?.[skinId] || null;
+    const headStyle = bodyEl.dataset.head || S.activeHeadKey || "default";
+    const nextSrc = resolveHeadAsset(parts, headStyle, exprKey);
+    if (!nextSrc || headEl.getAttribute("src") === nextSrc) return;
+
+    const token = (S.headExprSrcToken = (S.headExprSrcToken || 0) + 1);
+    const commit = () => {
+      if (token !== S.headExprSrcToken || !bodyEl.classList.contains("is-paperdoll") || headEl.hidden) return;
+      if (headEl.getAttribute("src") !== nextSrc) headEl.src = nextSrc;
+    };
+    if (typeof F.decodeUrlsBeforeCommit === "function") {
+      F.decodeUrlsBeforeCommit([nextSrc], commit);
+    } else {
+      commit();
+    }
+  }
+
   function getExpressionSpec(state, motion) {
     const mKey = motion ? String(motion) : "";
     if (mKey && Object.hasOwn(C.EMOTION_EXPR_MAP, mKey)) {
@@ -266,6 +295,7 @@
 
     bodyEl.dataset.headExpr = expr;
     bodyEl.dataset.headMotion = headMotion;
+    applyHeadExpressionSrc(expr);
 
     const showEmote = Boolean(
       spec.emote && S.notchExpanded && S.stageView === "hero" && S.hostVisible
@@ -292,6 +322,7 @@
   Object.assign(F, {
     computeEffectiveBase,
     resolveHeadStyle,
+    resolveHeadAsset,
     getExpressionSpec,
     syncHeadExpression,
     triggerTransientHeadExpression,

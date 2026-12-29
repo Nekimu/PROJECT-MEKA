@@ -7,7 +7,7 @@
   const els = M.els;
 
   const SCENE_EVICT_DELAY_MS = 120_000;
-  const DECODED_URLS_MAX = 24;
+  const DECODED_URLS_MAX = 48;
   const decodedUrls = new Set();
 
   function rememberDecodedUrl(url) {
@@ -52,6 +52,7 @@
 
   function clearAvatarScene({ scheduleEvict = true } = {}) {
     S.sceneApplyToken = (S.sceneApplyToken || 0) + 1;
+    S.headExprSrcToken = (S.headExprSrcToken || 0) + 1;
     S.activeSceneId = null;
     S.activeSceneFg = null;
     S.activeSceneMode = "classic";
@@ -142,6 +143,12 @@
     const trigger = resolveSceneTrigger();
 
     const explicitHead = S.manualHeadOverride || S.pet?.headVariant || "";
+    const exprKey = typeof F.getExpressionSpec === "function"
+      ? (F.getExpressionSpec(st, S.tempHeadExprMotion || S.activeTempBodyMotion)?.expr || "neutral")
+      : "neutral";
+    const headSrcFor = (k) => (typeof F.resolveHeadAsset === "function"
+      ? F.resolveHeadAsset(parts, k, exprKey)
+      : (parts?.heads?.[k] || parts?.heads?.default || ""));
 
     if (trigger && cat.scenes?.[trigger.sceneId]) {
       const scId = trigger.sceneId;
@@ -158,7 +165,7 @@
         : ([explicitHead, trigger.headKey, outfitSpec?.defaultHead, sc.recommendedHead, "default"].find((k) => k && parts?.heads?.[k]) || "default");
       const bodySrc =
         outfitSpec?.bodies?.[sc.bodyPose] || parts?.bodies?.[sc.bodyPose] || "";
-      const headSrc = parts?.heads?.[resolvedHeadKey] || parts?.heads?.default || "";
+      const headSrc = headSrcFor(resolvedHeadKey);
       const hairBackSrc = parts?.hairBack || "";
 
       if (bodySrc && headSrc) {
@@ -190,7 +197,7 @@
           bgSrc: sc.bg,
           hairBackSrc: outfitSpec?.fullBody ? hairBackSrc : "",
           bodySrc: legacyBody,
-          headSrc: outfitSpec?.fullBody ? parts?.heads?.[fallbackHeadKey] || parts?.heads?.default || "" : "",
+          headSrc: outfitSpec?.fullBody ? headSrcFor(fallbackHeadKey) : "",
           fgSrc,
           neckPivot: parts?.neckPivot || { x: 160, y: 178 },
           offset: sc.legacyStageOffset || { dx: 0, dy: 20, scale: 0.92 },
@@ -204,7 +211,7 @@
       const headKey = typeof F.resolveHeadStyle === "function"
         ? F.resolveHeadStyle(st, { skinId })
         : (explicitHead && parts.heads[explicitHead] ? explicitHead : (st === "sleeping" ? "sleep_cozy" : "default"));
-      const headSrc = parts.heads[headKey] || parts.heads.default || "";
+      const headSrc = headSrcFor(headKey);
       if (headSrc) {
         return {
           mode: "outfit_fullbody",
@@ -238,7 +245,7 @@
         bgSrc: "",
         hairBackSrc: parts.hairBack || "",
         bodySrc: parts.bodies.standing,
-        headSrc: parts.heads[standingHeadKey] || parts.heads[explicitHead],
+        headSrc: headSrcFor(standingHeadKey),
         fgSrc: "",
         neckPivot: parts.neckPivot || { x: 160, y: 178 },
         offset: { dx: 0, dy: 0, scale: 1 },
@@ -251,6 +258,7 @@
   function commitScenePlan(plan) {
     clearTimeout(S.sceneEvictTimer);
     S.sceneEvictTimer = null;
+    S.headExprSrcToken = (S.headExprSrcToken || 0) + 1;
     S.activeSceneId = plan.sceneId;
     S.activeSceneFg = plan.fgKey;
     S.activeSceneMode = plan.mode;
@@ -468,6 +476,7 @@
   Object.assign(F, {
     syncAvatarScene,
     clearAvatarScene,
+    decodeUrlsBeforeCommit,
     setOutfit,
     setScene,
     setHeadVariant,
