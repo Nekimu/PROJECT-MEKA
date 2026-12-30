@@ -6,7 +6,6 @@ import (
 	"context"
 	"fmt"
 	"net"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,25 +15,6 @@ import (
 	"syscall"
 	"time"
 )
-
-func isLocalCoreURL(coreWSURL string) (string, bool) {
-	raw := strings.TrimSpace(coreWSURL)
-	if raw == "" {
-		return "127.0.0.1:8765", true
-	}
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
-		return "", false
-	}
-	hostname := strings.ToLower(u.Hostname())
-	if hostname != "127.0.0.1" && hostname != "localhost" {
-		return "", false
-	}
-	if u.Port() == "" {
-		return net.JoinHostPort(hostname, "8765"), true
-	}
-	return u.Host, true
-}
 
 func isCoreListening(hostPort string) bool {
 	if hostPort == "" {

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -20,6 +22,25 @@ var (
 	dotEnvKeyRe    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	gdrivePrefixRe = regexp.MustCompile(`(?i)[A-Za-z]:[\\/](?:Mi unidad|My Drive)`)
 )
+
+func isLocalCoreURL(coreWSURL string) (string, bool) {
+	raw := strings.TrimSpace(coreWSURL)
+	if raw == "" {
+		return "127.0.0.1:8765", true
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "", false
+	}
+	hostname := strings.ToLower(u.Hostname())
+	if hostname != "127.0.0.1" && hostname != "localhost" {
+		return "", false
+	}
+	if u.Port() == "" {
+		return net.JoinHostPort(hostname, "8765"), true
+	}
+	return u.Host, true
+}
 
 func readRootMarker(dir string) string {
 	marker := filepath.Join(dir, "meka-root.txt")

@@ -6,14 +6,17 @@ import (
 	"math"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"unsafe"
 
 	"github.com/jchv/go-webview2"
 )
 
 var (
-	islandRgnMu   sync.Mutex
-	lastIslandRgn [5]int
+	islandRgnMu    sync.Mutex
+	lastIslandRgn  [5]int
+	dpiSubclassOld atomic.Uintptr
+	dpiSubclassCb  = syscall.NewCallback(islandDpiSubclassProc)
 )
 
 // computeIslandRegionBounds calcula los límites físicos de SetWindowRgn derivando la escala
@@ -81,6 +84,128 @@ func resetIslandWindowRegionCache() {
 	islandRgnMu.Lock()
 	lastIslandRgn = [5]int{}
 	islandRgnMu.Unlock()
+}
+
+// computeDpiChangedWindowRect calcula la posición y tamaño físico al cruzar a un monitor
+// con distinto DPI (WM_DPICHANGED), manteniendo la ventana dentro del área de trabajo destino.
+func computeDpiChangedWindowRect(suggested, wa winRect, newScale float64) (x, y, w, h int) {
+	if newScale <= 0 {
+		newScale = 1.0
+	}
+	screenWidth := int(wa.Right - wa.Left)
+	screenHeight := int(wa.Bottom - wa.Top)
+	if screenWidth <= 0 {
+		screenWidth = 1920
+	}
+	w = int(float64(FixedWindowWidth) * newScale)
+	if w > screenWidth {
+		w = screenWidth
+	}
+	h = int(float64(FixedWindowHeight) * newScale)
+	if maxH := screenHeight - int(24.0*newScale); maxH > 0 && h > maxH {
+		h = maxH
+	}
+	minX, maxX := int(wa.Left), int(wa.Right)-w
+	if maxX < minX {
+		maxX = minX
+	}
+	minY, maxY := int(wa.Top), int(wa.Bottom)-h
+	if maxY < minY {
+		maxY = minY
+	}
+	x = int(suggested.Left)
+	if x < minX {
+		x = minX
+	} else if x > maxX {
+		x = maxX
+	}
+	y = int(suggested.Top)
+	if y < minY {
+		y = minY
+	} else if y > maxY {
+		y = maxY
+	}
+	return x, y, w, h
+}
+
+func islandDpiSubclassProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
+	if msg == wmDpiChanged && lParam != 0 {
+		dpi := float64(wParam & 0xFFFF)
+		suggestedPtr := *(*(*winRect))(unsafe.Pointer(&lParam))
+		if dpi >= 48 && dpi <= 480 && suggestedPtr != nil {
+			x, y, w, h := computeDpiChangedWindowRect(*suggestedPtr, getWorkAreaForWindow(hwnd), dpi/96.0)
+			_, _, _ = procSetWindowPos.Call(
+				hwnd,
+				hwndTopmost,
+				uintptr(x),
+				uintptr(y),
+				uintptr(w),
+				uintptr(h),
+				swpNoZOrder|swpNoActivate|swpFrameChanged,
+			)
+			resetIslandWindowRegionCache()
+			if val := currentIslandRect.Load(); val != nil {
+				applyIslandWindowRegion(hwnd, val.(rectF))
+			}
+		}
+		if prev := dpiSubclassOld.Load(); prev != 0 && procAvailable(procCallWindowProcW) {
+			_, _, _ = procCallWindowProcW.Call(prev, hwnd, wmSize, 0, 0)
+		}
+		return 0
+	}
+	if prev := dpiSubclassOld.Load(); prev != 0 && procAvailable(procCallWindowProcW) {
+		ret, _, _ := procCallWindowProcW.Call(prev, hwnd, uintptr(msg), wParam, lParam)
+		return ret
+	}
+	return 0
+}
+
+func installDpiChangeSubclass(hwnd uintptr) func() {
+	if hwnd == 0 || !procAvailable(procSetWindowLongPtrW) || !procAvailable(procCallWindowProcW) {
+		return func() {}
+	}
+	prev, _, _ := procSetWindowLongPtrW.Call(hwnd, gwlWndProc, dpiSubclassCb)
+	if prev == 0 {
+		return func() {}
+	}
+	dpiSubclassOld.Store(prev)
+	return func() {
+		if old := dpiSubclassOld.Swap(0); old != 0 {
+			_, _, _ = procSetWindowLongPtrW.Call(hwnd, gwlWndProc, old)
+		}
+	}
+}
+
+// syncWindowSizeForCurrentMonitorDpi reafirma dimensiones físicas y región tras un arrastre
+// por si el usuario soltó la ventana en un monitor con distinto factor de escala DPI.
+func syncWindowSizeForCurrentMonitorDpi(hwnd uintptr) {
+	if hwnd == 0 || !procAvailable(procGetWindowRect) || !procAvailable(procSetWindowPos) {
+		return
+	}
+	var wr winRect
+	if ret, _, _ := procGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&wr))); ret == 0 {
+		return
+	}
+	scale := getDpiScaleForWindow(hwnd)
+	wa := getWorkAreaForWindow(hwnd)
+	x, y, targetW, targetH := computeDpiChangedWindowRect(wr, wa, scale)
+	curW, curH := int(wr.Right-wr.Left), int(wr.Bottom-wr.Top)
+	if curW != targetW || curH != targetH {
+		_, _, _ = procSetWindowPos.Call(
+			hwnd,
+			hwndTopmost,
+			uintptr(x),
+			uintptr(y),
+			uintptr(targetW),
+			uintptr(targetH),
+			swpNoZOrder|swpNoActivate|swpFrameChanged,
+		)
+		_, _, _ = procSendMessageW.Call(hwnd, wmSize, 0, 0)
+	}
+	resetIslandWindowRegionCache()
+	if val := currentIslandRect.Load(); val != nil {
+		applyIslandWindowRegion(hwnd, val.(rectF))
+	}
 }
 
 // applyIslandWindowRegion recorta físicamente la región Win32 del HWND al área exacta

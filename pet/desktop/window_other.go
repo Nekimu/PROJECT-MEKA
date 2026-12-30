@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"os/exec"
 	"runtime"
 )
@@ -22,6 +23,10 @@ func recoverAndLog(_ string) {}
 
 func logDesktopEvent(_, _, _ string) {}
 
+func showStartupErrorDialog(title, body string) {
+	_, _ = fmt.Fprintf(os.Stderr, "%s: %s\n", title, body)
+}
+
 func verifyLocalWebServer(_ string) error { return nil }
 
 func isAutoStartEnabled() bool { return false }
@@ -31,6 +36,8 @@ func setAutoStartEnabled(_ string, _ bool) error {
 }
 
 func registerBackgroundNotificationApp(_, _ string) error { return nil }
+
+func resolveAppIconPathIfAny(_ string) string { return "" }
 
 func runInstaller(_ Config, _ string) error {
 	return errors.New("el instalador de accesos directos solo está soportado en Windows")

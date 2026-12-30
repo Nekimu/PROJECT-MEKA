@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"reflect"
 	"sync/atomic"
@@ -34,6 +35,7 @@ var (
 	procCallNextHookEx                = user32.NewProc("CallNextHookEx")
 	procSetWindowLongPtrW             = user32.NewProc("SetWindowLongPtrW")
 	procGetWindowLongPtrW             = user32.NewProc("GetWindowLongPtrW")
+	procCallWindowProcW               = user32.NewProc("CallWindowProcW")
 	procSetClassLongPtrW              = user32.NewProc("SetClassLongPtrW")
 	procSetWindowPos                  = user32.NewProc("SetWindowPos")
 	procGetWindowRect                 = user32.NewProc("GetWindowRect")
@@ -68,9 +70,12 @@ var (
 )
 
 const (
+	gwlWndProc              = ^uintptr(3)  // -4
 	gwlStyle                = ^uintptr(15) // -16
 	gwlExStyle              = ^uintptr(19) // -20
 	gclpHbrBackground       = ^uintptr(9)  // -10
+	wmSize                  = 0x0005
+	wmDpiChanged            = 0x02E0
 	wsPopup                 = 0x80000000
 	wsVisible               = 0x10000000
 	wsExTopmost             = 0x00000008
@@ -210,7 +215,8 @@ func getWorkAreaForWindow(hwnd uintptr) winRect {
 }
 
 // deriveEffectiveDpiScale deriva la escala real CSS->física a partir del área cliente
-// de WebView2 cuando está disponible, manteniendo 1:1 el hit-testing y SetWindowRgn en DPI mixto.
+// de WebView2 cuando está disponible, evitando subestimar el DPI cuando el alto o ancho
+// de la ventana queda recortado en pantallas bajas con escala alta (175%-200%).
 func deriveEffectiveDpiScale(clientW, clientH int, dpiScale float64) float64 {
 	scale := dpiScale
 	if scale <= 0 {
@@ -219,7 +225,12 @@ func deriveEffectiveDpiScale(clientW, clientH int, dpiScale float64) float64 {
 	if clientW >= 100 && clientH >= 100 && FixedWindowWidth > 0 && FixedWindowHeight > 0 {
 		scaleX := float64(clientW) / float64(FixedWindowWidth)
 		scaleY := float64(clientH) / float64(FixedWindowHeight)
-		derived := (scaleX + scaleY) * 0.5
+		derived := math.Max(scaleX, scaleY)
+		// Si ambos ejes quedaron recortados de forma asimétrica por debajo del DPI reportado,
+		// usar GetDpiForWindow evita desplazar clics y recortar la región.
+		if derived < scale-0.02 && math.Abs(scaleX-scaleY) > 0.05 {
+			return scale
+		}
 		if derived >= 0.5 && derived <= 4.0 {
 			return derived
 		}

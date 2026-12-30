@@ -228,6 +228,7 @@ func bindNativeWindowHandlers(
 			defer recoverAndLog("dispatch-start-drag")
 			_, _, _ = procReleaseCapture.Call()
 			_, _, _ = procSendMessageW.Call(hwnd, wmNCLButtonDown, htCaption, 0)
+			syncWindowSizeForCurrentMonitorDpi(hwnd)
 			_, _, _ = procSetWindowPos.Call(
 				hwnd,
 				hwndTopmost,

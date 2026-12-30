@@ -434,6 +434,23 @@ func TestMixedDpiRegionAndClickThroughScale(t *testing.T) {
 	if got := deriveEffectiveDpiScale(0, 0, 1.5); got != 1.5 {
 		t.Fatalf("deriveEffectiveDpiScale(0,0,1.5) = %.3f, want 1.5", got)
 	}
+	// T-146: pantallas 1080p con escala alta donde el alto queda recortado (1080p@200% y 1080p@175%)
+	if got := deriveEffectiveDpiScale(800, 936, 2.0); got < 1.99 || got > 2.01 {
+		t.Fatalf("deriveEffectiveDpiScale(800,936,2.0) = %.3f, want 2.0", got)
+	}
+	if got := deriveEffectiveDpiScale(700, 954, 1.75); got < 1.74 || got > 1.76 {
+		t.Fatalf("deriveEffectiveDpiScale(700,954,1.75) = %.3f, want 1.75", got)
+	}
+	// T-146: ambos ejes recortados de forma asimétrica (< dpiScale) -> usa GetDpiForWindow
+	if got := deriveEffectiveDpiScale(600, 700, 2.0); got != 2.0 {
+		t.Fatalf("deriveEffectiveDpiScale(600,700,2.0) = %.3f, want 2.0", got)
+	}
+	// T-146: transición WM_DPICHANGED a monitor secundario (coordenadas negativas y 200% DPI en 1080p)
+	negWA := winRect{Left: -1920, Top: 0, Right: 0, Bottom: 1040}
+	dx, dy, dw, dh := computeDpiChangedWindowRect(winRect{Left: -1100, Top: 20, Right: -300, Bottom: 1020}, negWA, 2.0)
+	if dw != 800 || dh != 992 || dx < -1920 || dx+dw > 0 || dy < 0 || dy+dh > 1040 {
+		t.Fatalf("computeDpiChangedWindowRect(neg-200%%) = (%d,%d,%dx%d) fuera de límites esperados", dx, dy, dw, dh)
+	}
 	r := rectF{Left: 24, Top: 8, Right: 376, Bottom: 448}
 	for _, sc := range []float64{1.0, 1.25, 1.5, 2.0} {
 		cw, ch := int(float64(FixedWindowWidth)*sc), int(float64(FixedWindowHeight)*sc)
