@@ -28,10 +28,10 @@ html[data-glass="liquid"] .stage.is-springing,
 
 .stage.is-spring-active::before,
 .stage.is-spring-active::after,
-.stage.is-spring-active *,
+.stage.is-spring-active *:not(.stage__hero):not(.stage__skins-card):not(.stage__notif-card):not(.stage__focus-card):not(.stage__settings-card):not(.hud-media),
 .stage.is-springing::before,
 .stage.is-springing::after,
-.stage.is-springing * {
+.stage.is-springing *:not(.stage__hero):not(.stage__skins-card):not(.stage__notif-card):not(.stage__focus-card):not(.stage__settings-card):not(.hud-media) {
   animation-play-state: paused !important;
 }
 
