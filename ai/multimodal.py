@@ -17,6 +17,7 @@ solo va a cerebros locales salvo que `ai.privacy.audio_to_cloud` lo permita.
 """
 
 from ai.answer import Answer
+from ai.prompts import with_mood_reminder
 from ai.text_utils import (
     DEFAULT_EMOTION,
     extract_mood,
@@ -71,7 +72,11 @@ class MultimodalMixin:
         self._log("User (voz)", "[Nota de voz enviada al cerebro tal cual]")
         messages = [
             *self.history.get(chat_id),
-            {"role": "user", "content": VOICE_NOTE, "audio": [str(audio_path)]},
+            {
+                "role": "user",
+                "content": with_mood_reminder(VOICE_NOTE, heard=False),
+                "audio": [str(audio_path)],
+            },
         ]
         return await self._native(
             chat_id, messages, system=self.system_prompt, task="chat", need="audio",
@@ -88,7 +93,7 @@ class MultimodalMixin:
         request = without_mood(request)
         messages = [
             *self.history.get(chat_id),
-            {"role": "user", "content": request, "documents": [str(pdf_path)]},
+            {"role": "user", "content": with_mood_reminder(request), "documents": [str(pdf_path)]},
         ]
         return await self._native(
             chat_id, messages, system=self.system_prompt, task="document", need="pdf",

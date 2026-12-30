@@ -5,7 +5,7 @@ import time
 from ai import ollama_boot, privacy
 from ai.answer import Answer
 from ai.multimodal import MultimodalMixin
-from ai.prompts import build_system_prompt, build_vision_prompt
+from ai.prompts import build_system_prompt, build_vision_prompt, with_mood_reminder
 from ai.providers import (
     Provider,
     ProviderError,
@@ -230,7 +230,8 @@ class AIService(MultimodalMixin, SpendMixin):
             else ""
         )
         local_voice = self.recaller.has_private(user_id, context)
-        messages = [*self.history.get(chat_id), {"role": "user", "content": user_text}]
+        asked = {"role": "user", "content": with_mood_reminder(user_text)}
+        messages = [*self.history.get(chat_id), asked]
 
         try:
             reply, latency_ms, used = await self._chat(

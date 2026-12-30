@@ -84,7 +84,8 @@ def test_native_voice_note(tmp_path):
     answer = run(ai.answer_audio("s", "u", note))
     assert answer.ok and answer.messages == ["¡Claro, te recuerdo la factura!"]
     sent = local.calls[0]["messages"][-1]
-    assert sent == {"role": "user", "content": VOICE_NOTE, "audio": [str(note)]}
+    assert sent["content"].startswith(VOICE_NOTE) and "[AUDIO]" not in sent["content"]
+    assert sent["role"] == "user" and sent["audio"] == [str(note)]
     assert ai.history.get("s")[0]["content"] == "[Te envié una nota de voz]"
 
 

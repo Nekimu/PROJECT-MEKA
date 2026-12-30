@@ -6,7 +6,7 @@ import time
 import pytest
 from test_server import make_client, make_engine
 
-from ai.prompts import FORMAT_RULES
+from ai.prompts import FORMAT_RULES, with_mood_reminder
 from ai.text_utils import (
     MOOD_EMOTIONS,
     clean_for_speech,
@@ -35,7 +35,7 @@ def events(queue):
 def test_conversational_emotions_are_part_of_the_contract():
     assert len(EMOTIONS) == 19 and not EMOTIONS & ISLAND_STATES
     assert MOOD_EMOTIONS == EMOTIONS - SYSTEM_STATES
-    assert all(mood in FORMAT_RULES for mood in MOOD_EMOTIONS)
+    assert all(mood in FORMAT_RULES and mood in with_mood_reminder("") for mood in MOOD_EMOTIONS)
 
 
 @pytest.mark.parametrize(
@@ -110,6 +110,22 @@ def test_mood_reaches_reply_and_island_but_the_tag_goes_nowhere(tmp_path):
     assert message["data"]["emotion"] == "excited" and "MOOD" not in str(message)
     assert "MOOD" not in str(engine.ai.history.get("s"))
     assert "MOOD" not in str(engine.tts.generated)
+
+
+def test_the_model_is_reminded_of_the_tag_but_the_reminder_is_not_stored(tmp_path):
+    engine = make_engine(tmp_path, "[MOOD:sad] Lo siento.", "[MOOD:chill] Adiós.")
+    replies = run(engine.chat("s", "u", "me despidieron"))
+    assert replies[0].text == "Lo siento." and replies[0].emotion == "sad"
+    run(engine.chat("s", "u", "me voy"))
+    sent = engine.ai.providers["ollama"].client.calls[-1]["messages"]
+    assert sent[-1]["content"] == with_mood_reminder("me voy")  # Solo en el mensaje actual
+    assert "SISTEMA" not in str(sent[1:-1]) and "SISTEMA" not in str(engine.ai.history.get("s"))
+
+
+def test_audio_is_only_encouraged_when_asked():
+    for asked in ("Mándame un audio", "respóndeme con tu VOZ"):
+        assert "añade [AUDIO]" in with_mood_reminder(asked)
+    assert "No añadas [AUDIO]" in with_mood_reminder("hola")
 
 
 def test_without_valid_tag_it_is_happy(tmp_path):
