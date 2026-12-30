@@ -1,11 +1,13 @@
 """Utilidades puras de texto: etiquetas multimedia, limpieza y división de respuestas."""
 
 import re
+from bisect import bisect_right
 from dataclasses import dataclass
 
 MESSAGE_DELIMITER = "---"
 # El modelo local a veces añade algo tras dos puntos: [STICKER: 😎]
-TAG_PATTERN = re.compile(r"\[(STICKER|GIF|AUDIO)(?:[ \t]*:[^\[\]\n]{0,40})?\]", re.IGNORECASE)
+_TAG_END = r"(?:[ \t]*:[^\[\]\n]{0,40})?\]"
+TAG_PATTERN = re.compile(r"\[(STICKER|GIF|AUDIO)" + _TAG_END, re.IGNORECASE)
 # Emoción opcional de una respuesta: [MOOD:x]. El modelo solo elige emociones conversacionales;
 # los estados del sistema (error, thinking, working, sleeping...) los pone el núcleo
 MOOD_EMOTIONS = frozenset({
@@ -15,15 +17,26 @@ MOOD_EMOTIONS = frozenset({
 DEFAULT_EMOTION = "happy"
 # Toda forma de la etiqueta: cerrada, sin cerrar ([MOOD:hap), cortada al final ([MO) o, como
 # a veces la escribe el modelo local, sin «MOOD» ([excited], [EXCITE], [laugh]). Esta última
-# no se toca dentro de código o enlaces: caras[happy], [love](https://…)
+# puede ser texto legítimo: solo se quita si cierra la burbuja o la respuesta (detrás, como
+# mucho, etiquetas multimedia) y está fuera del código
 _BARE_MOODS = "|".join(sorted(MOOD_EMOTIONS | {"excite", "laugh"}))
 _EXPLICIT = r"\[+[ \t]*MOOD(?![A-Za-z])(?:([^\[\]\n]{0,40})\]+|([ \t]*[:=]?[ \t]*[\w-]*))"
-USER_MOOD_PATTERN = re.compile(_EXPLICIT, re.IGNORECASE)
+_CLOSES = rf"(?=[ \t]*(?:\[(?:STICKER|GIF|AUDIO){_TAG_END}[ \t]*)*(?:[\r\n]|---|\Z))"
+# `(?<!\[)`: una ristra de corchetes se prueba una sola vez (si no, coste cuadrático)
 MOOD_PATTERN = re.compile(
-    _EXPLICIT + r"|\[+[ \t]*M(?:O(?:O)?)?\s*\Z"
-    rf"|(?<![\w\[\])])\[+[ \t]*({_BARE_MOODS})[ \t]*\]+(?![\[\](\w])",
+    rf"(?<!\[)(?:{_EXPLICIT}|\[+[ \t]*M(?:O(?:O)?)?\s*\Z"
+    rf"|(?<![\w\])])\[+[ \t]*({_BARE_MOODS})[ \t]*\]+{_CLOSES})",
     re.IGNORECASE,
 )
+# En lo que escribe el usuario solo cuentan [MOOD] y [MOOD:emoción] bien cerradas
+USER_MOOD_PATTERN = re.compile(
+    rf"(?<!\[)\[+[ \t]*MOOD[ \t]*(?::[ \t]*(?:{'|'.join(sorted(MOOD_EMOTIONS))})[ \t]*)?\]+",
+    re.IGNORECASE,
+)
+# Bloques ``` (aunque queden sin cerrar) y código en línea
+CODE_PATTERN = re.compile(r"```.*?(?:```|\Z)|`[^`\n]+`", re.DOTALL)
+# Bloque ``` o delimitador: el `---` de dentro de un bloque no parte la burbuja
+_FENCE_OR_DELIMITER = re.compile(rf"(```.*?(?:```|\Z))|{MESSAGE_DELIMITER}", re.DOTALL)
 # Descripciones de rol como "(se sonroja)" o "*sonríe*"
 ROLEPLAY_PATTERN = re.compile(r"\([^()\n]*\)|\*[^*\n]*\*")
 # Emojis y símbolos que el TTS no debe leer (se conserva la puntuación expresiva)
@@ -44,24 +57,41 @@ class ParsedMessage:
 
 
 def extract_mood(text: str) -> tuple[str, str | None]:
-    """Quita toda etiqueta [MOOD] y devuelve (texto, última emoción válida o None)."""
-    found = [
-        (m[1] or m[2] or m[3] or "").strip(" \t:=*_\"'").lower()
-        for m in MOOD_PATTERN.finditer(text)
-    ]
-    if not found:
+    """Quita las etiquetas de emoción y devuelve (texto, última emoción válida o None)."""
+    code: list[tuple[int, int]] = []
+    found: list[str] = []
+
+    def drop(m: re.Match) -> str:
+        if m[3]:  # Sin «MOOD»: dentro de código es texto
+            i = bisect_right(code, (m.start(), len(m.string))) - 1
+            if i >= 0 and m.start() < code[i][1]:
+                return m[0]
+        found.append((m[1] or m[2] or m[3] or "").strip(" \t:=*_\"'").lower())
+        return ""
+
+    # Con etiquetas seguidas («[love] [happy]») cada pasada descubre la anterior. Tope fijo:
+    # mirar toda la ristra desde el patrón tendría coste cuadrático
+    cleaned, moods = text, []
+    for _ in range(4):
+        code = [m.span() for m in CODE_PATTERN.finditer(cleaned)]
+        found = []
+        cleaned = MOOD_PATTERN.sub(drop, cleaned)
+        if not found:
+            break
+        moods = found + moods  # Las de pasadas posteriores estaban antes en el texto
+    if not moods:
         return text, None
     # Si la etiqueta iba sola en su burbuja, sobra también el delimitador
-    cleaned = MOOD_PATTERN.sub("", text).strip()
+    cleaned = cleaned.strip()
     while cleaned.endswith(MESSAGE_DELIMITER):
         cleaned = cleaned.removesuffix(MESSAGE_DELIMITER).rstrip()
-    valid = [mood for mood in found if mood in MOOD_EMOTIONS]
+    valid = [mood for mood in moods if mood in MOOD_EMOTIONS]
     return cleaned, valid[-1] if valid else None
 
 
 def without_mood(text: str) -> str:
-    """Mensaje del usuario sin [MOOD:x]: así el modelo no la copia ni fija su emoción. Lo
-    demás que escriba entre corchetes es suyo y no se toca."""
+    """Mensaje del usuario sin [MOOD] ni [MOOD:x]: así el modelo no la copia ni fija su
+    emoción. Lo demás que escriba entre corchetes es suyo y no se toca."""
     if not USER_MOOD_PATTERN.search(text):
         return text
     return USER_MOOD_PATTERN.sub("", text).strip() or "..."
@@ -107,17 +137,43 @@ def clean_for_speech(text: str) -> str:
     return " ".join(text.split())
 
 
+def _lines(text: str) -> list[str]:
+    """Líneas no vacías; un bloque ``` va entero, para no separar el código de sus marcas."""
+    units, inside = [], False
+    for line in text.splitlines():
+        if inside:
+            units[-1].append(line)
+        elif line.strip():
+            units.append([line])
+        if line.count("```") % 2:
+            inside = not inside
+    return ["\n".join(unit).strip() for unit in units]
+
+
+def _bubbles(text: str) -> list[str]:
+    """Parte por `---`, salvo dentro de un bloque ``` (p. ej. YAML)."""
+    parts, start = [], 0
+    for m in _FENCE_OR_DELIMITER.finditer(text):
+        if not m[1]:
+            parts.append(text[start : m.start()])
+            start = m.end()
+    parts.append(text[start:])
+    return [part.strip() for part in parts if part.strip()]
+
+
 def split_into_messages(raw_text: str, long_message: int = 100) -> list[str]:
     """
     Divide la respuesta del modelo en "burbujas" de chat: primero por el delimitador
     `---`; si no lo usó y el texto es largo, por saltos de línea y, como último
-    recurso, por oraciones.
+    recurso, por oraciones (nunca si hay un bloque de código).
     """
-    messages = [part.strip() for part in raw_text.split(MESSAGE_DELIMITER) if part.strip()]
+    messages = _bubbles(raw_text)
     if len(messages) == 1 and len(raw_text) > long_message:
-        lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
+        lines = _lines(raw_text)
         if len(lines) > 1:
             return lines
+        if "```" in raw_text:
+            return messages
         return [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw_text) if s.strip()]
     return messages
 

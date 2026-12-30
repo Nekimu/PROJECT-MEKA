@@ -1,6 +1,7 @@
 """La emoción de Hanna ([MOOD:x]): se lee, se propaga y la etiqueta nunca sale (T-124)."""
 
 import asyncio
+import time
 
 import pytest
 from test_server import make_client, make_engine
@@ -11,6 +12,7 @@ from ai.text_utils import (
     clean_for_speech,
     extract_mood,
     parse_message,
+    split_into_messages,
     without_mood,
 )
 from core.contract import EMOTIONS
@@ -142,3 +144,108 @@ def test_websocket_reply_carries_the_mood_when_not_broadcasting(tmp_path):
             if message["type"] == "message":
                 break
     assert message["data"] == {"text": "¡Hola!", "emotion": "greet", "private": False}
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "pulsa [dance] para empezar",
+        "La clave [love] va primero.",
+        "Opciones: [happy], [proud] o ninguna",
+        "```\nestado = [happy]\n```",
+        "```py\nx = 1\n[dance]\n",  # Bloque sin cerrar
+        "escribe `[love]`",
+        "usa `a = [happy]` y ya",
+    ],
+)
+def test_bare_word_that_does_not_close_or_is_code_stays(raw):
+    assert extract_mood(raw) == (raw, None)
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        ("Hola [love]\n¿Qué tal?", "Hola \n¿Qué tal?"),
+        ("Hola [love] --- Adiós", "Hola  --- Adiós"),
+        ("Hola [love]---Adiós", "Hola ---Adiós"),
+        ("Hola [love] [AUDIO]", "Hola  [AUDIO]"),
+        ("Hola [love][GIF: 🎉] [sticker]", "Hola [GIF: 🎉] [sticker]"),
+        ("`x` Hola [love]", "`x` Hola"),
+    ],
+)
+def test_bare_word_that_closes_a_bubble_is_removed(raw, clean):
+    assert extract_mood(raw) == (clean, "love")
+
+
+@pytest.mark.parametrize(
+    ("raw", "mood"),
+    [
+        ("[love] [happy]", "happy"),
+        ("[excited] [MOOD:love]", "love"),
+        ("[happy] [AUDIO] [love]", "love"),
+    ],
+)
+def test_consecutive_closing_tags_are_all_removed(raw, mood):
+    text, found = extract_mood(raw)
+    assert found == mood and "[" not in text.replace("[AUDIO]", "")
+    assert extract_mood(text) == (text, None)
+
+
+def test_delimiter_inside_a_code_block_does_not_split_it():
+    code = "```yaml\na: 1\n---\nestado: [happy]\n```"
+    for raw in ("Archivo:\n" + code, "Archivo:\n" + code + "\n---\nListo"):
+        text, mood = extract_mood(raw)
+        bubbles = split_into_messages(text)
+        assert mood is None and code in bubbles[0]
+        assert "estado: [happy]" in parse_message(bubbles[0]).text
+    assert bubbles[-1] == "Listo"
+
+
+def test_code_block_is_not_split_from_its_fences():
+    code = "```\n" + "estado = [happy]\n" * 8 + "```"
+    for raw in (code, "Mira este código, es el que te decía antes:\n" + code):
+        bubbles = split_into_messages(raw)
+        assert bubbles[-1] == code
+        assert "[happy]" in parse_message(bubbles[-1]).text
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "un [mood board] nuevo",
+        "la variable [MOOD_STATE]",
+        "plantilla [Mood: ánimo del usuario]",
+        "[MOOD:furiosa]",
+        "[MOOD:happy",
+        "[MO",
+    ],
+)
+def test_user_text_that_only_looks_like_the_tag_stays(raw):
+    assert without_mood(raw) == raw
+
+
+def test_user_closed_tag_is_removed():
+    assert without_mood("a [MOOD] b [ mood : Shy ] c [[MOOD:sad]]") == "a  b  c"
+
+
+@pytest.mark.parametrize(
+    "unit",
+    [
+        "[",
+        "[happy] ",
+        "[happy]" + " " * 50,
+        "[MOOD ",
+        "` ",
+        "```\n",
+        "[happy [AUDIO] ",
+        "---",
+        "```a```---",
+    ],
+)
+def test_long_texts_are_not_quadratic(unit):
+    raw = unit * (200_000 // len(unit)) + "x"
+    start = time.perf_counter()
+    extract_mood(raw)
+    without_mood(raw)
+    split_into_messages(raw)
+    assert time.perf_counter() - start < 2
