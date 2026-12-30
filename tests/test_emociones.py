@@ -61,6 +61,12 @@ def test_conversational_emotions_are_part_of_the_contract():
         ("Hola [excited]", "excited"),
         ("Hola [EXCITE]", None),
         ("Hola [MOOD:laugh]", None),
+        ("Hola [HAPPY:x]", "happy"),
+        ("Hola\n[EXCITED:x]", "excited"),
+        ("Hola [ proud = X ]", "proud"),
+        ("Hola [love:love]", "love"),
+        ("Hola [sad:]", "sad"),
+        ("Hola [FELIZ:x]", None),
     ],
 )
 def test_tag_is_always_removed(raw, mood):
@@ -81,6 +87,12 @@ def test_words_in_brackets_inside_code_or_links_stay():
         assert extract_mood(raw) == (raw, None)
     assert extract_mood("¡Genial![HAPPY]") == ("¡Genial!", "happy")
     assert without_mood("¿qué hace [dance] aquí? [M") == "¿qué hace [dance] aquí? [M"
+
+
+def test_brackets_that_only_look_like_a_copied_tag_stay():
+    for raw in ("`d[happy:x]`", "Ejes [y:x]", "[love: 3 puntos]", "usa a[feliz:x] = 1",
+                "la nota [clave:x] va en medio"):  # fmt: skip
+        assert extract_mood(raw) == (raw, None)
 
 
 def test_media_tags_with_a_suffix_are_not_shown():
@@ -183,6 +195,7 @@ def test_bare_word_that_closes_a_bubble_is_removed(raw, clean):
         ("[love] [happy]", "happy"),
         ("[excited] [MOOD:love]", "love"),
         ("[happy] [AUDIO] [love]", "love"),
+        ("Hola [HAPPY:x] [AUDIO]", "happy"),
     ],
 )
 def test_consecutive_closing_tags_are_all_removed(raw, mood):

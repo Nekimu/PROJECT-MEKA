@@ -22,12 +22,14 @@ DEFAULT_EMOTION = "happy"
 # puede ser texto legítimo: solo se quita si cierra la burbuja o la respuesta (detrás, como
 # mucho, etiquetas multimedia) y está fuera del código
 _BARE_MOODS = "|".join(sorted(MOOD_EMOTIONS | {"excite", "laugh"}))
+# El modelo copia el «:x» de la instrucción: [HAPPY:x], [FELIZ:x], [happy:happy]
+_COPIED = rf"({_BARE_MOODS})[ \t]*[:=][ \t]*(?:x|{_BARE_MOODS})?[ \t]*|([^\W\d_]{{3,15}})[ \t]*[:=][ \t]*x[ \t]*"
 _EXPLICIT = r"\[+[ \t]*MOOD(?![A-Za-z])(?:([^\[\]\n]{0,40})\]+|([ \t]*[:=]?[ \t]*[\w-]*))"
 _CLOSES = rf"(?=[ \t]*(?:\[(?:STICKER|GIF|AUDIO){_TAG_END}[ \t]*)*(?:[\r\n]|---|\Z))"
 # `(?<!\[)`: una ristra de corchetes se prueba una sola vez (si no, coste cuadrático)
 MOOD_PATTERN = re.compile(
     rf"(?<!\[)(?:{_EXPLICIT}|\[+[ \t]*M(?:O(?:O)?)?\s*\Z"
-    rf"|(?<![\w\])])\[+[ \t]*({_BARE_MOODS})[ \t]*\]+{_CLOSES})",
+    rf"|(?<![\w\])])\[+[ \t]*(?:{_COPIED}|({_BARE_MOODS})[ \t]*)\]+{_CLOSES})",
     re.IGNORECASE,
 )
 # En lo que escribe el usuario solo cuentan [MOOD] y [MOOD:emoción] bien cerradas
@@ -60,11 +62,12 @@ def extract_mood(text: str) -> tuple[str, str | None]:
     found: list[str] = []
 
     def drop(m: re.Match) -> str:
-        if m[3]:  # Sin «MOOD»: dentro de código es texto
+        bare = m[3] or m[4] or m[5]
+        if bare:  # Sin «MOOD»: dentro de código es texto
             i = bisect_right(code, (m.start(), len(m.string))) - 1
             if i >= 0 and m.start() < code[i][1]:
                 return m[0]
-        found.append((m[1] or m[2] or m[3] or "").strip(" \t:=*_\"'").lower())
+        found.append((m[1] or m[2] or bare or "").strip(" \t:=*_\"'").lower())
         return ""
 
     # Con etiquetas seguidas («[love] [happy]») cada pasada descubre la anterior. Tope fijo:
