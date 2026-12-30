@@ -1,4 +1,5 @@
 #!/bin/sh
-# Límite de 500 líneas por archivo de código (con trinquete): ver scripts/limite_lineas.py.
+# Revisa el índice (< 10 s): lint, formato, sintaxis, secretos, rutas prohibidas y límite de
+# líneas. No corrige nada: ver scripts/revisar_cambios.py y CONTRIBUTING.md.
 . "$(dirname "$0")/_python.sh"
-exec "$PY" scripts/limite_lineas.py comprobar --staged
+exec "$PY" scripts/revisar_cambios.py

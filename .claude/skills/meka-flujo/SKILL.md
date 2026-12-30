@@ -33,6 +33,11 @@ léela entera la primera vez en cada sesión. Aquí solo lo propio de Claude Cod
   qué queda. La memoria personal de Claude (`~/.claude/projects/.../memory/`) solo guarda
   preferencias del usuario, no el estado del trabajo.
 
+## Hooks
+
+`pre-commit` revisa el índice y `pre-push` los commits que se suben (detalle en `CONTRIBUTING.md`).
+Si fallan, arregla la causa con la orden que indican; no uses `--no-verify` ni `MEKA_PUSH_RAPIDO`.
+
 ## Verificación mínima antes de decir «hecho»
 
 ```bash

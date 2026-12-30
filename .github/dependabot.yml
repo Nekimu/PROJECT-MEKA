@@ -13,3 +13,8 @@ updates:
     directory: "/"
     schedule:
       interval: monthly
+
+  - package-ecosystem: gomod
+    directory: "/pet/desktop"
+    schedule:
+      interval: monthly

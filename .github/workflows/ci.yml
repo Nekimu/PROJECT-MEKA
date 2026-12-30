@@ -19,9 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # El escáner de secretos recorre los commits del PR
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Secretos y datos personales en los commits del PR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python scripts/revisar_secretos.py --base "$BASE_SHA" --head "$HEAD_SHA"
       - run: pip install "$(grep '^ruff' requirements-dev.txt | cut -d' ' -f1)"
       - run: ruff check .
       - run: ruff format --check .
@@ -75,3 +83,42 @@ jobs:
           pip install platformio==6.2.0
           cp robot/firmware/include/secrets.example.h robot/firmware/include/secrets.h
           pio run -d robot/firmware
+
+  isla-web:
+    name: Isla web (node)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Sintaxis
+        run: git ls-files -z 'pet/web/*.js' 'pet/web/*.mjs' | xargs -0 -n1 node --check
+      - name: Tests
+        run: node --test pet/web/tests/*.test.mjs
+
+  isla-go:
+    name: App de escritorio (Go, Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: pet/desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: pet/desktop/go.mod
+          cache-dependency-path: pet/desktop/go.sum
+      - name: Formato
+        run: |
+          sin_formato=$(gofmt -l .)
+          if [ -n "$sin_formato" ]; then
+            echo "Sin formato (gofmt -w):"
+            echo "$sin_formato"
+            exit 1
+          fi
+      - run: go vet ./...
+      - run: go test ./...

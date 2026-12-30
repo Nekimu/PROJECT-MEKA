@@ -66,6 +66,8 @@ node --check pet/web/pet.js                                # Sintaxis JS
 
 En local, mientras iteras, puedes usar `pytest -m "not slow"` (omite los tests de más de ~3 s). La suite completa (sin `-m`) es obligatoria antes de push; la CI ejecuta todos.
 
+- **Hooks** (`git config core.hooksPath .githooks`; detalle en `CONTRIBUTING.md`): `pre-commit` revisa el índice (lint, formato, sintaxis, secretos, rutas prohibidas, límite de líneas) y `pre-push` los commits que se suben (secretos y tests relacionados; la suite completa, en la CI). `MEKA_PUSH_RAPIDO=1` solo lo decide el usuario.
+- Autorrevisión: ¿qué pasa si falla?, ¿lo probé de verdad?, ¿sale algún dato privado?, ¿qué se puede borrar?, ¿hay test que falle sin el cambio?
 - **Límite de 500 líneas por archivo de código** (`scripts/limite_lineas.py`, hook `pre-commit` y CI). Si lo superas, divide en módulos por funcionalidad. Los archivos enormes ya existentes (`scripts/limite_lineas.json`) solo pueden bajar: nunca subas su máximo a mano.
 - Si un commit reduce uno de esos archivos, el hook lo avisa: ejecuta `python scripts/limite_lineas.py ajustar` y añade el JSON al commit.
 - Mensaje: `tipo(área): qué (cierra T-XXX)`. Autor Nekimu; trailer del agente si corresponde.

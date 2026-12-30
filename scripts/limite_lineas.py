@@ -32,7 +32,15 @@ SUGERENCIA = "divídelo en módulos por funcionalidad (ver skill meka-flujo)"
 
 
 def git(*args: str, cwd: Path | None = None, texto: bool = True) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=texto, check=False)
+    codificacion = "utf-8" if texto else None  # sin esto, los acentos fallan en Windows
+    return subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=texto,
+        encoding=codificacion,
+        check=False,
+    )
 
 
 def raiz() -> Path:
@@ -83,11 +91,24 @@ def medir_trabajo(base: Path) -> dict[str, int]:
 
 
 def medir_indice(base: Path) -> dict[str, int]:
-    medidas = {}
-    for ruta in lista(base, ["diff", "--cached", "--name-only", "--diff-filter=AM"]):
-        r = git("show", f":{ruta}", cwd=base, texto=False)
-        if r.returncode == 0:
-            medidas[ruta] = contar(r.stdout)
+    # Sin renombrados: un archivo movido cuenta como nuevo y no esquiva el límite
+    rutas = lista(base, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMT"])
+    # Un solo proceso para todos: con un `git show` por archivo, un commit grande tardaba mucho
+    r = subprocess.run(
+        ["git", "cat-file", "--batch"],
+        cwd=base,
+        input="".join(f":{ruta}\n" for ruta in rutas).encode(),
+        capture_output=True,
+        check=True,
+    )
+    medidas, resto = {}, r.stdout
+    for ruta in rutas:
+        cabecera, resto = resto.split(b"\n", 1)
+        partes = cabecera.split()
+        if len(partes) == 3 and partes[2].isdigit():  # si no, «missing»
+            talla = int(partes[2])
+            medidas[ruta] = contar(resto[:talla])
+            resto = resto[talla + 1 :]
     return medidas
 
 

@@ -152,3 +152,13 @@ def test_repo_real_cumple_el_limite():
         check=False,
     )
     assert r.returncode == 0, r.stdout
+
+
+def test_renombrar_no_esquiva_el_limite(repo):
+    escribir(repo, "a.py", 501)
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "base")
+    git(repo, "mv", "a.py", "módulo nuevo.py")
+    r = correr(repo, "comprobar", "--staged")
+    assert r.returncode == 1
+    assert "módulo nuevo.py" in r.stdout

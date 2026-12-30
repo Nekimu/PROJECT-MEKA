@@ -1,0 +1,7 @@
+#!/bin/sh
+# Secretos de los commits que se suben y lint y tests según lo cambiado (la suite completa, en
+# la CI). Para omitir solo los tests: MEKA_PUSH_RAPIDO=1 git push. Ver scripts/revisar_push.py.
+. "$(dirname "$0")/_python.sh"
+# Las variables GIT_* del hook harían que los tests tocaran este repositorio
+unset $(git rev-parse --local-env-vars)
+exec "$PY" scripts/revisar_push.py "$@"

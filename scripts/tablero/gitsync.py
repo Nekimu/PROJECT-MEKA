@@ -56,7 +56,9 @@ def sync(db: dict, limit: int = 200) -> list[str]:
 
 
 def staged_files() -> list[str]:
-    return [f for f in git("diff", "--cached", "--name-only").splitlines() if f]
+    """Lo preparado, con borrados y con los dos lados de un renombrado (cada área, el suyo)."""
+    salida = git("diff", "--cached", "--name-only", "--no-renames", "-z")
+    return [f for f in salida.split("\0") if f]
 
 
 def check_commit(db: dict, msg_file: str) -> int:
