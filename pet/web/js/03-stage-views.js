@@ -172,7 +172,9 @@
       !F.prefersReducedMotion?.()
     ) {
       try {
-        document.startViewTransition(applyView);
+        const vt = document.startViewTransition(applyView);
+        vt?.ready?.catch?.(() => {});
+        vt?.finished?.catch?.(() => {});
       } catch (_) {
         applyView();
       }
