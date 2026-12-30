@@ -27,8 +27,11 @@ Equipo de referencia: i5-8265U, 16 GB, sin GPU dedicada, Windows 11.
 ## Cómo funciona la integridad baja
 
 1. La primera vez que se cambia algo en una carpeta `writable`, MEKA la etiqueta como de
-   integridad baja: `icacls <carpeta> /setintegritylevel (OI)(CI)L /T`. Es tu carpeta: no
+   integridad baja: `icacls <carpeta> /setintegritylevel (OI)(CI)L`. Es tu carpeta: no
    hace falta ser administrador. Tú (integridad media) sigues usándola como siempre.
+   Va **sin `/T`**: Windows propaga la etiqueta heredable a lo que ya había (también a lo que
+   tiene la herencia de permisos desactivada) sin cruzar junctions. Con `/T`, `icacls` las
+   recorre y deja en integridad baja archivos de fuera de la carpeta.
 2. Tras el permiso y el punto de restauración, el Core escribe el trabajo en
    `%USERPROFILE%\AppData\LocalLow\MEKA\jobs` y lanza `sandbox_worker.py` con un token de
    integridad baja (`CreateProcessAsUserW`; lo mismo que usan los navegadores para sus pestañas).
@@ -72,6 +75,9 @@ carpeta que se etiquetó (la que tenía `writable: true`):
 icacls "C:\ruta\carpeta" /setintegritylevel "(OI)(CI)M" /T /C
 ```
 
+Aquí sí hace falta `/T`: las versiones que etiquetaban con `/T` dejaron etiquetas propias en las
+subcarpetas. `/T` cruza las junctions, así que también pone nivel medio (el normal) fuera.
+
 Las comillas son necesarias en PowerShell. Después vuelve a comprobarlo. Si la etiqueta estuvo
 puesta, un proceso de integridad baja pudo escribir en esos archivos: conviene revisar los
 cambios del código (`git status`) y, ante la duda, generar tokens nuevos.
@@ -85,9 +91,21 @@ cambios del código (`git status`) y, ante la duda, generar tokens nuevos.
 - Fuera de Windows no hay integridad baja: las carpetas `writable` se rechazan (HTTP 503).
   `hands.sandbox: off` quita la capa 4 y solo existe para pruebas.
 - Quitar la etiqueta de una carpeta si dejas de autorizarla:
-  `icacls <carpeta> /setintegritylevel (OI)(CI)M /T`.
-- `icacls /T` no sigue las junctions (comprobado en Windows 11), pero un **enlace duro** dentro de
-  una carpeta `writable` comparte la etiqueta con el archivo original, esté donde esté.
+  `icacls <carpeta> /setintegritylevel "(OI)(CI)M" /T /C`. Sin `/T` solo basta si la etiquetó
+  por primera vez la versión actual (lo heredado sigue a la raíz): las anteriores dejaron
+  etiquetas propias en las subcarpetas, que seguirían en bajo con todo su contenido.
+- `icacls /T` **sí cruza las junctions**: con la orden anterior, quita antes las que apunten
+  fuera (`rmdir` borra solo el enlace) o asume que su destino quedará en nivel medio.
+- Las versiones anteriores etiquetaban con `/T`: si una carpeta `writable` tenía una junction
+  hacia fuera, parte del destino pudo quedar en integridad baja. MEKA no lo revierte: compruébalo
+  y, sobre la carpeta de destino, ejecuta la misma orden (con `/T /C`).
+- Sin `/T`, lo que tenga una **etiqueta propia** (no heredada) la conserva: por ejemplo, una
+  subcarpeta que quedó en nivel medio tras revertir con `/T`. Windows denegará los cambios ahí
+  (403); se arregla con `icacls <subcarpeta> /setintegritylevel "(OI)(CI)L"`.
+- Lo que **muevas** desde otro sitio del mismo disco llega sin etiqueta y no la recibe hasta que
+  MEKA vuelva a preparar la carpeta (al primer cambio tras reiniciar).
+- Un **enlace duro** dentro de una carpeta `writable` comparte la etiqueta con el archivo
+  original, esté donde esté.
 
 ## Endurecimiento (paquete B)
 

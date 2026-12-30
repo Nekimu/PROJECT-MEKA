@@ -78,8 +78,10 @@ class LowIntegritySandbox:
             raise HandsError(blocked_message(folder), 403)
         if root in self._prepared:
             return
+        # Sin /T: recorre las junctions y etiqueta archivos de fuera. Windows ya propaga la
+        # etiqueta heredable a lo existente sin cruzarlas
         result = subprocess.run(
-            [system_tool("icacls.exe"), str(root), "/setintegritylevel", "(OI)(CI)L", "/T", "/C", "/Q"],
+            [system_tool("icacls.exe"), str(root), "/setintegritylevel", "(OI)(CI)L", "/C", "/Q"],
             capture_output=True, text=True, timeout=120, creationflags=lowproc.NO_WINDOW,
         )  # fmt: skip
         if result.returncode != 0:
