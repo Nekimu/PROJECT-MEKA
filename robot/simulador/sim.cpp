@@ -258,8 +258,8 @@ API void echo() { voice.listen(true); }
 // Las mismas líneas que body::report() con la placa sola: sin batería y sin la base.
 API int report() {
   return std::snprintf(text, sizeof text,
-                       "bateria=0.00 V NO\nbase=NO CONTESTA\nbordes=??????\ndistancia=%d mm\nde pie=%s\ntactil=%d\nruedas=%s\n",
-                       distance(), standing ? "si" : "no", in[Touch] ? 46000 : 30000, cfg::kWheels.enabled ? "si" : "no");
+                       "bateria=0.00 V NO\nbase=NO CONTESTA\nbordes=??????\ndistancia=%d mm\nabajo=-1 mm\nde pie=%s\nrumbo=%s\ntactil=%d\nruedas=%s\n",
+                       distance(), standing ? "si" : "no", standing ? "0" : "nan", in[Touch] ? 46000 : 30000, cfg::kWheels.enabled ? "si" : "no");
 }
 API int status() {
   return std::snprintf(text, sizeof text, "wifi=%s  núcleo=%s  cara=%s  memoria=212 KB  psram=7790 KB\n",

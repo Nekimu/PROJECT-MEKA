@@ -15,7 +15,7 @@ namespace meka {
 
 constexpr uint8_t kAllEdges = 0x3F;
 constexpr uint8_t kLinkStart = 0xA5;
-constexpr uint8_t kLinkVersion = 1;  // Súbela si cambia el formato: la otra placa dejará de hacer caso
+constexpr uint8_t kLinkVersion = 2;  // Súbela si cambia el formato: la otra placa dejará de hacer caso
 using Frame = std::array<uint8_t, 12>;
 
 struct Order {  // Principal → base
@@ -28,6 +28,7 @@ struct Status {  // Base → principal
   uint8_t edges = kAllEdges;  // Bit 0 = delantero derecho, y en sentido contrario al reloj
   bool moving = false;
   uint8_t seq = 0;  // La última orden recibida
+  int front_mm = -1;  // Sensor bajo de delante. -1 = sin lectura
 };
 
 inline uint16_t crc16(const uint8_t* data, size_t n) {  // CCITT
@@ -65,7 +66,10 @@ inline Frame encode(const Order& o) {
   return seal('O', b);
 }
 
-inline Frame encode(const Status& s) { return seal('S', {s.edges, s.moving, s.seq, 0, 0, 0, 0, 0}); }
+inline Frame encode(const Status& s) {
+  const uint16_t mm = static_cast<uint16_t>(std::clamp(s.front_mm, -1, 30000));
+  return seal('S', {s.edges, s.moving, s.seq, static_cast<uint8_t>(mm >> 8), static_cast<uint8_t>(mm & 255), 0, 0, 0});
+}
 
 inline Order decode_order(const Frame& f) {
   auto get = [&f](int at) { return static_cast<float>(static_cast<int16_t>(f[at] << 8 | f[at + 1])); };
@@ -76,7 +80,9 @@ inline Order decode_order(const Frame& f) {
   return o;
 }
 
-inline Status decode_status(const Frame& f) { return {f[2], f[3] != 0, f[4]}; }
+inline Status decode_status(const Frame& f) {
+  return {f[2], f[3] != 0, f[4], static_cast<int16_t>(f[5] << 8 | f[6])};
+}
 
 // Ventana deslizante: encuentra la trama aunque antes venga basura o falten bytes.
 class LinkReader {

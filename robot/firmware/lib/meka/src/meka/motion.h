@@ -9,6 +9,7 @@
 #include <deque>
 #include <initializer_list>
 
+#include "heading.h"
 #include "shape.h"
 
 namespace meka {
@@ -26,9 +27,9 @@ inline int pulse_us(Joint j, float deg, const ServoTrim& trim) {
 }
 
 struct Step {
-  enum Kind : uint8_t { Servo, Drive, Wait } kind;
+  enum Kind : uint8_t { Servo, Drive, Wait, Spin } kind;
   Joint joint;
-  float deg;    // Destino
+  float deg;    // Destino; en Spin, cuánto girar
   float speed;  // Grados por segundo
   Wheels wheels;
   uint32_t ms;  // Duración de Drive y Wait
@@ -37,6 +38,8 @@ struct Step {
 inline Step move(Joint j, float deg, float speed = 120) { return {Step::Servo, j, deg, speed, {}, 0}; }
 inline Step drive(Wheels wheels, uint32_t ms) { return {Step::Drive, JointCount, 0, 0, wheels, ms}; }
 inline Step wait(uint32_t ms) { return {Step::Wait, JointCount, 0, 0, {}, ms}; }
+
+inline Step turn(float deg, float speed = 45) { return {Step::Spin, JointCount, deg, speed, {}, 0}; }  // + contra el reloj
 
 enum class Go : uint8_t { Now, Wait, No };  // ¿Se puede mover ahora esta articulación?
 
@@ -50,8 +53,7 @@ class Motion {
 
   // Vuelve al reposo, una articulación cada vez.
   void rest() {
-    steps_.clear();
-    elapsed_ = 0;
+    halt();
     for (int i = 0; i < JointCount; ++i)
       if (deg_[i] != kJoints[i].rest) steps_.push_back(move(static_cast<Joint>(i), kJoints[i].rest, 90));
   }
@@ -61,10 +63,14 @@ class Motion {
   void halt() {
     steps_.clear();
     elapsed_ = 0;
+    turner_.stop();
   }
 
   // Este ciclo no se avanza (servos sin corriente todavía): las ruedas, quietas.
   void hold() { wheels_ = {}; }
+
+  // El rumbo medido, antes de cada update(). NAN = no se sabe: los giros medidos se saltan.
+  void heading(float deg) { heading_ = deg; }
 
   // Avanza `ms`. Las ruedas que pide salen por wheels(): safety.h tiene la última palabra.
   void update(uint32_t ms) {
@@ -78,6 +84,9 @@ class Motion {
       const float gap = target - deg_[step.joint];
       deg_[step.joint] += std::clamp(gap, -limit, limit);
       done = std::fabs(gap) <= limit;
+    } else if (step.kind == Step::Spin) {
+      wheels_ = spinning(turner_.update(step.deg, step.speed, heading_, ms));
+      done = !turner_.turning();
     } else {
       elapsed_ += ms;
       if (step.kind == Step::Drive) wheels_ = step.wheels;
@@ -105,6 +114,8 @@ class Motion {
   float deg_[JointCount];
   Wheels wheels_;
   uint32_t elapsed_ = 0;
+  Turner turner_;
+  float heading_ = NAN;
 };
 
 }  // namespace meka

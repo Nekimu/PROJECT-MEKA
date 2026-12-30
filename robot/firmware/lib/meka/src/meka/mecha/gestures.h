@@ -12,8 +12,8 @@ inline void gesture(Motion& m, Look look) {
       m.play({move(ArmRight, 40, 140), move(ArmRight, 20, 140), move(ArmRight, 40, 140), move(ArmRight, 0, 90)});
       break;
     case Look::Celebrate:
-      m.play({move(ArmRight, 42, 140), move(ArmLeft, 42, 140), move(Canopy, 28, 45), drive({0, 0, 45}, 700), wait(300),
-              drive({0, 0, -45}, 700), wait(300), move(Canopy, 0, 40), move(ArmRight, 0, 90), move(ArmLeft, 0, 90)});
+      m.play({move(ArmRight, 42, 140), move(ArmLeft, 42, 140), move(Canopy, 28, 45), turn(30), wait(300),
+              turn(-30), wait(300), move(Canopy, 0, 40), move(ArmRight, 0, 90), move(ArmLeft, 0, 90)});
       break;
     case Look::Working:
       m.play({move(Tilt, 5, 30), wait(300), move(Turn, -10, 40), move(Turn, 10, 40), move(Turn, 0, 40), move(Tilt, 0, 30)});
@@ -44,8 +44,8 @@ inline void self_test(Motion& m) {
     m.add({move(j, j == Tilt ? 5 : 15, 30), wait(400), move(j, kJoints[j].rest, 30), wait(500)});
   }
   for (uint8_t motor = 1; motor <= 3; ++motor) m.add({drive({0, 0, 0, motor}, 500), wait(700)});
-  for (const Wheels w : {Wheels{50}, Wheels{-50}, Wheels{0, 50}, Wheels{0, -50}, Wheels{0, 0, 45}, Wheels{0, 0, -45}})
-    m.add({drive(w, 800), wait(700)});
+  for (const Wheels w : {Wheels{50}, Wheels{-50}, Wheels{0, 50}, Wheels{0, -50}}) m.add({drive(w, 800), wait(700)});
+  m.add({turn(90), wait(700), turn(-90), wait(700)});
 }
 
 }  // namespace meka

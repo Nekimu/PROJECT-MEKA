@@ -21,6 +21,7 @@ struct Wheels {
   uint8_t motor = 0;          // 1..3: probar ese motor, solo con la base en el aire
   bool stopped() const { return ahead == 0 && side == 0 && spin == 0 && motor == 0; }
 };
+inline Wheels spinning(float deg_s) { return {0, 0, deg_s, 0}; }
 
 struct FaceLayout {
   int w, h;             // Pantalla

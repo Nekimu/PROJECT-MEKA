@@ -16,6 +16,7 @@
 #include "meka/mecha/link.h"
 #include "meka/mecha/power.h"
 #include "meka/mecha/safety.h"
+#include "meka/mecha/straight.h"
 #else
 #include "meka/bot/gestures.h"
 #include "meka/bot/safety.h"

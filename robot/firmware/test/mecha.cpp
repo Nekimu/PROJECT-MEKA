@@ -87,9 +87,10 @@ static void link() {
   LinkReader s('S');
   for (uint8_t b : bytes(encode(o))) CHECK(!s.feed(b));  // Un pedido no es un estado
   got = 0;
-  for (uint8_t b : bytes(encode(Status{0x21, true, 7}))) got += s.feed(b);
+  for (uint8_t b : bytes(encode(Status{0x21, true, 7, 345}))) got += s.feed(b);
   const Status st = decode_status(s.frame());
-  CHECK(got == 1 && st.edges == 0x21 && st.moving && st.seq == 7);
+  CHECK(got == 1 && st.edges == 0x21 && st.moving && st.seq == 7 && st.front_mm == 345);
+  CHECK(decode_status(encode(Status{})).front_mm == -1 && decode_status(encode(Status{0, false, 0, 8190})).front_mm == 8190);
   o.wheels = {std::numeric_limits<float>::quiet_NaN(), 1e9f, 0, 3};
   const Order odd = decode_order(encode(o));
   CHECK(odd.wheels.ahead == 0 && odd.wheels.side == 30000 && odd.wheels.motor == 3);
@@ -131,13 +132,14 @@ struct Rig {
   Order order;
   uint32_t t = 10000, sent = 10000;
   uint8_t edges = 0;
+  int front = 8190;
   bool alive = true;
   Drive d;
   Drive run(int ms) {
     for (int i = 0; i < ms; i += 2) {
       t += 2;
       if (alive) sent = t;
-      d = base.update(order, t - sent, edges, t);
+      d = base.update(order, t - sent, edges, front, t);
     }
     return d;
   }
@@ -187,6 +189,29 @@ static void base() {
     e.go({50});
     e.run(200);
     CHECK(e.turning());
+  }
+
+  // Una taza delante, o el sensor bajo suelto: no avanza, pero sí se aparta
+  for (int seen : {60, 99, -1}) {
+    Rig c;
+    c.order.enabled = true;
+    c.run(600);
+    c.go({50, 20});
+    CHECK(c.run(300).power);
+    c.front = seen;
+    c.run(2);
+    CHECK(!c.turning() && c.d.brake);
+    c.front = 8190;
+    c.run(1000);
+    CHECK(!c.turning());  // Quitar la taza no lo pone en marcha solo
+    c.front = seen;
+    for (const Wheels w : {Wheels{-50}, Wheels{0, 50}, Wheels{0, 0, 45}}) {
+      c.go({});
+      c.run(20);
+      c.go(w);
+      c.run(200);
+      CHECK(c.turning());
+    }
   }
 
   // La principal se cuelga o se suelta el cable
@@ -258,12 +283,74 @@ static void gestures() {
   self_test(m);
   int motors = 0;
   bool spun = false;
+  float heading = 0;
   while (m.busy()) {
+    m.heading(heading);
     m.update(10);
+    heading += m.wheels().spin * 0.01f;
     motors |= 1 << m.wheels().motor;
     spun |= m.wheels().spin < 0;
   }
-  CHECK((motors & 0b1110) == 0b1110 && spun);
+  CHECK((motors & 0b1110) == 0b1110 && spun && std::fabs(heading) < 4);
+}
+
+// El giroscopio de verdad: con error de cero, el torso inclinado y un pulso cada 10 ms.
+static void compass() {
+  Heading h;
+  const float tilt = 8 * kDegToRad;
+  const float g[3] = {0, std::sin(tilt), std::cos(tilt)};
+  auto feed = [&](float spin, float bias, int ms, bool still) {
+    for (int i = 0; i < ms; i += 10) h.update({bias, spin * g[1] + bias, spin * g[2] - bias}, g, 0.01f, still);
+  };
+  CHECK(!std::isfinite(h.deg()));
+  feed(0, 4, 900, true);
+  CHECK(!std::isfinite(h.deg()));  // Todavía no se fía
+  feed(0, 4, 300, true);
+  CHECK(std::fabs(h.deg()) < 0.01f);
+  feed(45, 4, 8000, false);
+  CHECK(std::fabs(h.deg() - 360) < 1);
+  feed(-45, 4, 8000, false);
+  CHECK(std::fabs(h.deg()) < 1);
+  // Lo giran con la mano a tirones: no confunde eso con el error de cero
+  for (int i = 0; i < 300; ++i) feed(i % 40, 4, 10, true);
+  const float before = h.deg();
+  feed(0, 4, 500, false);
+  CHECK(std::fabs(h.deg() - before) < 0.5f);
+  h.lost();
+  CHECK(!std::isfinite(h.deg()));
+  Heading trimmed(0.5f);
+  for (int i = 0; i < 1200; i += 10) trimmed.update({0, 0, 0}, {0, 0, 1}, 0.01f, true);
+  for (int i = 0; i < 1000; i += 10) trimmed.update({0, 0, 90}, {0, 0, 1}, 0.01f, false);
+  CHECK(std::fabs(trimmed.deg() - 45) < 1);
+
+  // Rueda trabada: empuja un poco más y lo deja. Sin rumbo, ni empieza
+  Turner t;
+  int ms = 0;
+  float most = 0;
+  for (float spin = 1; spin != 0 && ms < 9000; ms += 10) most = std::max(most, spin = t.update(10, 45, 0, 10));
+  CHECK(ms > 1000 && ms < 1500 && most > 30 && most <= 45 && !t.turning());
+  CHECK(t.update(90, 45, NAN, 10) == 0 && !t.turning());
+}
+
+// Avanza dos segundos con un motor flojo: midiendo el rumbo se tuerce mucho menos.
+static void straight() {
+  float drift[2] = {};
+  for (int gyro = 0; gyro < 2; ++gyro) {
+    Straight keep;
+    float deg = 0;
+    for (int i = 0; i < 200; ++i) {
+      float s[3];
+      wheel_speeds(keep.keep({50}, gyro ? deg : NAN), s);
+      s[0] *= 0.8f;
+      deg += body_speed(s).spin * 0.01f;
+    }
+    drift[gyro] = std::fabs(deg);
+  }
+  CHECK(drift[0] > 5 && drift[1] < 2);
+  Straight k;
+  CHECK(k.keep({0, 0, 45}, 10).spin == 45 && k.keep({}, 10).stopped() && k.keep({0, 0, 0, 2}, 10).motor == 2);
+  k.keep({50}, 10);
+  CHECK(std::fabs(k.keep({50}, -80).spin) <= 15);
 }
 
 // Las dos placas a la vez, como en el robot: bucle principal de 10 ms, cable y base de 2 ms.
@@ -276,11 +363,12 @@ static void both_boards() {
   Status status;
   uint32_t t = 10000, seen_at = 0;
   bool any = false;
-  float heading = 0, widest = 0;
+  float heading = 0, widest = 0, measured = 0, grip = 1;
   uint8_t edges = 0;
   auto run = [&](int ms, bool cable) {
     for (const uint32_t end = t + ms; t < end;) {
       const Joint j = motion.moving();
+      motion.heading(measured);
       if (gate.ready(j, t)) motion.update(10);
       else motion.hold();
       gate.update(motion.moving(), true, t);
@@ -292,13 +380,14 @@ static void both_boards() {
         for (uint8_t b : bytes(encode(order)))
           if (to_base.feed(b)) seen = decode_order(to_base.frame()), seen_at = t, any = true;
       for (int i = 0; i < 5; ++i, t += 2) {
-        const Drive d = base.update(seen, any ? t - seen_at : UINT32_MAX, edges, t);
+        const Drive d = base.update(seen, any ? t - seen_at : UINT32_MAX, edges, 8190, t);
         float speed[3];
         for (int k = 0; k < 3; ++k) speed[k] = d.duty[k] * base.full_mm_s;
-        heading += body_speed(speed).spin * 0.002f;
+        heading += body_speed(speed).spin * 0.002f * grip;
         widest = std::max(widest, std::fabs(heading));
-        status = {edges, d.power, seen.seq};
+        status = {edges, d.power, seen.seq, 8190};
       }
+      measured += (heading - measured) * 0.4f;  // El filtro del sensor llega un poco tarde
       for (uint8_t b : bytes(encode(status)))
         if (to_main.feed(b)) status = decode_status(to_main.frame());
     }
@@ -308,6 +397,14 @@ static void both_boards() {
   run(20000, true);
   CHECK(!motion.busy() && !gate.power());
   CHECK(widest > 20 && widest < 45 && std::fabs(heading) < 2);  // Baila y queda mirando al frente
+  // Una vuelta entera, aunque las ruedas patinen un cuarto
+  for (const float slip : {1.0f, 0.75f}) {
+    grip = slip;
+    const float from = heading;
+    motion.play({turn(360)});
+    run(16000, true);
+    CHECK(!motion.busy() && std::fabs(heading - from - 360) < 3);
+  }
   motion.play({drive({0, 0, 45}, 5000)});
   run(1000, true);
   const float before = heading;
@@ -321,6 +418,8 @@ void body_tests() {
   battery();
   link();
   travel();
+  compass();
+  straight();
   base();
   gestures();
 }

@@ -17,6 +17,7 @@ struct Wheels {
   float left = 0, right = 0;  // -1..1
   bool stopped() const { return left == 0 && right == 0; }
 };
+inline Wheels spinning(float) { return {}; }  // MEKA Bot todavía no gira midiendo el ángulo
 
 struct FaceLayout {
   int w, h;             // Pantalla

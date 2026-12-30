@@ -4,6 +4,11 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### El mecha mide sus giros y ve las tazas
+- **Giroscopio**: `girar 360` y los gestos giran un ángulo medido, y al avanzar corrige lo que se tuerce. Aprende solo su error de cero en cuanto está un segundo quieto; `kGyroScale` ajusta el resto.
+- **Sensor de distancia bajo**, en la placa de la base: no avanza con una taza u otro objeto bajo a menos de 10 cm, ni si ese sensor falla.
+- El cable entre placas cambia de formato (versión 2): **hay que grabar las dos**.
+
 ### Cara nueva del mecha
 - **Más sobria**: dos trazos de luz en blanco cálido y bronce, sin boca. Al hablar o escuchar salen barras de sonido; el rojo queda solo para los errores. Las luces usan los mismos colores.
 - Cada cuerpo tiene su cara (`bot/face.h` y `mecha/face.h`); la de MEKA Bot no cambia.

@@ -9,7 +9,7 @@
 namespace meka {
 
 struct Sight {
-  int distance_mm = -1;  // Solo hacia delante. -1 = sin lectura
+  int distance_mm = -1;  // Sensor alto, hacia delante. -1 = sin lectura. El bajo lo mira la base
   bool upright = false;
   bool battery = false;
   bool base = false;  // La base contesta

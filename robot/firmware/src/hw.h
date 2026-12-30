@@ -22,10 +22,12 @@ meka::Step test_drive();
 bool console(const char* line);  // Órdenes propias de este cuerpo; false si no la conoce
 }  // namespace body
 
-namespace senses {  // senses.cpp: distancia (VL53L0X) e inclinación (MPU-6050), en su propia tarea
+namespace senses {  // senses.cpp: distancia (VL53L0X), inclinación y rumbo (MPU-6050), en su propia tarea
 void begin();
 int distance();  // mm hacia delante; -1 sin lectura
 bool upright();
+float heading();        // Grados girados, + contra el reloj; NAN hasta estar un segundo quieto
+void still(bool quiet);  // Nada se mueve: puede medir el error de cero del giroscopio
 }  // namespace senses
 
 namespace screen {  // screen.cpp: la cara, en su propia tarea

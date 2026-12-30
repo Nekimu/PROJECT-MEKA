@@ -1,7 +1,8 @@
 // La placa de la base: tres ruedas omnidireccionales y la última palabra sobre si se mueven.
 //
 // Se ejecuta cada 2 ms. Cualquier duda es «parado»: un borde (o un cable suelto, que se lee igual),
-// una orden vieja o ruedas no autorizadas. Tras un borde hay que soltar la orden y pedirla otra vez.
+// una orden vieja, ruedas no autorizadas o, si va hacia delante, algo bajo cerca (o el sensor bajo
+// sin lectura). Después hay que soltar la orden y pedirla otra vez.
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -32,10 +33,11 @@ class Base {
   uint32_t max_age_ms = 200;    // Sin órdenes nuevas, parar
   uint32_t clear_ms = 500;      // Tiempo sin bordes antes de fiarse
   uint32_t brake_ms = 300;
+  int front_stop_mm = 100;      // Tazas y objetos bajos. A 100 mm/s frena de sobra
   float test_duty = 0.4f;
   uint32_t test_ms = 600;
 
-  Drive update(const Order& order, uint32_t age_ms, uint8_t edges, uint32_t now) {
+  Drive update(const Order& order, uint32_t age_ms, uint8_t edges, int front_mm, uint32_t now) {
     const float dt = std::min<uint32_t>(now - before_, 20) / 1000.0f;
     before_ = now;
     edges &= kAllEdges;
@@ -50,7 +52,8 @@ class Base {
     testing_ = false;
 
     const bool finite = std::isfinite(w.ahead) && std::isfinite(w.side) && std::isfinite(w.spin);
-    if (!fresh || edges || !order.enabled || !finite) {
+    const bool blocked = w.ahead > 0 && front_mm < front_stop_mm;  // -1, sin lectura, también
+    if (!fresh || edges || !order.enabled || !finite || blocked) {
       if (!w.stopped()) armed_ = false;
       return halt(now);
     }

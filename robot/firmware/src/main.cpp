@@ -37,10 +37,15 @@ static void console() {
       continue;
     }
     int joint, deg;
+    float spin;
     if (sscanf(line.c_str(), "servo %d %d", &joint, &deg) == 2 && joint >= 0 && joint < JointCount) {
       manual = true;
       if (body::ready(static_cast<Joint>(joint)) == Go::No) Serial.println("Ahora no me puedo mover: mira `sensores`");
       motion.play({move(static_cast<Joint>(joint), deg, 60)});
+    } else if (sscanf(line.c_str(), "girar %f", &spin) == 1 && std::fabs(spin) <= 720) {
+      manual = true;
+      if (!std::isfinite(senses::heading())) Serial.println("Sin rumbo: déjalo quieto un segundo y mira `sensores`");
+      motion.play({turn(spin)});
     } else if (line == "ruedas") {
       manual = true;
       motion.play({body::test_drive()});
@@ -69,7 +74,7 @@ static void console() {
                     name_of(brain.look()), static_cast<unsigned long>(ESP.getFreeHeap() / 1024),
                     static_cast<unsigned long>(ESP.getFreePsram() / 1024));
     } else if (line.length() && !body::console(line.c_str())) {
-      Serial.println("servo N GRADOS | ruedas | sensores | prueba | tono | eco | caras | cara NOMBRE | cara auto | estado");
+      Serial.println("servo N GRADOS | girar GRADOS | ruedas | sensores | prueba | tono | eco | caras | cara NOMBRE | cara auto | estado");
     }
     line = "";
   }
@@ -151,6 +156,7 @@ void loop() {
   test_mode(now);
 
   if (!brain.may_gesture() && !tests.active()) motion.halt();
+  motion.heading(senses::heading());
   switch (body::ready(motion.moving())) {
     case Go::Now: motion.update(now - before); break;
     case Go::Wait: motion.hold(); break;

@@ -16,6 +16,8 @@ bool status_any = false;
 meka::Battery battery;
 meka::ServoGate gate;
 meka::TouchPad pad;
+meka::Straight straight;
+uint32_t busy_at = 0;     // Último movimiento propio
 uint32_t keep_until = 0;  // Órdenes `corte` y `colgar`
 bool keeping = false;
 
@@ -80,6 +82,8 @@ meka::Go ready(Joint joint) {
 void apply(const meka::Motion& motion, bool may_drive) {
   receive();
   const uint32_t now = millis();
+  if (motion.busy() || status.moving) busy_at = now;
+  senses::still(now - busy_at > 500);
   battery.update(read_volts(), now);
   if (keeping && now - keep_until < 0x80000000u) keeping = false;
   gate.update(motion.moving(), battery.ok(), now);
@@ -94,7 +98,7 @@ void apply(const meka::Motion& motion, bool may_drive) {
   sight.battery = battery.ok();
   sight.base = base_ok();
   sight.edges = status.edges;
-  send(may_drive ? meka::safe_travel(motion.wheels(), sight, cfg::kWheels) : meka::Wheels{});
+  send(may_drive ? meka::safe_travel(straight.keep(motion.wheels(), senses::heading()), sight, cfg::kWheels) : meka::Wheels{});
 }
 
 bool touched() { return pad.update(touchRead(pin::kTouch), millis()); }
@@ -122,9 +126,9 @@ int report(char* text, size_t size) {
   char edges[7];
   for (int i = 0; i < 6; ++i) edges[i] = base_ok() ? (status.edges >> i & 1 ? '1' : '0') : '?';
   edges[6] = 0;
-  return snprintf(text, size, "bateria=%.2f V %s\nbase=%s\nbordes=%s\ndistancia=%d mm\nde pie=%s\ntactil=%lu\nruedas=%s\n",
+  return snprintf(text, size, "bateria=%.2f V %s\nbase=%s\nbordes=%s\ndistancia=%d mm\nabajo=%d mm\nde pie=%s\nrumbo=%.0f\ntactil=%lu\nruedas=%s\n",
                   battery.volts(), battery.ok() ? "bien" : "NO", base_ok() ? "contesta" : "NO CONTESTA", edges,
-                  senses::distance(), senses::upright() ? "si" : "no",
+                  senses::distance(), base_ok() ? status.front_mm : -1, senses::upright() ? "si" : "no", senses::heading(),
                   static_cast<unsigned long>(touchRead(pin::kTouch)), cfg::kWheels.enabled ? "si" : "no");
 }
 

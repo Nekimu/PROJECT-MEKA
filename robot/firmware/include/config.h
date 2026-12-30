@@ -15,6 +15,7 @@ namespace cfg {
 constexpr float kVolume = 0.55f;  // 0..1. Más alto gasta más batería
 constexpr int kMicShift = 14;     // Baja a 13 si te oye flojo; sube a 15 si satura
 constexpr int kScreenRotation = 1;  // 3 si la cara sale del revés
+constexpr float kGyroScale = 1.0f;  // Pide `girar 360`: si de verdad gira 370, pon 370/360
 constexpr uint32_t kMaxRecordMs = 12000;
 constexpr uint32_t kReplyTimeoutMs = 5 * 60 * 1000;  // Un modelo local en CPU puede tardar minutos
 }  // namespace cfg

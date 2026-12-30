@@ -12,9 +12,9 @@ El segundo cuerpo de MEKA: un mecha de escritorio de unos 30 cm con la cara en e
 | Placa | Qué hace | Programa |
 |---|---|---|
 | **Principal**: ESP32-S3-DevKitC-1 N16R8, en el torso | Cara, voz, WiFi, servos, distancia, inclinación y batería | `mecha` |
-| **Base**: Waveshare ESP32-S3-Zero, dentro de la base | Las tres ruedas y los seis sensores de borde | `mecha_base` |
+| **Base**: Waveshare ESP32-S3-Zero, dentro de la base | Las tres ruedas, los seis sensores de borde y el de distancia bajo | `mecha_base` |
 
-La principal pide; **la base decide**. Se hablan por un cable serie con tramas numeradas y comprobadas (CRC). La base se para sola ante un borde, un cable suelto o 0,2 s sin órdenes.
+La principal pide; **la base decide**. Se hablan por un cable serie con tramas numeradas y comprobadas (CRC). La base se para sola ante un borde, un objeto bajo delante, un cable suelto o 0,2 s sin órdenes. Si cambia el formato del cable (`kLinkVersion`), **graba las dos placas**: con versiones distintas la base no obedece.
 
 «Derecha» es siempre la de quien mira al robot de frente, igual que en la guía de montaje.
 
@@ -51,11 +51,11 @@ Sin servos, motores ni batería. De táctil sirve un cable suelto en el pin 2, y
 | `caras` | Pasan las 11 caras. Con `cara happy` se queda una, y con `cara auto` vuelve a seguir la conversación. Si sale girada, `kScreenRotation = 3` en `config.h`. Si sale desplazada o con los colores en negativo, ajusta `offset_x` o `invert` en `screen.cpp`: hay módulos distintos |
 | `tono` | Un pitido de un segundo |
 | `eco` | Escucha, y al callar repite tu voz: prueba el micrófono sin WiFi ni MEKA Core |
-| `sensores` | Distancia, inclinación y táctil. `bateria=0.00 V NO` y `base=NO CONTESTA` son normales aquí |
+| `sensores` | Distancia, inclinación, rumbo y táctil. `bateria=0.00 V NO`, `base=NO CONTESTA` y `abajo=-1` son normales aquí. `rumbo` pasa de `nan` a `0` tras un segundo quieto, sube al girarlo contra el reloj y vuelve cerca de 0 al devolverlo a su sitio |
 
 Toca el táctil y háblale: debe contestar, y las barras de bronce de la pantalla siguen su voz.
 
-**La placa de la base** se prueba igual, con su propio USB: escribe el estado cada medio segundo y su luz es roja si algún sensor ve un borde, azul si no le llegan órdenes y verde si todo va bien. Desconecta los sensores uno a uno: el suyo debe pasar a `1`.
+**La placa de la base** se prueba igual, con su propio USB: escribe el estado cada medio segundo y su luz es roja si algún sensor ve un borde o el de distancia bajo no contesta, azul si no le llegan órdenes y verde si todo va bien. Desconecta los sensores uno a uno: el suyo debe pasar a `1`. El de distancia bajo (VL53L0X, SDA 17 y SCL 18, en la **cara de abajo** de la placa) sale como `abajo=… mm`, y `-1` si se suelta.
 
 ## 2. El corte de los servos
 
@@ -94,6 +94,8 @@ Con la base abierta, boca arriba y sostenida en el aire, une TX, RX y GND de las
 
 **Las ruedas vienen apagadas.** Actívalas en la placa principal (`kWheels` en `config_mecha.h`) cuando los seis bordes respondan bien. Prueba primero en el suelo, con cinta negra como borde y a 50 mm/s; no pases de 100.
 
+**El giroscopio** mide los giros y corrige al avanzar, así que el robot no depende de que los tres motores empujen igual. Tras un segundo quieto, `girar 360` debe dejarlo donde empezó. El MPU-6050 puede errar un 3 % (unos 10 grados por vuelta): marca el frente con cinta, pide `girar 360` y, si de verdad giró 370, pon `kGyroScale = 370.0f / 360` en `config.h`. Mide giros, no el norte, y deriva poco a poco: cada maniobra cuenta desde donde empieza.
+
 ## Lo que hace para no hacerse daño
 
 - **Bordes:** la base los mira cada 2 ms y frena sin preguntar a nadie. Después hay que pedirle otra vez que se mueva.
@@ -101,6 +103,8 @@ Con la base abierta, boca arriba y sostenida en el aire, une TX, RX y GND de las
 - **Si se cuelga la base**, un temporizador por hardware suelta los motores a los 20-25 ms y la placa se reinicia.
 - **Batería floja:** por debajo de 4,6 V deja de moverse y los faros parpadean en rojo.
 - **Inclinado o en la mano**, o con algo a menos de 15 cm delante, no avanza. A los lados y atrás solo ve bordes, no obstáculos.
+- **Tazas y objetos bajos:** un segundo sensor, a 2 cm de la mesa, lo mira la propia base: no avanza con algo a menos de 10 cm ni si ese sensor falla. Mira al frente en un cono estrecho y un poco hacia arriba: no ve un cable, un celular tumbado ni lo que queda a los lados.
+- **Giro trabado:** si pasa 1,2 s empujando sin girar, lo deja.
 - **Una cosa cada vez:** nunca pide dos servos a la vez, ni servos y ruedas.
 - **La cabina no se mueve** con un dedo en el capó.
 
@@ -124,4 +128,5 @@ Nada de esto sustituye a estar cerca: es un programa sin probar en un robot de v
 | Bordes, desde el delantero derecho y en sentido contrario al reloj | 1 a 6 |
 | Motores: derecho, trasero, izquierdo | 7-8, 9-10, 11-12 |
 | SLP de los controladores | 13 |
+| Distancia baja, I2C (SDA, SCL), contactos de la cara de abajo | 17, 18 |
 | Serie (TX, RX) | 43, 44 |
