@@ -63,6 +63,22 @@ function startStaticServer() {
   });
 }
 
+async function cleanupProfileDir(proc, userDataDir) {
+  if (proc && proc.exitCode === null && !proc.killed) {
+    await new Promise((resolve) => {
+      const done = () => resolve();
+      proc.once("exit", done);
+      try { proc.kill("SIGKILL"); } catch (_) { resolve(); return; }
+      setTimeout(done, 2000).unref?.();
+    });
+  }
+  if (userDataDir) {
+    try {
+      await fs.promises.rm(userDataDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 120 });
+    } catch (_) {}
+  }
+}
+
 function launchHeadlessBrowser(binPath) {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "meka-vqa-"));
   const args = [
@@ -80,27 +96,32 @@ function launchHeadlessBrowser(binPath) {
   const proc = spawn(binPath, args, { stdio: ["ignore", "ignore", "pipe"] });
   return new Promise((resolve, reject) => {
     let stderrBuf = "";
-    const timer = setTimeout(() => reject(new Error(`Timeout esperando DevTools: ${stderrBuf}`)), 15000);
+    let settled = false;
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanupProfileDir(proc, userDataDir).finally(() => reject(err));
+    };
+    const timer = setTimeout(() => fail(new Error(`Timeout esperando DevTools: ${stderrBuf}`)), 15000);
     proc.stderr.on("data", (chunk) => {
       stderrBuf += chunk.toString("utf8");
       const m = stderrBuf.match(/DevTools listening on (ws:\/\/[^\s]+)/i);
-      if (m) {
+      if (m && !settled) {
+        settled = true;
         clearTimeout(timer);
         const wsUrl = m[1];
         const port = new URL(wsUrl).port;
         resolve({
           proc,
           port,
-          cleanup() {
-            try { proc.kill("SIGKILL"); } catch (_) {}
-            setTimeout(() => { try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {} }, 300);
-          },
+          userDataDir,
+          cleanup: () => cleanupProfileDir(proc, userDataDir),
         });
       }
     });
     proc.on("exit", (code) => {
-      clearTimeout(timer);
-      reject(new Error(`Navegador salió anticipadamente (code=${code}): ${stderrBuf}`));
+      fail(new Error(`Navegador salió anticipadamente (code=${code}): ${stderrBuf}`));
     });
   });
 }
@@ -396,8 +417,8 @@ async function runSuite() {
       cdp.close();
     }
   } finally {
-    browser.cleanup();
-    server.close();
+    await browser.cleanup();
+    await new Promise((r) => server.close(() => r()));
   }
 
   console.log("VISUAL_QA_SUMMARY", JSON.stringify({ browser: summary.browser, checks: summary.checks, screenshots: summary.screenshots.length, failures: summary.failures.length }));

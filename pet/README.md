@@ -4,10 +4,10 @@ Una compañera animada en **Pixel Art** que flota sobre tu escritorio en una ven
 
 | Escritorio nativo en Go (ventana transparente sin bordes) | Navegador / Ventana emergente (`?desktop=1`) |
 |---|---|
-| `pet/desktop/MEKA.exe` (o `go run .` en `pet/desktop/`) | Abre `pet/web/index.html` |
+| `MEKA.exe` en la raíz del proyecto o instalado en `%LOCALAPPDATA%\Programs\MEKA\MEKA.exe` (`go run .` en `pet/desktop/`) | Abre `pet/web/index.html` |
 
 > [!TIP]
-> Consulta el informe completo de consumo, latencias de arranque/cierre y comparativa de arquitectura en [docs/RENDIMIENTO.md](../docs/RENDIMIENTO.md).
+> Consulta el manual ilustrado del frontend en [pet/docs/MANUAL_FRONTEND_MEKA.md](docs/MANUAL_FRONTEND_MEKA.md) y el informe de rendimiento en [docs/RENDIMIENTO.md](../docs/RENDIMIENTO.md).
 
 ---
 
@@ -27,17 +27,17 @@ go run .
 go run . --show
 
 # Elegir personaje inicial o URL de MEKA Core:
-go run . --skin dva_pixel
-go run . --skin clawd_pixel --core ws://127.0.0.1:8765/v1/events
+go run . --skin hana
+go run . --skin kiriko --core ws://127.0.0.1:8765/v1/events
 
-# Compilar ejecutable único sin ventana de consola en Windows:
-go build -ldflags="-H=windowsgui -s -w" -o MEKA.exe .
+# Compilar ejecutable único en la raíz del proyecto sin ventana de consola en Windows:
+go build -ldflags="-H=windowsgui -s -w" -o ..\..\MEKA.exe .
 
 # Instalar en %LOCALAPPDATA%\Programs\MEKA\MEKA.exe (activa autoarranque + notificaciones):
-.\MEKA.exe --install
+..\..\MEKA.exe --install
 
 # Verificar assets embebidos/locales y entorno:
-.\MEKA.exe --self-test
+..\..\MEKA.exe --self-test
 ```
 
 ### Autoarranque, Notificaciones en Segundo Plano y Bandeja del Sistema
@@ -101,17 +101,25 @@ pet/
 │       ├── clawd_pixel/    # Pixel Art animado 64×64 (Clawd · Pixel)
 │       └── <personaje>/*.webp
 └── tools/
-    ├── pixelize.py         # Conversor de stickers/GIFs a Pixel Art 64×64 WebP animado
-    └── stickerize.py       # Recorte de fondo para stickers ilustrados
+    ├── requirements.txt        # Dependencias opcionales (Pillow, numpy) para arte/QA
+    ├── optimize_sprites.py     # Optimizador idempotente (caché SHA-256) de sprites WebP
+    ├── visual_qa_headless.mjs  # Suite Visual Headless E2E (Chrome/Edge CDP, multi-DPI)
+    ├── pixelize.py             # Conversor de stickers/GIFs a Pixel Art 64×64 WebP animado
+    └── stickerize.py           # Recorte de fondo para stickers ilustrados
 ```
 
 ## Pruebas Automatizadas
 
 ```powershell
-# Pruebas del cliente de escritorio en Go:
+# Pruebas del cliente de escritorio en Go (Windows y vet cruzado Linux):
 cd pet/desktop
 go test -v ./...
+$env:GOOS = "linux"; go vet ./...; Remove-Item Env:GOOS
 
-# Pruebas del catálogo de skins y sprites Pixel Art:
+# Pruebas unitarias JS y QA visual headless:
+node --test pet/web/tests/*.test.mjs
+node pet/tools/visual_qa_headless.mjs
+
+# Pruebas del catálogo de skins y sprites:
 .\venv\Scripts\python.exe -m pytest tests/test_pet_skins.py -v
 ```

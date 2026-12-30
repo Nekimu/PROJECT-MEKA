@@ -7,7 +7,9 @@ limpiando ruido alfa invisible (a <= 6 / a >= 250) y validando PSNR visible >= 3
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
+import json
 import math
 import struct
 from concurrent.futures import ProcessPoolExecutor
@@ -18,6 +20,30 @@ from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 SKINS_DIR = ROOT / "pet" / "web" / "skins"
+DEFAULT_HASH_CACHE = Path(__file__).resolve().parent / "sprite_opt_hashes.json"
+
+
+def sha256_bytes(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def load_hash_cache(cache_path: Path) -> dict[str, dict[str, str]]:
+    if not cache_path.is_file():
+        return {}
+    try:
+        data = json.loads(cache_path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("files"), dict):
+            return {"params": str(data.get("params", "")), "files": dict(data["files"])}
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def save_hash_cache(cache_path: Path, params_sig: str, files: dict[str, str]) -> None:
+    payload = {"params": params_sig, "files": dict(sorted(files.items()))}
+    cache_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 @dataclass(frozen=True)
@@ -29,6 +55,7 @@ class SpriteReport:
     min_psnr: float
     updated: bool
     note: str = ""
+    final_sha256: str = ""
 
 
 def parse_anmf_durations(raw: bytes) -> list[int]:
@@ -130,9 +157,13 @@ def optimize_one(
     method: int,
     min_psnr_floor: float,
     dry_run: bool,
+    cached_sha256: str = "",
 ) -> SpriteReport:
     raw = path.read_bytes()
     rel = path.relative_to(SKINS_DIR).as_posix()
+    raw_hash = sha256_bytes(raw)
+    if cached_sha256 and raw_hash == cached_sha256:
+        return SpriteReport(rel, len(raw), len(raw), 0, 99.0, False, "already-optimized", raw_hash)
     im = Image.open(io.BytesIO(raw))
     n_frames = getattr(im, "n_frames", 1)
     durs = parse_anmf_durations(raw)
@@ -162,17 +193,24 @@ def optimize_one(
         min_psnr, n_dec, dec_size = measure_sampled_psnr(orig_frames, best_bytes)
 
     if n_dec != n_frames or dec_size != im.size:
-        return SpriteReport(rel, len(raw), len(raw), n_frames, min_psnr, False, "mismatch")
+        return SpriteReport(
+            rel, len(raw), len(raw), n_frames, min_psnr, False, "mismatch", raw_hash
+        )
     if n_frames > 1 and parse_anmf_durations(best_bytes) != durs:
-        return SpriteReport(rel, len(raw), len(raw), n_frames, min_psnr, False, "duration-drift")
+        return SpriteReport(
+            rel, len(raw), len(raw), n_frames, min_psnr, False, "duration-drift", raw_hash
+        )
 
     saved_ratio = 1.0 - (len(best_bytes) / len(raw))
     if saved_ratio < 0.05 or min_psnr < min_psnr_floor - 1.5:
-        return SpriteReport(rel, len(raw), len(raw), n_frames, min_psnr, False, "kept-original")
+        return SpriteReport(
+            rel, len(raw), len(raw), n_frames, min_psnr, False, "kept-original", raw_hash
+        )
 
+    final_hash = sha256_bytes(best_bytes)
     if not dry_run:
         path.write_bytes(best_bytes)
-    return SpriteReport(rel, len(raw), len(best_bytes), n_frames, min_psnr, True)
+    return SpriteReport(rel, len(raw), len(best_bytes), n_frames, min_psnr, True, "", final_hash)
 
 
 def iter_classic_sprites(skins_dir: Path) -> list[Path]:
@@ -212,8 +250,8 @@ def render_qa_sheet(
     sheet.save(out_path)
 
 
-def _worker_optimize(task: tuple[Path, int, int, int, float, bool]) -> SpriteReport:
-    p, quality, alpha_quality, method, psnr_floor, dry_run = task
+def _worker_optimize(task: tuple[Path, int, int, int, float, bool, str]) -> SpriteReport:
+    p, quality, alpha_quality, method, psnr_floor, dry_run, cached_sha = task
     return optimize_one(
         p,
         quality=quality,
@@ -221,6 +259,7 @@ def _worker_optimize(task: tuple[Path, int, int, int, float, bool]) -> SpriteRep
         method=method,
         min_psnr_floor=psnr_floor,
         dry_run=dry_run,
+        cached_sha256=cached_sha,
     )
 
 
@@ -234,10 +273,29 @@ def main() -> int:
     parser.add_argument("--psnr-floor", type=float, default=38.0)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--force", action="store_true", help="Ignora caché de hashes y reevalúa todos."
+    )
+    parser.add_argument(
+        "--record-existing", action="store_true", help="Registra hashes actuales sin recomprimir."
+    )
+    parser.add_argument("--cache-file", type=Path, default=DEFAULT_HASH_CACHE)
     parser.add_argument("--qa-sheet", type=Path, default=None)
     args = parser.parse_args()
 
+    params_sig = f"q{args.quality}_a{args.alpha_quality}_m{args.method}_p{args.psnr_floor:.1f}"
     sprites = iter_classic_sprites(SKINS_DIR)
+    if args.record_existing:
+        recorded = {
+            p.relative_to(SKINS_DIR).as_posix(): sha256_bytes(p.read_bytes()) for p in sprites
+        }
+        save_hash_cache(args.cache_file, params_sig, recorded)
+        print(f"Hashes registrados sin recomprimir: {len(recorded)} sprites -> {args.cache_file}")
+        return 0
+
+    cache_data = {} if args.force else load_hash_cache(args.cache_file)
+    cached_files = cache_data.get("files", {}) if cache_data.get("params") == params_sig else {}
+
     qa_before: dict[str, tuple[Image.Image, int]] = {}
     if args.qa_sheet:
         heaviest = sorted(sprites, key=lambda p: p.stat().st_size, reverse=True)[:4]
@@ -250,7 +308,15 @@ def main() -> int:
             )
 
     tasks = [
-        (p, args.quality, args.alpha_quality, args.method, args.psnr_floor, args.dry_run)
+        (
+            p,
+            args.quality,
+            args.alpha_quality,
+            args.method,
+            args.psnr_floor,
+            args.dry_run,
+            cached_files.get(p.relative_to(SKINS_DIR).as_posix(), ""),
+        )
         for p in sprites
     ]
     with ProcessPoolExecutor(max_workers=max(1, args.workers)) as pool:
@@ -259,14 +325,19 @@ def main() -> int:
     before_total = sum(r.before_bytes for r in reports)
     after_total = sum(r.after_bytes for r in reports)
     updated_count = sum(1 for r in reports if r.updated)
+    skipped_count = sum(1 for r in reports if r.note == "already-optimized")
     min_psnr_all = min((r.min_psnr for r in reports if r.updated), default=99.0)
     saved_mb = (before_total - after_total) / 1e6
     pct = (1.0 - after_total / before_total) * 100.0 if before_total else 0.0
     print(
-        f"Sprites clásicos: {updated_count}/{len(reports)} optimizados | "
+        f"Sprites clásicos: {updated_count}/{len(reports)} optimizados ({skipped_count} ya en caché) | "
         f"{before_total / 1e6:.2f} MB -> {after_total / 1e6:.2f} MB "
         f"(-{saved_mb:.2f} MB / -{pct:.1f}%) | min_PSNR={min_psnr_all:.1f} dB"
     )
+
+    if not args.dry_run:
+        next_hashes = {r.rel: r.final_sha256 for r in reports if r.final_sha256}
+        save_hash_cache(args.cache_file, params_sig, next_hashes)
 
     if args.qa_sheet and not args.dry_run:
         by_rel = {r.rel: r for r in reports}
