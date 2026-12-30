@@ -1,3 +1,5 @@
+import pytest
+
 from ai.text_utils import (
     MAX_MESSAGE_CHARS,
     chunk_text,
@@ -12,7 +14,7 @@ def test_parse_message_can_keep_parentheses_for_analysis():
     """Regresión: el análisis de documentos perdía los datos entre paréntesis."""
     raw = "El total es 200 € (IVA incluido) [AUDIO]"
     assert parse_message(raw, remove_roleplay=False).text == "El total es 200 € (IVA incluido)"
-    assert parse_message(raw).text == "El total es 200 €"
+    assert parse_message(raw).text == "El total es 200 € (IVA incluido)"  # Un dato se conserva
 
 
 def test_chunk_text_respects_telegram_limit():
@@ -92,3 +94,46 @@ def test_console_with_legacy_encoding_never_breaks_a_reply(monkeypatch):
     log_conversation("MEKA", "¡Hola! 😉 GG")  # No debe lanzar UnicodeEncodeError
     console.flush()
     assert b"GG" in console.buffer.getvalue()
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "```python\nfor x in lista:\n    if x:\n        print(x * 2, y * 3)\n\nfin()\n```",
+        "Usa `print(se_rie)` y luego len(datos)",
+        "Nos vemos mañana (si quieres)",
+        "Llama a Ana (tu hermana) a las 5",
+        "2 * 3 * 4 = 24",
+        "(Opcional) Reinicia el equipo",
+        "Se vende (se envía aparte)",
+        "f(sonrisa) y nota (risotto con setas)",
+        "El área es (a+b)*(c+d)*(e+f)",
+        "Copia src/*.c y lib/*.h, o *.py y test/*",
+        "SELECT count(*), sum(*) FROM t",
+        'Pon "*" o "*" ahí',
+        "Mi padre (se levanta a las 7) no contesta",
+        "Suena (risas enlatadas) y (risa: 40 %)",
+        "(se acerca la fecha límite)",
+        "(me inclino por la opción B)",
+    ],
+)
+def test_parse_message_does_not_lose_content(raw):
+    """Se perdía todo lo que iba entre paréntesis: `print(x)` llegaba como `print`."""
+    assert parse_message(raw).text == raw
+
+
+@pytest.mark.parametrize(
+    "raw",
+    ["(se ríe) Hola", "Hola (guiñando un ojo)", "*suspira hondo* Hola", "Hola *Se Sonroja*",
+     "Hola (me encojo de hombros)", "(risas)\nHola"],
+)  # fmt: skip
+def test_parse_message_still_removes_stage_directions(raw):
+    assert parse_message(raw).text == "Hola"
+
+
+def test_parse_message_keeps_emphasized_words():
+    assert parse_message("Es **muy** *importante* esto").text == "Es muy importante esto"
+
+
+def test_clean_for_speech_skips_code_blocks():
+    assert clean_for_speech("Mira:\n```py\nprint(x)\n```\nListo [AUDIO]") == "Mira: Listo"

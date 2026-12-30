@@ -4,6 +4,8 @@ import re
 from bisect import bisect_right
 from dataclasses import dataclass
 
+from ai.roleplay import CODE_PATTERN, FENCE_PATTERN, strip_roleplay
+
 MESSAGE_DELIMITER = "---"
 # El modelo local a veces añade algo tras dos puntos: [STICKER: 😎]
 _TAG_END = r"(?:[ \t]*:[^\[\]\n]{0,40})?\]"
@@ -33,12 +35,8 @@ USER_MOOD_PATTERN = re.compile(
     rf"(?<!\[)\[+[ \t]*MOOD[ \t]*(?::[ \t]*(?:{'|'.join(sorted(MOOD_EMOTIONS))})[ \t]*)?\]+",
     re.IGNORECASE,
 )
-# Bloques ``` (aunque queden sin cerrar) y código en línea
-CODE_PATTERN = re.compile(r"```.*?(?:```|\Z)|`[^`\n]+`", re.DOTALL)
 # Bloque ``` o delimitador: el `---` de dentro de un bloque no parte la burbuja
 _FENCE_OR_DELIMITER = re.compile(rf"(```.*?(?:```|\Z))|{MESSAGE_DELIMITER}", re.DOTALL)
-# Descripciones de rol como "(se sonroja)" o "*sonríe*"
-ROLEPLAY_PATTERN = re.compile(r"\([^()\n]*\)|\*[^*\n]*\*")
 # Emojis y símbolos que el TTS no debe leer (se conserva la puntuación expresiva)
 NON_SPEECH_PATTERN = re.compile(r"[^\w\s.,!¡?¿:;\-\"']")
 # Telegram rechaza mensajes de más de 4096 caracteres; se deja margen para los emojis,
@@ -101,22 +99,25 @@ def strip_tags(text: str) -> str:
     return TAG_PATTERN.sub("", extract_mood(text)[0])
 
 
-def strip_roleplay(text: str) -> str:
-    return ROLEPLAY_PATTERN.sub("", text)
-
-
 def _tidy(text: str) -> str:
-    """Colapsa espacios repetidos sin perder los saltos de línea."""
-    lines = (re.sub(r"[ \t]{2,}", " ", line).strip() for line in text.splitlines())
-    return "\n".join(line for line in lines if line).strip()
+    """Colapsa espacios repetidos sin perder los saltos de línea ni la sangría del código."""
+    lines, inside = [], False
+    for line in text.splitlines():
+        fences = line.count("```")
+        if not inside and not fences:
+            line = re.sub(r"[ \t]{2,}", " ", line).strip()
+        if line.strip() or inside:
+            lines.append(line.rstrip())
+        inside ^= bool(fences % 2)
+    return "\n".join(lines).strip()
 
 
 def parse_message(raw: str, *, remove_roleplay: bool = True) -> ParsedMessage:
     """
     Detecta [AUDIO]/[STICKER]/[GIF] y devuelve el texto listo para enviarse al chat.
 
-    `remove_roleplay=False` conserva los paréntesis: en el análisis de documentos e
-    imágenes suelen contener datos ("200 € (IVA incluido)"), no acotaciones de rol.
+    `remove_roleplay=False` no busca acotaciones de rol: en el análisis de documentos e
+    imágenes todo el texto son datos.
     """
     tags = {tag.upper() for tag in TAG_PATTERN.findall(raw)}
     text = strip_tags(raw)
@@ -132,7 +133,7 @@ def parse_message(raw: str, *, remove_roleplay: bool = True) -> ParsedMessage:
 
 def clean_for_speech(text: str) -> str:
     """Texto apto para TTS: sin etiquetas, acotaciones, emojis ni espacios sobrantes."""
-    text = strip_roleplay(strip_tags(text))
+    text = FENCE_PATTERN.sub(" ", strip_roleplay(strip_tags(text)))  # El código no se lee en voz
     text = NON_SPEECH_PATTERN.sub("", text)
     return " ".join(text.split())
 
