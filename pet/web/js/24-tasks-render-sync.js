@@ -307,7 +307,15 @@
       const t = remainingTombstones[String(Number(ct.id))];
       return !(t && (t.action === "delete" || !ct.repeat));
     });
-    const offlinePending = (await F.loadPendingTasksFromLocalStore()).filter((t) => !t.synced_core && Number(t.id) < 0);
+    const serverIds = new Set(coreTasks.map((ct) => Number(ct.id)).filter(Number.isFinite));
+    const localBefore = await F.loadPendingTasksFromLocalStore();
+    for (const lt of localBefore) {
+      const cid = Number(lt?.core_id || lt?.id);
+      if (lt && lt.synced_core && Number.isFinite(cid) && cid > 0 && !serverIds.has(cid)) {
+        await F.actOnLocalTaskStore(cid, "delete");
+      }
+    }
+    const offlinePending = localBefore.filter((t) => !t.synced_core && Number(t.id) < 0);
     for (const ct of coreTasks) await F.saveTaskToLocalStore({ ...ct, core_id: Number(ct.id), synced_core: true });
     S.pendingTasks = F.sortTasksByDue([...coreTasks, ...offlinePending]);
     F.renderPendingTasks();

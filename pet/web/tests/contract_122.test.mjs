@@ -381,3 +381,95 @@ test("T-134: backup.status WS alerts visibly without polling; Settings shows bac
     env.cleanup();
   }
 });
+
+test("T-137: reconnect bootstrap with offline done/delete/create syncs first and keeps S.pendingTasks & local store aligned with Core", async () => {
+  const env = bootEnv();
+  try {
+    const { M: { state: S, fn: F } } = env;
+    const serverTasks = new Map([
+      [42, { id: 42, title: "Hecha offline", status: "pending" }],
+      [43, { id: 43, title: "Borrada offline", status: "pending" }],
+      [99, { id: 99, title: "Sigue pendiente", status: "pending" }],
+    ]);
+    for (const t of serverTasks.values()) await F.saveTaskToLocalStore({ ...t, core_id: t.id, synced_core: true });
+    S.pendingTasks = [...serverTasks.values()];
+
+    // Offline mutations: done 42, delete 43, create offline task
+    S.core.connected = false;
+    env.setFetch(async () => { throw new Error("offline"); });
+    await F.sendTaskAction(42, "done");
+    await F.sendTaskAction(43, "delete");
+    await F.createQuickTask("Creada sin conexión");
+    assert.equal(F.loadTaskTombstones()["42"]?.action, "done");
+    assert.equal(F.loadTaskTombstones()["43"]?.action, "delete");
+
+    // Reconnect: /v1/bootstrap returns the STALE list [42, 43, 99] read BEFORE offline sync
+    const ops = [];
+    let nextId = 100;
+    const staleBootstrapTasks = [...serverTasks.values()];
+    env.setFetch(async (url, opts) => {
+      const p = new URL(url).pathname;
+      const m = opts?.method || "GET";
+      ops.push(`${m} ${p}`);
+      if (p === "/v1/bootstrap") {
+        return { ok: true, status: 200, json: async () => ({ contract_version: "1.22", tasks: { tasks: staleBootstrapTasks }, errors: {} }) };
+      }
+      if (m === "POST" && p === "/v1/users/me/tasks/42") {
+        serverTasks.delete(42);
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      }
+      if (m === "POST" && p === "/v1/users/me/tasks/43") {
+        serverTasks.delete(43);
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      }
+      if (m === "POST" && p === "/v1/users/me/tasks") {
+        const body = JSON.parse(opts.body);
+        const created = { id: nextId++, title: body.title, status: "pending" };
+        serverTasks.set(created.id, created);
+        return { ok: true, status: 200, json: async () => created };
+      }
+      if (m === "GET" && p === "/v1/users/me/tasks") {
+        return { ok: true, status: 200, json: async () => ({ tasks: [...serverTasks.values()] }) };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    });
+
+    await F.bootstrapCoreOnOpen("ws://127.0.0.1:8765/v1/events", "tok-full");
+    await sleep(30);
+
+    const getTasksIdx = ops.indexOf("GET /v1/users/me/tasks");
+    assert.ok(getTasksIdx > ops.indexOf("POST /v1/users/me/tasks/42"));
+    assert.ok(getTasksIdx > ops.indexOf("POST /v1/users/me/tasks/43"));
+    assert.ok(getTasksIdx > ops.indexOf("POST /v1/users/me/tasks"));
+    assert.equal(Object.keys(F.loadTaskTombstones()).length, 0);
+
+    const memIds = Array.from(S.pendingTasks, (t) => Number(t.id)).sort((a, b) => a - b);
+    const localIds = Array.from(await F.loadPendingTasksFromLocalStore(), (t) => Number(t.id)).sort((a, b) => a - b);
+    assert.deepEqual(memIds, [99, 100], "S.pendingTasks must match post-sync Core state");
+    assert.deepEqual(localIds, [99, 100], "local store must not retain done/deleted tasks 42 or 43");
+
+    // Clean reconnect (even with a 422 syncRejected local task) keeps single-shot bootstrap
+    await F.saveTaskToLocalStore({ id: -77, title: "Rechazada 422", synced_core: false, syncRejected: true, status: "pending" });
+    ops.length = 0;
+    env.setFetch(async (url, opts) => {
+      ops.push(`${opts?.method || "GET"} ${new URL(url).pathname}`);
+      if (url.includes("/v1/bootstrap")) {
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            contract_version: "1.22", health: { version: "1", contract: "1.22" }, focus: { active: false },
+            system: {}, notifications: { notifications: [] }, confirmations: { pending: [] },
+            budget: {}, session: { name: "ws:pet", private: false }, tasks: { tasks: [...serverTasks.values()] },
+            proactive: { enabled: true }, runs: { summary: {} }, backup: { enabled: false }, errors: {},
+          }),
+        };
+      }
+      return { ok: false, status: 500, json: async () => ({}) };
+    });
+    await F.bootstrapCoreOnOpen("ws://127.0.0.1:8765/v1/events", "tok-full");
+    await sleep(20);
+    assert.deepEqual(ops, ["GET /v1/bootstrap"], "clean reconnect must preserve single-request bootstrap");
+  } finally {
+    env.cleanup();
+  }
+});

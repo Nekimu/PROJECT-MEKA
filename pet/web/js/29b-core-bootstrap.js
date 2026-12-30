@@ -41,6 +41,23 @@
     void F.syncSessionPrivacy?.();
   }
 
+  async function hasPendingLocalTaskChanges() {
+    const tombstones = F.loadTaskTombstones?.();
+    if (tombstones && typeof tombstones === "object" && Object.keys(tombstones).length > 0) {
+      return true;
+    }
+    if (typeof F.loadPendingTasksFromLocalStore === "function") {
+      const localItems = await F.loadPendingTasksFromLocalStore();
+      if (
+        Array.isArray(localItems) &&
+        localItems.some((it) => it && !it.synced_core && !it.syncRejected && !(Number(it.id) > 0))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   async function hydrateFailedBootstrapParts(data, errors, wsUrl, token) {
     const has = (k) => Object.prototype.hasOwnProperty.call(data, k) && !errors[k];
     if (!has("health")) {
@@ -123,11 +140,11 @@
         F.applySessionPrivacyData?.(data.session);
       }
       if (has("tasks")) {
-        const cfg = F.coreHttpConfig?.(wsUrl, token);
-        if (cfg && typeof F.syncOfflineLocalTasksToCore === "function") {
-          await F.syncOfflineLocalTasksToCore(cfg);
+        if (await hasPendingLocalTaskChanges()) {
+          await F.fetchPendingTasks?.(wsUrl, token);
+        } else {
+          await F.applyTasksSnapshotData?.(data.tasks);
         }
-        await F.applyTasksSnapshotData?.(data.tasks);
       }
       if (has("backup")) {
         F.renderBackupStatus?.(data.backup);
@@ -145,6 +162,7 @@
   Object.assign(F, {
     normalizeClientContextMode,
     syncClientContextToCore,
+    hasPendingLocalTaskChanges,
     bootstrapCoreOnOpen,
     runLegacyCoreHydration,
   });
