@@ -29,7 +29,7 @@
 La personalidad, la memoria y la voz pertenecen a MEKA, no al modelo de IA. Piensa con [Ollama](https://ollama.com) en tu equipo, con Claude o con Gemini: cambias de cerebro con una línea de configuración y el personaje sigue siendo el mismo.
 
 > [!TIP]
-> **Una mascota que vive en tu escritorio.** Prueba el [prototipo](pet/README.md) (abre `pet/web/index.html`) y lee la [visión del proyecto](docs/VISION.md).
+> **Una compañera en tu escritorio, para ayudarte a concentrarte (no una mascota que cuidar).** Prueba el [prototipo](pet/README.md) (abre `pet/web/index.html`) y lee la [visión del proyecto](docs/VISION.md).
 
 > [!NOTE]
 > Proyecto personal con fines educativos y de entretenimiento. No está afiliado a los autores ni a los titulares de la obra original.
@@ -93,7 +93,7 @@ El documento completo, con las iteraciones previstas (Google Home, Home Assistan
 | 💭 | **Recuerda** | Recuerdos por usuario (*«recuerda esto: …»*) e historial de cada chat en SQLite. Busca **por significado** con embeddings locales: *«¿qué te conté de mi mascota?»* encuentra *«mi perro se llama Toby»*. |
 | 🔒 | **Privada** | Lista blanca de usuarios, historial aislado y archivos temporales que se borran al procesarse. |
 | 🪶 | **Ligera** | Descarga los modelos tras cada respuesta para funcionar con 16 GB de RAM (configurable). |
-| 🔌 | **Un núcleo, muchos canales** | MEKA Core es un servidor local (REST + WebSocket): Telegram, la mascota de escritorio y los agentes MCP (Claude, Gemini CLI, Cursor) se conectan a él. |
+| 🔌 | **Un núcleo, muchos canales** | MEKA Core es un servidor local (REST + WebSocket): Telegram, la isla de escritorio y los agentes MCP (Claude, Gemini CLI, Cursor) se conectan a él. |
 
 ## 🚀 Inicio rápido
 
@@ -199,7 +199,7 @@ Todo pasa por **MEKA Core**, un servidor local que guarda el personaje, la memor
 | Canal | Cómo se conecta | Estado |
 |---|---|---|
 | Telegram | `channels/telegram/` → REST | ✅ |
-| Mascota de escritorio | `pet/` → WebSocket `/v1/events` | ✅ |
+| Isla de escritorio | `pet/` → WebSocket `/v1/events` | ✅ |
 | Agentes por MCP | `channels/mcp/` → REST (stdio hacia el agente) | ✅ |
 | Robots de escritorio | [`robot/`](robot/README.md) (ESP32-S3; [MEKA Bot](robot/README.md) y [MEKA Mecha](robot/MECHA.md)) → REST y WebSocket con el token remoto | Firmware listo, sin probar en una placa |
 | App móvil, figura del Meka | Tailscale + token → REST y WebSocket | Pendiente |
@@ -224,7 +224,7 @@ claude mcp add meka -s local -- /ruta/a/PROJECT-MEKA/venv/Scripts/python.exe /ru
 gemini mcp add -s project meka /ruta/a/PROJECT-MEKA/venv/Scripts/python.exe /ruta/a/PROJECT-MEKA/run.py mcp
 ```
 
-Comprueba la conexión con `claude mcp list` o `gemini mcp list` (debe decir *Connected*). Las herramientas que tocan la mascota o la memoria necesitan MEKA Core en marcha; si está apagado, responden con un error claro en lugar de romper la conexión.
+Comprueba la conexión con `claude mcp list` o `gemini mcp list` (debe decir *Connected*). Las herramientas que tocan la isla o la memoria necesitan MEKA Core en marcha; si está apagado, responden con un error claro en lugar de romper la conexión.
 
 **Dale su propio token a cada agente.** Así solo tiene los permisos que elijas, el diálogo de permiso puede decir quién pregunta y puedes revocarlo sin afectar a los demás:
 
@@ -238,12 +238,13 @@ Pásalo al servidor MCP en la variable de entorno `MEKA_CLIENT_TOKEN` (Telegram 
 
 | Herramienta | Qué hace |
 |---|---|
-| `pet_status` | Avisa a la mascota de que el agente empieza (`working`), termina (`done`) o falla (`error`) una tarea |
-| `pet_emotion` | Cambia la expresión de la mascota |
+| `pet_status` | Avisa a la isla de que el agente empieza (`working`), termina (`done`) o falla (`error`) una tarea |
+| `pet_emotion` | Cambia la expresión de la isla |
 | `chat` | Habla con el personaje (conversación propia, separada de Telegram) |
 | `remember` · `memories` | Guarda y consulta la memoria del usuario (`memories` acepta un tema y busca por significado; nunca devuelve recuerdos privados) |
-| `ask_permission` | Pide permiso antes de algo irreversible: la mascota muestra el diálogo y el agente espera tu respuesta (sin respuesta = no) |
+| `ask_permission` | Pide permiso antes de algo irreversible: la isla muestra el diálogo y el agente espera tu respuesta (sin respuesta = no) |
 | `list_folders` · `list_files` · `read_file` · `search_files` | Leen las carpetas que autorizaste en `hands.folders` (solo lectura; nunca las marcadas `private`) |
+| `write_file` · `move_file` · `delete_file` · `make_folder` · `undo_last_change` | Cambian carpetas con `writable: true`, siempre pidiendo permiso; los cambios se pueden deshacer |
 
 </details>
 
@@ -262,7 +263,9 @@ Documentación interactiva en `http://127.0.0.1:8765/docs`. Todas las rutas salv
 | `POST /v1/speech` · `GET /v1/audio/{id}` | Sintetizar un texto y descargar el audio (una sola vez; `?format=wav` para microcontroladores) |
 | `POST /v1/sessions/{id}/reset` | Olvidar la conversación reciente |
 | `GET` · `POST` · `DELETE /v1/users/{id}/memories` | Ver (`?q=` busca por significado), añadir o borrar recuerdos |
-| `POST /v1/events` · `WS /v1/events` | Publicar y recibir eventos de la mascota ([contrato](docs/VISION.md#contrato-de-eventos)) |
+| `POST /v1/events` · `WS /v1/events` | Publicar y recibir eventos de la isla ([contrato](docs/VISION.md#contrato-de-eventos)) |
+| `GET /v1/bootstrap` | Lo que la isla pide al conectar, en una respuesta; lo que falle va en `errors`. Solo token completo |
+| `GET /v1/backup/status` | Estado de las copias local y en la nube, sin rutas ni nombres de archivo. Solo token completo |
 
 ```bash
 curl -s http://127.0.0.1:8765/v1/chat -H "Content-Type: application/json" \
@@ -291,7 +294,7 @@ curl -s http://127.0.0.1:8765/v1/agent/tasks -H "Content-Type: application/json"
 | Privacidad | Es un cerebro en la nube: nunca entra en carpetas `private`, se apaga con `ai.local_only` y rechaza tareas con datos sensibles |
 | Coste | `agent.max_budget_usd` por tarea (0,50 US$ por defecto), `max_turns` y `timeout_seconds`; una tarea a la vez. Cuenta para el límite mensual `cloud.budget`. Cada ejecución queda en el registro de ejecuciones (sin la tarea ni el resultado) |
 
-La mascota lo sigue con `agent.working` (también en cada paso), `agent.done` y `agent.error`. La escritura llegará como herramienta de MEKA que pide permiso y deja punto de restauración, cuando se resuelva el aislamiento (T-042).
+La isla lo sigue con `agent.working` (también en cada paso), `agent.done` y `agent.error`. El agente es de solo lectura. La escritura va por las manos de MEKA (`/v1/hands/{carpeta}/write`, `move`, `delete` y `mkdir`, o MCP), solo en carpetas con `writable: true`: piden permiso, dejan punto de restauración y se ejecutan aisladas. `undo` también pide permiso, pero lo ejecuta el Core desde esa copia ([detalle](docs/MANOS_AISLAMIENTO.md)).
 
 </details>
 
@@ -309,9 +312,9 @@ Los secretos van en `.env` y todo lo demás en [`config.yml`](config.yml).
 | `app.log_conversations` | `false` | `true` muestra la conversación en la consola (solo para depurar: es privada). |
 | `server.host` / `server.port` | `127.0.0.1` / `8765` | Dónde escucha MEKA Core. El token es obligatorio siempre (`MEKA_API_TOKEN` o el generado en `data/api_token`); el de MCP y Telegram es `MEKA_REMOTE_TOKEN` (o `data/api_token_remote`). |
 | `server.url` | `""` | Cómo encuentran los canales al núcleo si está en otro equipo (o `MEKA_CORE_URL`). |
-| `server.allowed_origins` | `[]` | Webs extra que pueden conectarse; la mascota y `localhost` ya están permitidas. |
+| `server.allowed_origins` | `[]` | Webs extra que pueden conectarse; la isla y `localhost` ya están permitidas. |
 | `server.max_upload_mb` | `20` | Tamaño máximo de las notas de voz, imágenes y documentos. |
-| `server.broadcast_messages` | `true` | La mascota también dice lo que MEKA responde por otros canales. |
+| `server.broadcast_messages` | `true` | La isla también dice lo que MEKA responde por otros canales. |
 | `paths.memory_db` / `paths.temp_dir` | `data/meka.db` / `temp` | Base de datos SQLite (recuerdos e historial) y archivos temporales. |
 | `memory.remember_pattern` / `recall_triggers` | — | Frases que guardan y recuperan recuerdos. |
 | `memory.persist_history` | `true` | El historial de cada chat sobrevive a los reinicios. |
@@ -450,7 +453,7 @@ flowchart LR
     A([Claude · Gemini CLI · Cursor]) <-->|MCP stdio| MCP[channels/mcp]
     TG <-->|REST| API
     MCP <-->|REST| API
-    PET([Mascota pet/]) <-->|WebSocket /v1/events| API
+    PET([Isla pet/]) <-->|WebSocket /v1/events| API
     subgraph CORE[MEKA Core · 127.0.0.1:8765]
         API[server/<br/>FastAPI · routes/ · token · origen] --> ENG[core/engine.py]
         ENG --> STT[ai/stt/<br/>faster-whisper · Whisper]
@@ -497,7 +500,7 @@ PROJECT-MEKA/
 ├── ai/                     # Proveedores de IA (ai/providers), STT, TTS (ai/tts/), prompts y texto
 ├── channels/               # Clientes del núcleo: Telegram, MCP y el cliente HTTP común
 ├── personas/               # Paquetes de personaje (D.Va, Marin, Yotsuba...)
-├── pet/                    # Mascota de escritorio: Go WebView2 + frontend web modular (pet/web/js/, pet/web/css/)
+├── pet/                    # Isla de escritorio: Go WebView2 + frontend web modular (pet/web/js/, pet/web/css/)
 ├── scripts/                # Diagnóstico, arranque en Windows, tablero de tareas y límite de 500 líneas (limite_lineas.py)
 ├── coordinacion/           # Tablero compartido Claude Code ↔ Antigravity
 ├── .githooks/              # Hooks de git (pre-commit: límite de líneas)
@@ -517,7 +520,7 @@ Se generan al ejecutar o son personales (ignorados por git): `data/` (la base de
 - 🔑 Los **tokens** viven en `.env`, excluido de git, o en `data/` (también fuera de git). Nunca los subas al repositorio.
 - 🏠 **MEKA Core solo escucha en este equipo** (`127.0.0.1`) y **siempre exige token**: el de `.env` o uno generado en `data/api_token` (fuera de git).
 - 🔐 **Dos alcances, decididos por el servidor**: el token completo (la isla) ve lo privado y responde a los permisos. El token remoto (`MEKA_REMOTE_TOKEN` o `data/api_token_remote`, usado por MCP y Telegram) solo abre lo que usan esos canales (`server/access.py`; el resto, 403): sus peticiones son siempre `remote`, solo toca las conversaciones `telegram:*`, `remote:*` y la de MCP (`mcp.session`), las tareas privadas no existen para él (404), borrar la memoria pide permiso en la isla, no lee notificaciones, sistema, concentración ni proactividad, publica solo estado, emoción y `radar.alert` sin enlace libre, y por el WebSocket recibe únicamente `reminder.due` y `nudge` aptos para salir del equipo. Telegram y MCP comparten ese token: quien lo tenga puede usar las conversaciones de ambos. Un agente con shell sigue pudiendo leer `data/` si corre con tu mismo usuario de Windows: el límite real es el aislamiento de las manos.
-- 🌐 El servidor **rechaza webs ajenas** (cabecera Origin): una página cualquiera no puede usar tu MEKA desde el navegador. Solo el Core, la mascota, `tauri://localhost` y los orígenes de `server.allowed_origins`; `server.strict_origins: true` cierra además el «cualquier puerto local» transitorio.
+- 🌐 El servidor **rechaza webs ajenas** (cabecera Origin): una página cualquiera no puede usar tu MEKA desde el navegador. Solo el Core, la isla, `tauri://localhost` y los orígenes de `server.allowed_origins`; `server.strict_origins: true` cierra además el «cualquier puerto local» transitorio.
 - 👤 **`ALLOWED_USER_IDS`** decide quién puede hablar con el bot.
 - 🧱 El **historial** se separa por chat y los **recuerdos** por usuario: nadie puede leer lo que otra persona le contó al asistente.
 - 🗑️ Las **fotos, documentos y notas de voz** se borran justo después de procesarse.
@@ -608,12 +611,12 @@ python -m scripts.semantic_check "¿qué te conté de mi mascota?"   # Similitud
 - [x] IA local con Ollama, voz (STT/TTS), visión y documentos
 - [x] Memoria persistente por usuario y control de acceso
 - [x] Tests automatizados, CI y auditoría técnica ([v1.1.0](CHANGELOG.md))
-- [x] Prototipo de **mascota de escritorio** tipo Tamagotchi ([`pet/`](pet/README.md))
+- [x] Prototipo de **compañera de escritorio** ([`pet/`](pet/README.md)); el Tamagotchi solo inspira la interacción
 - [x] **Personajes intercambiables** independientes del modelo de IA ([`personas/`](personas/README.md))
 - [x] **Cerebro intercambiable**: Ollama, Claude y Gemini, con enrutamiento por tarea, respaldo y modo `local_only`
 - [x] **Memoria en SQLite** con búsqueda de texto completo e historial persistente ([evaluación](docs/MEMORIA.md))
 - [x] **Memoria semántica**: recordar por significado con embeddings locales y `sqlite-vec`
-- [x] **MEKA Core como servicio**: servidor local REST + WebSocket con Telegram, MCP y la mascota como clientes
+- [x] **MEKA Core como servicio**: servidor local REST + WebSocket con Telegram, MCP y la isla como clientes
 - [ ] Probar la personalidad con Gemini para Home y con Home Assistant (iteraciones 0 y 1)
 - [ ] **Robot de escritorio** ([`robot/`](robot/README.md)): diseño 3D y firmware listos; falta montarlo y probarlo
 - [ ] Base del Funko del Meka (ESP32-S3, luces, sensor táctil) y caja de holograma ([planos](https://claude.ai/artifact/TVgmmCCLpmyd2KxQCpEEki))

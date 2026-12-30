@@ -4,6 +4,18 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Manos, emociones y hooks (T-140, T-141, T-142)
+- **Manos**: preparar una carpeta de escritura ya no cambia permisos de archivos de fuera a través de una junction.
+- **Emociones**: ya no se borra texto legítimo entre corchetes (`[love]` en código o INI, `[mood board]`), y un `---` dentro de un bloque de código no parte la respuesta.
+- **Calidad**: hooks de `pre-commit` y `pre-push` (lint, sintaxis, secretos, datos personales y tests relacionados) y CI de la isla (JS y Go). Detalle en `CONTRIBUTING.md`.
+
+### Isla: contrato 1.22 y pulido diario (T-134 a T-139)
+- **Estado visible**: avisos de las copias, y estado de las copias, del cerebro y de los clientes en Ajustes.
+- **Emociones y contexto**: usa la emoción que envía el Core (ya no la adivina por el texto) y manda `client.context` (solo `mode` y `locked`).
+- **Reconexión**: una sola petición a `/v1/bootstrap`; las tareas hechas, borradas o creadas sin conexión se sincronizan antes y ya no reaparecen ni desaparecen.
+- **Uso diario**: escena de café, tinte según la hora, prueba de expresiones en Skins, copiar el Brief, filtros en Notificaciones y posponer 1 h.
+- **Escritorio**: varios monitores y DPI mixto, revisión visual en Chromium headless y sprites de los skins un 35 % más ligeros.
+
 ### Emociones, contexto y reconexión (T-124, T-126, T-127; contrato 1.22)
 - **Emociones de Hanna**: 10 nuevas (19 en total). El modelo elige una por respuesta con `[MOOD:x]`, que se quita del texto antes de guardarlo, leerlo en voz alta o enviarlo; llega en `message` y en las respuestas de la API. Con el modelo local usa menos stickers y GIF que antes.
 - **Contexto de escritorio** (`client.context`, solo la isla): modo y pantalla bloqueada, nada más, y solo en memoria. Jugando, en reunión o con vídeo a pantalla completa no hay resúmenes (los recordatorios sí suenan); bloquear cuenta como ausencia inmediata.
