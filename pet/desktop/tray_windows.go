@@ -53,13 +53,13 @@ const (
 )
 
 var (
-	procShellNotifyIconW      = shell32.NewProc("Shell_NotifyIconW")
-	procRegisterWindowMsgW    = user32.NewProc("RegisterWindowMessageW")
-	procCreatePopupMenu       = user32.NewProc("CreatePopupMenu")
-	procDestroyMenu           = user32.NewProc("DestroyMenu")
-	procAppendMenuW           = user32.NewProc("AppendMenuW")
-	procTrackPopupMenu        = user32.NewProc("TrackPopupMenu")
-	procDestroyIcon           = user32.NewProc("DestroyIcon")
+	procShellNotifyIconW   = shell32.NewProc("Shell_NotifyIconW")
+	procRegisterWindowMsgW = user32.NewProc("RegisterWindowMessageW")
+	procCreatePopupMenu    = user32.NewProc("CreatePopupMenu")
+	procDestroyMenu        = user32.NewProc("DestroyMenu")
+	procAppendMenuW        = user32.NewProc("AppendMenuW")
+	procTrackPopupMenu     = user32.NewProc("TrackPopupMenu")
+	procDestroyIcon        = user32.NewProc("DestroyIcon")
 
 	trayClassSeq  atomic.Uint64
 	trayProcOnce  sync.Once

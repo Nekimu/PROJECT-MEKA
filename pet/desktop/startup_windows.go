@@ -29,12 +29,12 @@ const (
 )
 
 var (
-	advapi32                              = syscall.NewLazyDLL("advapi32.dll")
-	procRegCreateKeyExW                   = advapi32.NewProc("RegCreateKeyExW")
-	procRegSetValueExW                    = advapi32.NewProc("RegSetValueExW")
-	procRegDeleteValueW                   = advapi32.NewProc("RegDeleteValueW")
-	procRegDeleteTreeW                    = advapi32.NewProc("RegDeleteTreeW")
-	procSetCurrentProcessExplicitAppUMID  = shell32.NewProc("SetCurrentProcessExplicitAppUserModelID")
+	advapi32                             = syscall.NewLazyDLL("advapi32.dll")
+	procRegCreateKeyExW                  = advapi32.NewProc("RegCreateKeyExW")
+	procRegSetValueExW                   = advapi32.NewProc("RegSetValueExW")
+	procRegDeleteValueW                  = advapi32.NewProc("RegDeleteValueW")
+	procRegDeleteTreeW                   = advapi32.NewProc("RegDeleteTreeW")
+	procSetCurrentProcessExplicitAppUMID = shell32.NewProc("SetCurrentProcessExplicitAppUserModelID")
 )
 
 func buildAutoStartCommand(exePath string) string {

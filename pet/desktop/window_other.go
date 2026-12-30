@@ -60,4 +60,3 @@ func runNativeWindow(_ Config, targetURL string) error {
 	}
 	select {}
 }
-

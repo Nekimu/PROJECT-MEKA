@@ -33,23 +33,23 @@ const (
 )
 
 type Config struct {
-	CoreURL        string
-	Token          string
-	UIPort         int
-	Skin           string
-	WebDir         string
-	RadarDir       string
-	RadarHTML      string
-	RadarSheetURL  string
-	CoreMode       string
-	Debug          bool
-	SelfTest       bool
-	Install        bool
-	Uninstall      bool
-	Silent         bool
-	Startup        bool
-	EnableStartup  bool
-	DisableStartup bool
+	CoreURL             string
+	Token               string
+	UIPort              int
+	Skin                string
+	WebDir              string
+	RadarDir            string
+	RadarHTML           string
+	RadarSheetURL       string
+	CoreMode            string
+	Debug               bool
+	SelfTest            bool
+	Install             bool
+	Uninstall           bool
+	Silent              bool
+	Startup             bool
+	EnableStartup       bool
+	DisableStartup      bool
 	ShowWindow          bool
 	StartHidden         bool
 	ServeOnly           string

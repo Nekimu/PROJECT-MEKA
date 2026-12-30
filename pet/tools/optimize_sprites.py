@@ -109,7 +109,9 @@ def encode_animated_webp(
     return buf.getvalue()
 
 
-def measure_sampled_psnr(orig_frames: list[Image.Image], encoded: bytes) -> tuple[float, int, tuple[int, int]]:
+def measure_sampled_psnr(
+    orig_frames: list[Image.Image], encoded: bytes
+) -> tuple[float, int, tuple[int, int]]:
     dec = Image.open(io.BytesIO(encoded))
     n_dec = getattr(dec, "n_frames", 1)
     idxs = sorted({0, len(orig_frames) // 2, len(orig_frames) - 1})
@@ -177,21 +179,30 @@ def iter_classic_sprites(skins_dir: Path) -> list[Path]:
     return sorted(p for p in skins_dir.glob("*/*.webp") if p.is_file())
 
 
-def render_qa_sheet(samples: list[tuple[str, Image.Image, Image.Image, int, int, float]], out_path: Path) -> None:
+def render_qa_sheet(
+    samples: list[tuple[str, Image.Image, Image.Image, int, int, float]], out_path: Path
+) -> None:
     if not samples:
         return
     tile = 240
     pad = 16
     cols = 2
     rows = len(samples)
-    sheet = Image.new("RGBA", (cols * tile + (cols + 1) * pad, rows * (tile + 26) + pad), (18, 22, 38, 255))
+    sheet = Image.new(
+        "RGBA", (cols * tile + (cols + 1) * pad, rows * (tile + 26) + pad), (18, 22, 38, 255)
+    )
     draw = ImageDraw.Draw(sheet)
     for row, (label, before_im, after_im, b_sz, a_sz, psnr) in enumerate(samples):
         y0 = pad + row * (tile + 26)
-        for col, (im_frame, caption) in enumerate([
-            (before_im, f"ANTES {label} ({b_sz / 1024:.1f} KB)"),
-            (after_im, f"DESPUÉS ({a_sz / 1024:.1f} KB · -{100 - (a_sz / b_sz) * 100:.0f}% · {psnr:.1f} dB)"),
-        ]):
+        for col, (im_frame, caption) in enumerate(
+            [
+                (before_im, f"ANTES {label} ({b_sz / 1024:.1f} KB)"),
+                (
+                    after_im,
+                    f"DESPUÉS ({a_sz / 1024:.1f} KB · -{100 - (a_sz / b_sz) * 100:.0f}% · {psnr:.1f} dB)",
+                ),
+            ]
+        ):
             x0 = pad + col * (tile + pad)
             card = Image.new("RGBA", (tile, tile), (26, 31, 52, 255))
             card.alpha_composite(im_frame.resize((tile, tile), Image.Resampling.LANCZOS))
@@ -214,7 +225,9 @@ def _worker_optimize(task: tuple[Path, int, int, int, float, bool]) -> SpriteRep
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Optimiza sprites WebP clásicos sin pérdida visual perceptible.")
+    parser = argparse.ArgumentParser(
+        description="Optimiza sprites WebP clásicos sin pérdida visual perceptible."
+    )
     parser.add_argument("--quality", type=int, default=76)
     parser.add_argument("--alpha-quality", type=int, default=78)
     parser.add_argument("--method", type=int, default=4)
@@ -231,9 +244,15 @@ def main() -> int:
         for p in heaviest:
             im = Image.open(p)
             im.seek(0)
-            qa_before[p.relative_to(SKINS_DIR).as_posix()] = (im.convert("RGBA").copy(), p.stat().st_size)
+            qa_before[p.relative_to(SKINS_DIR).as_posix()] = (
+                im.convert("RGBA").copy(),
+                p.stat().st_size,
+            )
 
-    tasks = [(p, args.quality, args.alpha_quality, args.method, args.psnr_floor, args.dry_run) for p in sprites]
+    tasks = [
+        (p, args.quality, args.alpha_quality, args.method, args.psnr_floor, args.dry_run)
+        for p in sprites
+    ]
     with ProcessPoolExecutor(max_workers=max(1, args.workers)) as pool:
         reports = list(pool.map(_worker_optimize, tasks))
 
@@ -257,7 +276,9 @@ def main() -> int:
             im_after = Image.open(p)
             im_after.seek(0)
             r = by_rel[rel]
-            samples.append((rel, before_im, im_after.convert("RGBA").copy(), b_sz, r.after_bytes, r.min_psnr))
+            samples.append(
+                (rel, before_im, im_after.convert("RGBA").copy(), b_sz, r.after_bytes, r.min_psnr)
+            )
         render_qa_sheet(samples, args.qa_sheet)
         print(f"QA sheet guardado: {args.qa_sheet}")
     return 0
