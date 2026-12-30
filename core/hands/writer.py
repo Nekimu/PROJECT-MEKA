@@ -54,7 +54,7 @@ def _destination(rel: str):
         )
 
 
-def _writable(folder: Folder):
+def require_writable(folder: Folder):
     if folder.blocked:
         raise HandsError(blocked_message(folder), 403)
     if not folder.writable:
@@ -74,7 +74,7 @@ def plan_write(
     denied=(),
     block_exec: bool = True,
 ):
-    _writable(folder)
+    require_writable(folder)
     target, rel = resolve(folder, path, denied)
     _destination(rel)
     danger = _executable(rel, block_exec)
@@ -92,7 +92,7 @@ def plan_write(
 
 
 def plan_move(folder: Folder, src: str, dest: str, *, denied=(), block_exec: bool = True):
-    _writable(folder)
+    require_writable(folder)
     source, src_rel = resolve(folder, src, denied)
     target, dest_rel = resolve(folder, dest, denied)
     _destination(dest_rel)
@@ -108,7 +108,7 @@ def plan_move(folder: Folder, src: str, dest: str, *, denied=(), block_exec: boo
 
 
 def plan_delete(folder: Folder, path: str, *, denied=()):
-    _writable(folder)
+    require_writable(folder)
     target, rel = resolve(folder, path, denied)
     if target.is_dir():
         raise HandsError("MEKA no borra carpetas enteras: borra los archivos uno a uno", 400)
@@ -118,7 +118,7 @@ def plan_delete(folder: Folder, path: str, *, denied=()):
 
 
 def plan_mkdir(folder: Folder, path: str, *, denied=()):
-    _writable(folder)
+    require_writable(folder)
     target, rel = resolve(folder, path, denied)
     _destination(rel)
     if target.exists():

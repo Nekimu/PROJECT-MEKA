@@ -4,6 +4,7 @@ import asyncio
 import sys
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 
@@ -118,6 +119,18 @@ def test_undo_is_a_stack(setup):
     with pytest.raises(HandsError) as error:
         answer(hands, hands.undo("ordenar"))
     assert error.value.status == 404
+
+
+def test_undo_respects_a_folder_that_became_read_only(setup):
+    """T-148: si se quita `writable`, tampoco se deshace (ni se pide permiso)."""
+    hands, folder, _ = setup
+    answer(hands, hands.write("ordenar", "a.txt", "a"))
+    hands.folders["ordenar"] = replace(hands.folders["ordenar"], writable=False)
+    with pytest.raises(HandsError) as error:
+        asyncio.run(asyncio.wait_for(hands.undo("ordenar"), 5))
+    assert error.value.status == 403 and "solo lectura" in str(error.value)
+    assert (folder / "a.txt").read_text(encoding="utf-8") == "a"
+    assert hands.history("ordenar")[0]["undone"] is False
 
 
 def test_user_gitignore_does_not_block_backups(setup):
