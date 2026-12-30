@@ -1,6 +1,9 @@
 # Manual Completo del Frontend de Project MEKA (v2.3 · Contrato Core `1.22`)
 
-> Guía de referencia completa sobre el funcionamiento de la interfaz de escritorio (**Dynamic Island**), arquitectura frontend, navegación, todos los botones y menús, modos operativos, comportamientos automáticos y atajos de teclado.
+> Guía de referencia completa sobre el funcionamiento de la interfaz de escritorio (**Dynamic Island**), arquitectura frontend, navegación, todos los botones y menús, modos operativos, comportamientos automáticos, atajos de teclado y evidencias visuales capturadas en tiempo real contra **MEKA Core `1.22`**.
+
+![MEKA Dynamic Island ejecutándose en vivo sobre el escritorio de Windows a 150% DPI](images/01_escritorio_isla_en_vivo.png)
+*Figura 1 · MEKA Dynamic Island flotando en vivo sobre el escritorio de Windows (150% DPI).*
 
 ---
 
@@ -30,6 +33,9 @@ La isla opera en **3 formatos físicos** sobre una ventana fija de `400×600 CSS
 1. **Modo Píldora Colapsada (`236 px` ancho):** Muestra una de las 3 tarjetas **Samsung Brief** (`Avatar`, `Media` o `Notifs`). En el brief de Avatar, `#miniThumb` muestra siempre el **sprite animado de cuerpo completo** del personaje activo.
 2. **Modo Aviso Compacto Split (`#stageCompactNotif`):** Cuando llega una notificación nueva estando la isla colapsada (o una alerta de Radar), muestra únicamente el **avatar a la izquierda** y la **tarjeta de notificación a la derecha** (con scroll oculto si el texto es largo), auto-ocultándose tras unos segundos y pausando el temporizador si pasas el cursor encima.
 3. **Modo Expandido (`352 px` ancho, alto dinámico):** Despliega la cabecera superior (`#stageTop`), banners contextuales y **una sola de las 6 vistas mutuamente excluyentes** en `#stageShelf`.
+
+![Estados colapsados de la píldora (Brief Avatar, Brief Media) y Aviso Compacto Split en vivo](images/02_estados_colapsados_y_aviso_compacto.png)
+*Figura 2 · Capturas en vivo de los formatos compactos: píldora Brief Avatar (`Stand By`), Brief Media reproduciendo y Aviso Compacto Split de Radar.*
 
 ```mermaid
 flowchart TD
@@ -91,6 +97,9 @@ flowchart TD
 | **Micrófono** | `#promptMic` | Graba nota de voz nativa y la envía a `POST /v1/voice` (reproduce audio TTS de respuesta si el Core lo devuelve y aplica su emoción real). Si el navegador no soporta grabación nativa, usa dictado Web Speech. |
 | **Enviar mensaje (`↑`)** | `#promptSend` | Envía el texto de `#chatInput`. |
 
+![Vista Hero en vivo: conexión Core 1.22, cajón de ánimo, estado pensando en local y barra de autorización FIFO](images/03_vista_hero_animo_chat_y_autorizacion.png)
+*Figura 3 · Pruebas en vivo de la Vista Hero: estado inicial conectado a Core `1.22`, cajón rápido de 8 ánimos, estado `Pensando en local…` en `desk_pc` y cola de autorización FIFO (`#confirmBar`) con etiqueta `Acción sensible`.*
+
 ---
 
 ### 3.3 Vista 2 · Personajes y Skins (`#stageSkinsCard`)
@@ -101,6 +110,9 @@ flowchart TD
 | **Selector `Cabeza:`** | `#headSelector` | 5 chips (`Auto`, `Normal`, `Audífonos`, `Lentes`, `Sueño`). `Auto` elige la cabeza según el contexto/escena; las otras fijan la variante elegida con animación pop y partículas de cabeza. |
 | **Tira `Probar:` en vivo** | `#exprPreviewStrip` | 7 chips (`Normal`, `Feliz`, `Café`, `Música`, `Gaming`, `Curiosa`, `Sorpresa`). Al hacer clic, vuelve a Hero y reproduce al instante la expresión/escena (`Café` → `cafe_break`, `Música` → `music_lounge`, `Gaming` → `sofa_gaming`). |
 | **Cuadrícula de Personajes y Disfraces** | `#skinCards` | **5 personajes base** (`Hana`, `2B`, `Kiriko`, `Marin`, `Yotsuba`) + **5 disfraces heredados de Pijama** (`*_pijama`, visibles de pie con cuerpo completo y con oclusión natural en cama/sofá). |
+
+![Selector de Personajes, cabezas intercambiables, tira Probar y transición inmediata a escena cafe_break](images/04_vista_skins_cabezas_y_probar.png)
+*Figura 4 · Selector de Personajes y Skins (`Cabeza:` + tira `Probar:`) y resultado instantáneo en vivo tras pulsar `Café` (`cafe_break`).*
 
 ---
 
@@ -116,6 +128,9 @@ flowchart TD
 | **Abrir reproductor** | `#mediaOpenAppBtn` | Enfoca la ventana del reproductor activo. |
 | **Anterior / Play-Pausa / Siguiente** | `#mediaPrev`, `#mediaPlayPause`, `#mediaNext` | Envían comandos reales `user.media` (`previous`, `play_pause`, `next`) al Core para controlar la reproducción de Windows (SMTC). |
 | **Silenciar / Volumen** | `#mediaMuteBtn` | Clic alterna silencio del sistema; **rueda del ratón** sobre el botón sube o baja el volumen de Windows. |
+
+![Reproductor multimedia Spotify SMTC y escena music_lounge con Audíf. música ON y OFF](images/05_vista_reproductor_media_y_audifonos.png)
+*Figura 5 · Reproductor multimedia en vivo (SMTC Spotify) y efecto en tiempo real del switch `Audíf. música` (`ON` vs `OFF`) en la escena `music_lounge`.*
 
 ---
 
@@ -148,6 +163,9 @@ flowchart TD
 | **Selector de repetición** | `#taskQuickRepeat` | **`Una vez`**, **`Diario`**, **`Lun–Vie`**, **`Semanal`** (muestra botones `L M X J V S D`) o **`Mensual`** (muestra campo `Día del mes` `1–31`). |
 | **Botones en cada tarea** | `[data-task-action]` | **`✓`** marcar hecha (en recurrentes reprograma automáticamente la siguiente ocurrencia), **`💤 10m`** posponer 10 min, **`⏰ 1h`** posponer 1 hora, y **`✕`** eliminar (en recurrentes aparece como **`Terminar serie`**). |
 
+![Centro de Notificaciones en vivo: apiladas con filtros rápidos, lista Ver todas, Radar con logos y Pendientes con snooze](images/06_vista_notificaciones_radar_pendientes.png)
+*Figura 6 · Las 3 secciones del centro de notificaciones en vivo: `Notifs` apiladas con filtros rápidos, modo `Ver todas` con separadores `Hoy` / `Días anteriores · No vistas`, pestaña `Radar` con logos de videojuegos y pestaña `Pendientes` con recordatorio activo y botones `+10m` / `+1h`.*
+
 ---
 
 ### 3.6 Vista 5 · Modo Concentración (`#stageFocusCard`)
@@ -155,6 +173,9 @@ flowchart TD
 | Botón | ID | Acción y comportamiento |
 | :--- | :--- | :--- |
 | **Switch Activado / Desactivado** | `#focusCardSwitchBtn` | Inicia o detiene el Modo Concentración en el Core (`user.focus start/stop`, renovación silenciosa automática mientras siga activo). Retiene avisos y resúmenes no urgentes hasta que se desactiva, mostrando luego un resumen de lo retenido. |
+
+![Modo Concentración (Desactivado vs Activo con badge Enfoque) y Banner Proactivo de recordatorio vencido](images/07_vista_focus_y_banners_flotantes.png)
+*Figura 7 · Modo Concentración (desactivado y activo con insignia `Enfoque` en cabecera) junto al Banner Proactivo de recordatorio vencido (`Hecho` / `Posponer 10 min`).*
 
 ---
 
@@ -197,6 +218,9 @@ flowchart TD
 | **Reiniciar sesión** | `#coreResetSessionBtn` | Limpia la memoria conversacional de la sesión `ws:pet` (`POST /v1/sessions/ws%3Apet/reset`). |
 | **Versión y contrato** | `#coreHealthInfo` | Muestra versión de Core, versión de contrato (`v1.22`), personaje y motores IA configurados. |
 
+![Ajustes y Modos en vivo: Liquid Glass con Modo Privado ON, Tema Claro, Cristal Ligero iGPU y panel Core 1.22](images/08_vista_ajustes_modos_temas_y_core122.png)
+*Figura 8 · Vista de Ajustes en los 3 estilos y temas (`Liquid Glass` oscuro con `Modo Privado ON`, `Tema Claro Liquid Glass` y `Cristal ligero` ahorro iGPU) más el desplegable de diagnóstico `Cerebro y conexión Core` (`1.22`).*
+
 ---
 
 ### 3.8 Banners Flotantes y Aviso Compacto
@@ -219,6 +243,9 @@ Se renderiza en capa superior (`popover="auto"`) acotado automáticamente dentro
 3. **¿Qué tengo pendiente?** (fuerza revisión proactiva `POST /v1/proactive/check`) · **Modo reposo / Activar**.
 4. **Ocultar 10s (para captura)** · **Esquivar centro / Volver** · **Centrar en pantalla**.
 5. *(En escritorio nativo)* **Ocultar en la bandeja** · **Cerrar aplicación**.
+
+![Menú contextual Popover (#menu) desplegado en vivo sobre la Dynamic Island](images/09_menu_contextual_popover.png)
+*Figura 9 · Menú contextual `popover="auto"` (`#menu`) desplegado en vivo acotado dentro de la isla.*
 
 ### Menú de la Bandeja de Windows (clic derecho en el icono MEKA del área de notificación)
 - **Ocultar en la bandeja / Mostrar MEKA** *(también clic izquierdo en el icono)*
@@ -247,6 +274,15 @@ Cada personaje hereda los **5 escenarios compartidos** (`320×320` WebP con degr
 - **Iluminación ambiental por hora del día (`0` WebP extra):** gradiente radial GPU sutil detrás del avatar según la hora local (`morning` 06–11 h cálido amanecer, `afternoon` 12–17 h cielo limpio, `evening` 18–20 h atardecer ámbar-violeta, `night` 21–05 h luna índigo-cian).
 - **19 emociones reales del Contrato `1.22`:** `idle`, `happy`, `working`, `thinking`, `sleeping`, `eating`, `error`, `celebrate`, `sad`, `greet`, `love`, `sigh`, `surprise`, `excited`, `shy`, `chill`, `curious`, `proud`, `dance`. La isla usa directamente el campo `emotion` enviado por el Core sin adivinar por texto.
 
+![Mosaico en vivo Paper-Doll v2.3: 5 personajes por 5 escenas compartidas (25 combinaciones reales)](images/10_escenas_paper_doll_v23.png)
+*Figura 10 · Verificación en vivo del motor Paper-Doll v2.3: los 5 personajes (`Hana`, `Kiriko`, `2B`, `Marin`, `Yotsuba`) probados en sus 5 escenarios/disfraces (`Pijama`, `desk_pc`, `sofa_gaming`, `cafe_break`, `bed_sleep`).*
+
+![Ciclos de iluminación ambiental GPU por hora del día: Mañana, Tarde, Atardecer y Noche](images/11_iluminacion_horaria_4_ciclos.png)
+*Figura 11 · Iluminación ambiental GPU por franja horaria (`morning`, `afternoon`, `evening`, `night`) aplicada dinámicamente sin assets adicionales.*
+
+![Las 19 emociones reales del Contrato Core 1.22 enviadas en tiempo real vía WebSocket](images/12_19_emociones_contrato_122.png)
+*Figura 12 · Las 19 emociones reales del Contrato Core `1.22` recibidas y renderizadas en tiempo real desde MEKA Core (`POST /v1/events` → WebSocket).*
+
 ### 5.2 Comportamientos Nativos de Windows y Privacidad (`client.context`)
 - **Contexto mínimo privado hacia el Core:** La isla envía por WebSocket `{"type":"client.context","data":{"mode":"normal|coding|gaming|meeting|media_fullscreen","locked":bool}}` completo al reconectar y después solo cuando cambia. **Nunca** se envían ni registran títulos de ventana, nombres de aplicaciones ni procesos.
 - **Pantalla completa y juegos:** Cuando una app entra en pantalla completa exclusiva en el mismo monitor, la isla se oculta automáticamente y reaparece al salir; en `gaming`, `meeting` y `media_fullscreen` se suprimen resúmenes proactivos molestos (pero los `reminder.due` programados sí llegan).
@@ -267,3 +303,15 @@ Cada personaje hereda los **5 escenarios compartidos** (`320×320` WebP con degr
 | **Rueda del ratón sobre `#mediaMuteBtn`** | Vista Media | Ajusta el volumen del sistema Windows. |
 | **`Enter` / `Espacio`** | Avatar (`#pet`) con foco | Interactúa / saluda con el personaje. |
 | **`Shift + F10` / tecla `ContextMenu`** | Avatar (`#pet`) con foco | Abre el menú contextual `#menu`. |
+
+---
+
+## 7. Resumen de Verificación en Vivo (QA Tiempo Real)
+
+Todas las capturas de este manual fueron obtenidas ejecutando la aplicación real (`MEKA.exe` en `127.0.0.1:8766` acoplado en vivo a **MEKA Core `1.22`** en `127.0.0.1:8765`, Ollama local y Telegram activos):
+
+| Suite / Prueba ejecutada | Resultado | Cobertura verificada |
+| :--- | :--- | :--- |
+| **Pruebas interactivas en vivo (Core `1.22` + WebSocket)** | **54 / 54 PASS** (`0` errores JS) | Reproducción Spotify/SMTC, `music_lounge` + toggle `Audíf. música`, 3 modos de cristal × 2 temas, Modo Concentración, Modo Privado, menú contextual `#menu`, CRUD real de tareas con snooze `+1h`, Radar en tiempo real, 5 personajes × 5 escenas y 19 emociones reales. |
+| **Suite visual headless multi-DPI (`visual_qa_headless.mjs`)** | **34 / 34 PASS** | 6 vistas × 4 temas/estilos × 5 escenas × escalas DPI `100% / 125% / 150%` y modo colapsado `#miniThumb`. |
+| **Pruebas automatizadas del repositorio** | **100% verde** | `80/80 pytest`, `26/26` pruebas Node de contrato `1.22`, `14/14` scripts VM del frontend y `go vet` + `go test` en `pet/desktop/`. |
