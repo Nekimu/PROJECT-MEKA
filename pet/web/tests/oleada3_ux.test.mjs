@@ -133,22 +133,24 @@ test("Oleada 3: cafe_break scene, daylight ambience phases, and Skins live expre
   const env = bootEnv();
   try {
     const { M: { state: S, fn: F, els } } = env;
-    const tick = () => new Promise((r) => setTimeout(r, 15));
+    // La escena cambia de forma asíncrona: esperar al resultado, no un tiempo fijo (falla con carga)
+    const scene = async (id) => {
+      for (let i = 0; i < 200 && S.activeSceneId !== id; i += 1) await new Promise((r) => setTimeout(r, 10));
+      assert.equal(S.activeSceneId, id);
+    };
     S.notchExpanded = true;
     S.stageView = "hero";
     S.hostVisible = true;
     S.pet.skin = "kiriko";
     S.current = "chill";
     F.syncAvatarScene();
-    await tick();
-    assert.equal(S.activeSceneId, "cafe_break");
+    await scene("cafe_break");
     assert.equal(els.petSceneBg.src, "scenes/cafe_break/bg.webp");
     assert.equal(els.petSceneFg.src, "scenes/cafe_break/fg_cafe_mug.webp");
 
     S.current = "eating";
     F.syncAvatarScene();
-    await tick();
-    assert.equal(S.activeSceneId, "sofa_gaming");
+    await scene("sofa_gaming");
     assert.equal(S.activeSceneFg, "snack");
 
     assert.equal(F.syncDaylightAmbience(new Date(2026, 11, 29, 8, 30)), "morning");
@@ -164,9 +166,8 @@ test("Oleada 3: cafe_break scene, daylight ambience phases, and Skins live expre
     const cafeChip = chips.find((c) => c.dataset.previewMood === "chill");
     assert.ok(cafeChip, "Café preview chip must exist");
     cafeChip.click();
-    await tick();
+    await scene("cafe_break");
     assert.equal(S.stageView, "hero");
-    assert.equal(S.activeSceneId, "cafe_break");
   } finally {
     env.cleanup();
   }
@@ -199,13 +200,15 @@ test("Oleada 3: Hanna Brief copy button, local/cloud thinking badge, notif quick
 
     // 3) Notification quick filters (all / today / past / app)
     const nowSec = Math.floor(Date.now() / 1000);
+    // Justo después de medianoche, «hace 10 s» sería ayer
+    const earlierTodaySec = Math.max(nowSec - 10, Math.floor(new Date().setHours(0, 0, 0, 0) / 1000));
     const twoDaysAgoSec = nowSec - 2 * 86400;
     S.notifSection = "system";
     S.notificationInbox.length = 0;
     S.notificationInbox.push(
       F.ensureNotifTimestamps({ id: 1, app: "WhatsApp", title: "Ana", body: "Hola hoy", time: nowSec }),
       F.ensureNotifTimestamps({ id: 2, app: "Telegram", title: "Bot", body: "Ayer", time: twoDaysAgoSec }),
-      F.ensureNotifTimestamps({ id: 3, app: "WhatsApp", title: "Luis", body: "Otro hoy", time: nowSec - 10 })
+      F.ensureNotifTimestamps({ id: 3, app: "WhatsApp", title: "Luis", body: "Otro hoy", time: earlierTodaySec })
     );
     F.renderNotifInbox();
     assert.equal(els.notifFilterBar.hidden, false);
