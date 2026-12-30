@@ -31,6 +31,7 @@
     let metaEl;
     let counterEl;
     let timeEl;
+    let copyBtn;
     let dismissBtn;
     let textEl;
 
@@ -95,6 +96,25 @@
       timeEl.hidden = !timeStr;
       metaEl.appendChild(timeEl);
 
+      copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "stack-card__copy-btn";
+      F.setAttrIfChanged(copyBtn, "data-action", "copy-hanna");
+      F.setAttrIfChanged(copyBtn, "data-msg-id", idStr);
+      copyBtn.title = "Copiar mensaje";
+      copyBtn.setAttribute("aria-label", "Copiar mensaje");
+      const copySvg = window.MEKA_ICONS?.UI_ICONS?.copy;
+      if (copySvg) F.setSvgIcon(copyBtn, copySvg);
+      else copyBtn.textContent = "⧉";
+      copyBtn.addEventListener("click", (ev) => {
+        ev?.stopPropagation?.();
+        ev?.preventDefault?.();
+        const targetId = F.getAttrOrDataset(copyBtn, "data-msg-id");
+        void F.copyHannaMessage(targetId, copyBtn);
+      });
+      copyBtn.hidden = Boolean(S.pendingConfirmId) || !textStr;
+      metaEl.appendChild(copyBtn);
+
       dismissBtn = document.createElement("button");
       dismissBtn.type = "button";
       dismissBtn.className = "stack-card__dismiss-btn";
@@ -133,6 +153,7 @@
       metaEl = headEl?.querySelector?.(".brief-stack__card-meta") || headEl?.children?.[1];
       counterEl = metaEl?.querySelector?.(".brief-stack__counter") || null;
       timeEl = metaEl?.querySelector?.(".brief-stack__card-time") || null;
+      copyBtn = metaEl?.querySelector?.(".stack-card__copy-btn") || null;
       dismissBtn = metaEl?.querySelector?.(".stack-card__dismiss-btn") || null;
       textEl = card.querySelector?.(".brief-stack__card-text") || card.children?.[1];
 
@@ -174,10 +195,12 @@
           F.setTextIfChanged(timeEl, timeStr);
           timeEl.hidden = !timeStr;
         }
-        if (dismissBtn) {
-          dismissBtn.hidden = Boolean(S.pendingConfirmId);
+        if (copyBtn) {
+          copyBtn.hidden = Boolean(S.pendingConfirmId) || !textStr;
+          F.setAttrIfChanged(copyBtn, "data-msg-id", idStr);
         }
         if (dismissBtn) {
+          dismissBtn.hidden = Boolean(S.pendingConfirmId);
           F.setAttrIfChanged(dismissBtn, "data-msg-id", idStr);
         }
       }
@@ -300,5 +323,35 @@
     return true;
   }
 
-  Object.assign(F, { cleanDockBadgeLabel, resolveDockBadgeVisual, createOrUpdateHannaCard, reconcileHannaStackContainer, renderHannaMessageStacks, setHannaMessageIndex, dismissHannaMessage });
+  async function copyHannaMessage(msgId, btnEl = null) {
+    const idStr = String(msgId ?? "");
+    const entry = S.hannaMessageHistory.find((m) => String(m?.id) === idStr);
+    const txt = String(entry?.text || "").trim();
+    if (!txt) return false;
+    let copied = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(txt);
+        copied = true;
+      }
+    } catch (_) {
+      copied = false;
+    }
+    if (copied && btnEl) {
+      btnEl.dataset.copied = "true";
+      btnEl.title = "Copiado";
+      const checkSvg = window.MEKA_ICONS?.UI_ICONS?.check;
+      const copySvg = window.MEKA_ICONS?.UI_ICONS?.copy;
+      if (checkSvg) F.setSvgIcon(btnEl, checkSvg);
+      setTimeout(() => {
+        delete btnEl.dataset.copied;
+        btnEl.title = "Copiar mensaje";
+        if (copySvg) F.setSvgIcon(btnEl, copySvg);
+      }, 1400);
+    }
+    if (copied) F.announceLive?.("Mensaje copiado", "polite");
+    return copied;
+  }
+
+  Object.assign(F, { cleanDockBadgeLabel, resolveDockBadgeVisual, createOrUpdateHannaCard, reconcileHannaStackContainer, renderHannaMessageStacks, setHannaMessageIndex, dismissHannaMessage, copyHannaMessage });
 })(typeof window !== "undefined" ? window : globalThis);

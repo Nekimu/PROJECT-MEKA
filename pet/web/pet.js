@@ -340,6 +340,7 @@
     F.setupNotch();
     F.setupBriefInteractions();
     F.syncIslandIllumination({ animate: false });
+    F.syncDaylightAmbience?.();
     F.setupMicrophone();
     F.setupLivingAvatarInteractions();
 
@@ -415,6 +416,7 @@
     S.taskTickTimer = setInterval(() => {
       F.schedulePendingTaskAlarm();
       if (!S.hostVisible || (typeof document !== "undefined" && document.hidden)) return;
+      F.syncDaylightAmbience?.();
       F.refreshVisibleRelativeTimes?.();
       if (S.notifSection === "tasks" && S.notchExpanded) {
         F.renderPendingTasks();

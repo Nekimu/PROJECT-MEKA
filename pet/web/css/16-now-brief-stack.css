@@ -427,3 +427,24 @@
 .notif-item:has([data-brand="battery"]) { --brand-color: #34d399; }
 .notif-item:has([data-brand="battery_low"]) { --brand-color: #f59e0b; }
 
+.stack-card__copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 18px;
+  block-size: 18px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(203, 213, 225, 0.62);
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+.stack-card__copy-btn svg { inline-size: 11px; block-size: 11px; display: block; pointer-events: none; }
+.stack-card__copy-btn:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.10); border-color: rgba(255, 255, 255, 0.16); }
+.stack-card__copy-btn[data-copied="true"] { color: #4ade80; background: rgba(34, 197, 94, 0.14); border-color: rgba(74, 222, 128, 0.35); }
+html[data-theme="light"] .stack-card__copy-btn { color: rgba(71, 85, 105, 0.72); }
+html[data-theme="light"] .stack-card__copy-btn:hover { color: #0f172a; background: rgba(15, 23, 42, 0.08); }
+html[data-theme="light"] .stack-card__copy-btn[data-copied="true"] { color: #15803d; background: rgba(22, 163, 74, 0.14); }
+

@@ -47,6 +47,20 @@ window.MEKA_SCENES = {
       "allowLegacyStageFallback": false,
       "fx": { "kind": "music_glow", "defaultColor": "#a855f7", "particle": "music" }
     },
+    "cafe_break": {
+      "label": "Pausa de Café",
+      "bodyPose": "seated_desk",
+      "recommendedHead": "default",
+      "bg": "scenes/cafe_break/bg.webp",
+      "defaultFg": "cafe_mug",
+      "fgVariants": {
+        "cafe_mug": "scenes/cafe_break/fg_cafe_mug.webp"
+      },
+      "seatAnchor": { "x": 160, "y": 236 },
+      "fallbackStates": ["chill"],
+      "allowLegacyStageFallback": false,
+      "fx": { "kind": "cafe_warm", "defaultColor": "#f59e0b", "particle": "coffee" }
+    },
     "bed_sleep": {
       "label": "Descanso en Cama",
       "bodyPose": "lying_bed",
@@ -98,6 +112,7 @@ window.MEKA_SCENES = {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
         "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "cafe_break": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     },
@@ -135,6 +150,7 @@ window.MEKA_SCENES = {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
         "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "cafe_break": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     },
@@ -172,6 +188,7 @@ window.MEKA_SCENES = {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
         "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "cafe_break": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     },
@@ -209,6 +226,7 @@ window.MEKA_SCENES = {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
         "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "cafe_break": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     },
@@ -246,6 +264,7 @@ window.MEKA_SCENES = {
         "desk_pc": { "dx": 0, "dy": 0, "scale": 1.0 },
         "sofa_gaming": { "dx": 0, "dy": 0, "scale": 1.0 },
         "music_lounge": { "dx": 0, "dy": 0, "scale": 1.0 },
+        "cafe_break": { "dx": 0, "dy": 0, "scale": 1.0 },
         "bed_sleep": { "dx": 0, "dy": 0, "scale": 1.0 }
       }
     }

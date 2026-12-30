@@ -18,11 +18,87 @@
     return "system";
   }
 
+  function normalizeNotifQuickFilter(raw) {
+    const val = String(raw || "all").trim();
+    if (val === "today" || val === "past") return val;
+    if (val.startsWith("app:") && val.length > 4) return val;
+    return "all";
+  }
+
+  function setNotifQuickFilter(nextFilter) {
+    S.notifQuickFilter = normalizeNotifQuickFilter(nextFilter);
+    S.notifStackIndex = 0;
+    F.renderNotifInbox();
+    F.requestExpandedHeightUpdate?.();
+    return S.notifQuickFilter;
+  }
+
+  function renderNotifFilterBar(systemItems) {
+    const bar = els.notifFilterBar || F.$("notifFilterBar");
+    if (!bar) return;
+    const isSystem = S.notifSection === "system";
+    if (!isSystem || !Array.isArray(systemItems) || systemItems.length === 0) {
+      bar.hidden = true;
+      bar.replaceChildren();
+      return;
+    }
+    const todayKey = F.getLocalDateKey(Date.now());
+    const todayCount = systemItems.filter((n) => !F.isPastDayNotif(n, todayKey)).length;
+    const pastCount = systemItems.length - todayCount;
+    const appCounts = new Map();
+    for (const n of systemItems) {
+      const app = String(n?.app || "").trim();
+      if (app) appCounts.set(app, (appCounts.get(app) || 0) + 1);
+    }
+    const topApps = [...appCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([a]) => a);
+
+    let active = normalizeNotifQuickFilter(S.notifQuickFilter);
+    if (active.startsWith("app:") && !appCounts.has(active.slice(4))) {
+      active = "all";
+      S.notifQuickFilter = "all";
+    }
+
+    const pills = [
+      { id: "all", label: `Todas (${systemItems.length})` },
+      { id: "today", label: `Hoy (${todayCount})` },
+    ];
+    if (pastCount > 0) pills.push({ id: "past", label: `No vistas (${pastCount})` });
+    if (appCounts.size >= 2) {
+      for (const app of topApps) pills.push({ id: `app:${app}`, label: app });
+    }
+
+    bar.replaceChildren();
+    for (const p of pills) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isAct = active === p.id;
+      btn.className = `notif-filter-chip${isAct ? " is-active" : ""}`;
+      btn.dataset.notifFilter = p.id;
+      btn.setAttribute("aria-pressed", String(isAct));
+      btn.textContent = p.label;
+      btn.addEventListener("click", () => setNotifQuickFilter(p.id));
+      bar.appendChild(btn);
+    }
+    bar.hidden = false;
+  }
+
   function getDisplayedNotifInbox() {
     if (S.notifSection === "tasks") return [];
-    const baseList = S.notifSection === "radar"
+    let baseList = S.notifSection === "radar"
       ? S.notificationInbox.filter((n) => F.isRadarNotificationItem(n))
       : S.notificationInbox.filter((n) => !F.isRadarNotificationItem(n));
+    if (S.notifSection === "system") {
+      const filter = normalizeNotifQuickFilter(S.notifQuickFilter);
+      const todayKey = F.getLocalDateKey(Date.now());
+      if (filter === "today") {
+        baseList = baseList.filter((n) => !F.isPastDayNotif(n, todayKey));
+      } else if (filter === "past") {
+        baseList = baseList.filter((n) => F.isPastDayNotif(n, todayKey));
+      } else if (filter.startsWith("app:")) {
+        const targetApp = filter.slice(4);
+        baseList = baseList.filter((n) => String(n?.app || "").trim() === targetApp);
+      }
+    }
     return F.sortNotifItemsByRecency(baseList);
   }
 
@@ -154,6 +230,8 @@
     const isTasks = S.notifSection === "tasks";
     const isRadar = S.notifSection === "radar";
     const totalCount = S.notificationInbox.length;
+    const systemItems = S.notificationInbox.filter((n) => !F.isRadarNotificationItem(n));
+    renderNotifFilterBar(systemItems);
     const displayedInbox = F.getDisplayedNotifInbox();
     const count = displayedInbox.length;
 
@@ -184,11 +262,17 @@
         els.stageNotifEmpty.children?.[1] ||
         null;
       if (emptyTextEl) {
+        const activeFilter = normalizeNotifQuickFilter(S.notifQuickFilter);
+        const sysEmptyMsg = activeFilter === "today"
+          ? "Sin notificaciones de hoy"
+          : (activeFilter === "past"
+            ? "Sin notificaciones de días anteriores"
+            : (activeFilter.startsWith("app:") ? `Sin notificaciones de ${activeFilter.slice(4)}` : "Sin notificaciones pendientes"));
         F.setTextIfChanged(
           emptyTextEl,
           isRadar
             ? "Sin novedades recientes en el Radar · Usa el acceso directo para abrir el Roadmap"
-            : "Sin notificaciones pendientes"
+            : sysEmptyMsg
         );
       }
       let ctaWrap = els.stageNotifEmpty.querySelector?.(".notif-empty__actions");
@@ -351,5 +435,5 @@
     return S.notifStackIndex;
   }
 
-  Object.assign(F, { isRadarNotificationItem, normalizeNotifSection, getDisplayedNotifInbox, triggerNotifSectionTransition, syncNotifSectionUI, setNotifSection, setRadarFilterOnly, createOrUpdateNotifDivider, renderNotifInbox, setNotifStackIndex });
+  Object.assign(F, { isRadarNotificationItem, normalizeNotifSection, normalizeNotifQuickFilter, setNotifQuickFilter, renderNotifFilterBar, getDisplayedNotifInbox, triggerNotifSectionTransition, syncNotifSectionUI, setNotifSection, setRadarFilterOnly, createOrUpdateNotifDivider, renderNotifInbox, setNotifStackIndex });
 })(typeof window !== "undefined" ? window : globalThis);

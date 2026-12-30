@@ -169,6 +169,7 @@
             <button type="button" class="stage__skins-close" id="skinsCloseBtn" title="Cerrar selector (Esc)" aria-label="Cerrar selector" data-ui-icon="close"></button>
           </div>
           <div class="head-selector" id="headSelector" role="radiogroup" aria-label="Variante de cabeza"></div>
+          <div class="expr-preview" id="exprPreviewStrip" role="group" aria-label="Probar expresión o escena"></div>
           <div class="skin-grid" id="skinCards" role="radiogroup" aria-label="Selector de personaje"></div>
         </section>
         <!-- Panel de Ajustes, Modos y Cerebro Core -->
@@ -260,6 +261,7 @@
               <div class="task-repeat-monthly" id="taskRepeatMonthly" hidden><label class="task-repeat-monthly__label" for="taskRepeatDay">Día del mes</label><input type="number" class="task-repeat-day" id="taskRepeatDay" min="1" max="31" value="1" aria-label="Día del mes (1 a 31)" /></div>
             </div>
           </form>
+          <div class="notif-filter-bar" id="notifFilterBar" role="group" aria-label="Filtrar notificaciones" hidden></div>
           <div class="notif-scroll-area" id="notifScrollArea">
             <div class="tasks-section" id="proactiveTasksSection" hidden>
               <div class="tasks-section__head"><span class="tasks-section__title"><span class="ui-inline-icon" data-ui-icon="pin" aria-hidden="true"></span><span>Recordatorios y tareas</span></span><span class="tasks-section__count" id="taskCountBadge">0</span></div>
@@ -353,6 +355,7 @@
   <script src="js/04-avatar-states.js" defer></script>
   <script src="js/04b-avatar-scenes.js" defer></script>
   <script src="js/04c-avatar-expressions.js" defer></script>
+  <script src="js/04d-daylight-preview.js" defer></script>
   <script src="js/05-avatar-living-fx.js" defer></script>
   <script src="js/06-stack-dom.js" defer></script>
   <script src="js/07-stack-nav.js" defer></script>

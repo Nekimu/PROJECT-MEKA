@@ -183,6 +183,7 @@
       els.hudActionSkins?.setAttribute("aria-expanded", "true");
       els.drawerOpen?.setAttribute("aria-expanded", "true");
       F.renderSkinCards();
+      F.renderExprPreviewStrip?.(els.exprPreviewStrip);
     } else {
       els.hudActionSkins?.classList.remove("is-active");
       els.hudActionSkins?.setAttribute("aria-expanded", "false");
@@ -194,6 +195,9 @@
       els.menuBtn.setAttribute("aria-expanded", String(view === "settings"));
     }
 
+    if (view === "hero") {
+      F.syncDaylightAmbience?.();
+    }
     if (view === "settings" && S.core.connected) {
       if (typeof F.refreshSettingsDiagnostics === "function") F.refreshSettingsDiagnostics();
       else if (typeof F.fetchCoreDiagnosticsSummary === "function") F.fetchCoreDiagnosticsSummary();

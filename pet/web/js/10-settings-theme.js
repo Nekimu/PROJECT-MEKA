@@ -281,7 +281,20 @@
     );
   }
 
-  Object.assign(F, { onPetClick, setSkin, toggleStyle, hydrateStaticIcons, applyTheme, setPrivateMode, setAutoExpandMode, setWinEventsEnabled, syncAutoStartUI, toggleAutoStart, setGlassMode, setHeadsetInMedia, launchPopout });
+  function resolveThinkingLabel() {
+    if (S.pet.privateMode) {
+      return { badge: "🔒 Pensando en local…", text: "Procesando en privado (cerebro local)…" };
+    }
+    if (S.coreBrainStatus?.cloud_paused) {
+      return { badge: "💭 Pensando en local…", text: "Nube pausada · procesando en local…" };
+    }
+    if (S.coreBrainStatus?.local_available && !S.coreBrainStatus?.cloud_paused && typeof S.coreHealthBrain === "string" && /ollama/i.test(S.coreHealthBrain) && !/(claude|gemini|openai)/i.test(S.coreHealthBrain)) {
+      return { badge: "💭 Pensando en local…", text: "Procesando en local…" };
+    }
+    return { badge: "💭 Pensando…", text: "Procesando tu mensaje…" };
+  }
+
+  Object.assign(F, { onPetClick, setSkin, toggleStyle, hydrateStaticIcons, applyTheme, setPrivateMode, setAutoExpandMode, setWinEventsEnabled, syncAutoStartUI, toggleAutoStart, setGlassMode, setHeadsetInMedia, launchPopout, resolveThinkingLabel });
 
   els.popoutBtn?.addEventListener("click", F.launchPopout);
   els.styleToggleBtn?.addEventListener("click", F.toggleStyle);
@@ -316,9 +329,10 @@
     els.chatInput.value = "";
     F.logActivity("user.message", S.pet.privateMode ? `🔒 ${text}` : text);
     F.play("thinking", null, { duration: 15_000 });
-    F.updateAgentDock("Procesando tu mensaje…", {
+    const thinkingInfo = resolveThinkingLabel();
+    F.updateAgentDock(thinkingInfo.text, {
       tone: "working",
-      badge: S.pet.privateMode ? "🔒 Pensando…" : "💭 Pensando…",
+      badge: thinkingInfo.badge,
       animate: "update",
     });
   });

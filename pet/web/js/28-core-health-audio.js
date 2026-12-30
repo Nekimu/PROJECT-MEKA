@@ -107,6 +107,7 @@
     const brainSummary = typeof healthData.brain === "object"
       ? (healthData.brain.model || "Local")
       : (healthData.brain || "Local");
+    S.coreHealthBrain = String(brainSummary || "");
 
     els.coreHealthInfo.textContent = `Core v${healthData.version} · Contrato v${contractVersion} · ${healthData.persona || "MEKA"} · ${brainSummary}`;
     els.coreHealthInfo.hidden = false;

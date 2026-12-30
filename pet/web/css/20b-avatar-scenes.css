@@ -244,6 +244,50 @@ html[data-theme="light"] .head-chip.is-active {
   color: #4c1d95;
 }
 
+/* Oleada 3: tinte ambiental GPU por hora del día (0 WebP extra) */
+.pet__body[data-daylight]::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.22;
+  transition: opacity 0.6s ease;
+}
+.pet__body[data-daylight="morning"]::before {
+  background: radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.42), rgba(244, 114, 182, 0.14) 48%, transparent 72%);
+}
+.pet__body[data-daylight="afternoon"]::before {
+  background: radial-gradient(circle at 50% 40%, rgba(56, 189, 248, 0.36), rgba(129, 140, 248, 0.12) 50%, transparent 72%);
+}
+.pet__body[data-daylight="evening"]::before {
+  background: radial-gradient(circle at 50% 44%, rgba(245, 158, 11, 0.38), rgba(168, 85, 247, 0.22) 50%, transparent 74%);
+}
+.pet__body[data-daylight="night"]::before {
+  background: radial-gradient(circle at 50% 44%, rgba(99, 102, 241, 0.36), rgba(14, 165, 233, 0.14) 50%, transparent 74%);
+}
+html[data-theme="light"] .pet__body[data-daylight]::before { opacity: 0.14; }
+html[data-glass="lite"] .pet__body[data-daylight]::before { opacity: 0.12; }
+
+/* Oleada 3: tira de previsualización de expresiones/escenas en Skins */
+.expr-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-block-end: 8px;
+  padding: 5px 6px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  flex: none;
+}
+html[data-theme="light"] .expr-preview {
+  background: rgba(15, 23, 42, 0.035);
+  border-color: rgba(14, 165, 233, 0.22);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pet__part--head,
   .pet__part--hair-back,

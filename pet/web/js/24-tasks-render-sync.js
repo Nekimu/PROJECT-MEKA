@@ -237,6 +237,16 @@
       snoozeBtn.setAttribute("aria-label", `Posponer ${task.title || "tarea"} 10 minutos`);
       snoozeBtn.textContent = "💤 10m";
 
+      const snoozeHourBtn = document.createElement("button");
+      snoozeHourBtn.type = "button";
+      snoozeHourBtn.className = "task-btn task-btn--snooze";
+      snoozeHourBtn.dataset.taskAction = "snooze";
+      snoozeHourBtn.dataset.taskId = String(task.id);
+      snoozeHourBtn.dataset.minutes = "60";
+      snoozeHourBtn.title = "Posponer 1 hora";
+      snoozeHourBtn.setAttribute("aria-label", `Posponer ${task.title || "tarea"} 1 hora`);
+      snoozeHourBtn.textContent = "⏰ 1h";
+
       const deleteBtn = document.createElement("button");
       deleteBtn.type = "button";
       deleteBtn.className = hasRepeat ? "task-btn task-btn--delete task-btn--end-series" : "task-btn task-btn--delete";
@@ -246,7 +256,7 @@
       deleteBtn.setAttribute("aria-label", hasRepeat ? `Terminar serie recurrente: ${task.title || "tarea"}` : `Eliminar ${task.title || "tarea"}`);
       deleteBtn.textContent = hasRepeat ? "Terminar serie" : "✕";
 
-      actions.append(doneBtn, snoozeBtn, deleteBtn);
+      actions.append(doneBtn, snoozeBtn, snoozeHourBtn, deleteBtn);
       if (subEl) item.append(info, subEl, actions);
       else item.append(info, actions);
       fragment.append(item);

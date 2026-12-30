@@ -115,6 +115,9 @@
     if (st === "eating") {
       return { sceneId: "sofa_gaming", fgKey: "snack", headKey: "default" };
     }
+    if (st === "chill") {
+      return { sceneId: "cafe_break", fgKey: "cafe_mug", headKey: "default" };
+    }
     if (st === "focus" || st === "working") {
       return { sceneId: "desk_pc", fgKey: "laptop_code", headKey: "focus_glasses" };
     }
