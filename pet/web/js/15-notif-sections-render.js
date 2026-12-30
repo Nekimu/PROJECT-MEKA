@@ -35,9 +35,13 @@
 
   function renderNotifFilterBar(systemItems) {
     const bar = els.notifFilterBar || F.$("notifFilterBar");
+    const hasItems = Array.isArray(systemItems) && systemItems.length > 0;
+    if (!hasItems) {
+      S.notifQuickFilter = "all";
+    }
     if (!bar) return;
     const isSystem = S.notifSection === "system";
-    if (!isSystem || !Array.isArray(systemItems) || systemItems.length === 0) {
+    if (!isSystem || !hasItems) {
       bar.hidden = true;
       bar.replaceChildren();
       return;
@@ -52,12 +56,6 @@
     }
     const topApps = [...appCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([a]) => a);
 
-    let active = normalizeNotifQuickFilter(S.notifQuickFilter);
-    if (active.startsWith("app:") && !appCounts.has(active.slice(4))) {
-      active = "all";
-      S.notifQuickFilter = "all";
-    }
-
     const pills = [
       { id: "all", label: `Todas (${systemItems.length})` },
       { id: "today", label: `Hoy (${todayCount})` },
@@ -65,6 +63,12 @@
     if (pastCount > 0) pills.push({ id: "past", label: `No vistas (${pastCount})` });
     if (appCounts.size >= 2) {
       for (const app of topApps) pills.push({ id: `app:${app}`, label: app });
+    }
+
+    let active = normalizeNotifQuickFilter(S.notifQuickFilter);
+    if (!pills.some((p) => p.id === active)) {
+      active = "all";
+      S.notifQuickFilter = "all";
     }
 
     bar.replaceChildren();

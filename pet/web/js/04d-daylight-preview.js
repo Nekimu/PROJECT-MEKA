@@ -37,14 +37,13 @@
 
   function previewExpressionFromSkins(mood, { closePanel = true } = {}) {
     const cleanMood = F.normalizeEmotion?.(mood) || "idle";
-    S.lastSkinPreviewMood = cleanMood;
     if (closePanel) {
       F.setStageView?.("hero");
     }
     if (cleanMood === "idle") {
       S.manualSceneOverride = null;
-      F.setBase?.("idle", { interrupt: true });
-      F.show?.("idle");
+      const effectiveBase = F.computeEffectiveBase?.() || "idle";
+      F.setBase?.(effectiveBase, { interrupt: true });
     } else {
       F.play?.(cleanMood, null, { duration: 5200, suppressAutoExpand: true });
     }
@@ -63,7 +62,7 @@
     label.textContent = "Probar:";
     el.append(label);
 
-    const activeMood = S.lastSkinPreviewMood || S.current || "idle";
+    const activeMood = S.current || "idle";
     for (const preset of PREVIEW_PRESETS) {
       const btn = document.createElement("button");
       btn.type = "button";

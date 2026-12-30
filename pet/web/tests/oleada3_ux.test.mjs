@@ -124,7 +124,7 @@ function bootEnv() {
     if (!/^https?:\/\//i.test(src)) vm.runInContext(fs.readFileSync(path.join(WEB_DIR, src), "utf8"), ctx, { filename: src });
   }
   return {
-    M: sandbox.MEKA_APP, copied,
+    M: sandbox.MEKA_APP, sandbox, copied,
     cleanup() { disposed = true; timers.forEach((id) => globalThis.clearTimeout(id)); intervals.forEach((id) => globalThis.clearInterval(id)); timers.clear(); intervals.clear(); },
   };
 }
@@ -228,6 +228,108 @@ test("Oleada 3: Hanna Brief copy button, local/cloud thinking badge, notif quick
     F.renderPendingTasks();
     const snoozeBtns = els.stageTaskList.querySelectorAll('[data-task-action="snooze"]');
     assert.deepEqual(snoozeBtns.map((b) => b.dataset.minutes), ["10", "60"]);
+  } finally {
+    env.cleanup();
+  }
+});
+
+test("T-145: active notif filter resets when pill disappears or inbox empties (not on tab switch) & Skins Normal preserves focus/sleep", () => {
+  const env = bootEnv();
+  try {
+    const { M: { state: S, fn: F, els } } = env;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const twoDaysAgoSec = nowSec - 2 * 86400;
+
+    // 1) 'past' active -> past notif dismissed -> pill disappears -> resets to 'all'
+    S.notifSection = "system";
+    S.notificationInbox.length = 0;
+    S.notificationInbox.push(
+      F.ensureNotifTimestamps({ id: 10, app: "WhatsApp", title: "Hoy", body: "Msg", time: nowSec }),
+      F.ensureNotifTimestamps({ id: 11, app: "Correo", title: "Ayer", body: "Old", time: twoDaysAgoSec })
+    );
+    F.setNotifQuickFilter("past");
+    assert.equal(S.notifQuickFilter, "past");
+    assert.equal(F.getDisplayedNotifInbox().length, 1);
+
+    S.notificationInbox.splice(1, 1);
+    F.renderNotifInbox();
+    assert.equal(S.notifQuickFilter, "all", "past filter without chip must reset to all");
+    assert.equal(F.getDisplayedNotifInbox().length, 1);
+
+    // 2) 'app:Discord' pushed outside top 2 -> pill disappears -> resets to 'all'
+    S.notificationInbox.length = 0;
+    S.notificationInbox.push(
+      F.ensureNotifTimestamps({ id: 20, app: "Discord", title: "D1", body: "hi", time: nowSec }),
+      F.ensureNotifTimestamps({ id: 21, app: "WhatsApp", title: "W1", body: "hi", time: nowSec })
+    );
+    F.setNotifQuickFilter("app:Discord");
+    assert.equal(S.notifQuickFilter, "app:Discord");
+    S.notificationInbox.push(
+      F.ensureNotifTimestamps({ id: 22, app: "WhatsApp", title: "W2", body: "hi", time: nowSec }),
+      F.ensureNotifTimestamps({ id: 23, app: "Slack", title: "S1", body: "hi", time: nowSec }),
+      F.ensureNotifTimestamps({ id: 24, app: "Slack", title: "S2", body: "hi", time: nowSec })
+    );
+    F.renderNotifInbox();
+    assert.equal(S.notifQuickFilter, "all", "app outside top 2 without chip must reset to all");
+
+    // 3) Switching to radar tab preserves filter while system items exist; emptying system inbox resets it
+    F.setNotifQuickFilter("today");
+    F.setNotifSection("radar", { animate: false, refresh: false });
+    assert.equal(S.notifQuickFilter, "today", "switching tab with non-empty inbox preserves filter");
+    F.setNotifSection("system", { animate: false, refresh: false });
+    assert.equal(S.notifQuickFilter, "today");
+    S.notificationInbox.length = 0;
+    F.renderNotifInbox();
+    assert.equal(S.notifQuickFilter, "all", "empty system inbox must reset active filter to all");
+
+    // 4) Skins Normal preview preserves active focus/sleep base and uses S.current (no stale lastSkinPreviewMood)
+    S.focusActive = true;
+    F.previewExpressionFromSkins("idle", { closePanel: false });
+    assert.equal(S.base, "focus", "Normal preview must preserve focus base");
+    assert.equal(S.current, "focus", "Normal preview must not force show('idle') over focus");
+
+    S.focusActive = false;
+    S.pet.sleeping = true;
+    F.previewExpressionFromSkins("idle", { closePanel: false });
+    assert.equal(S.base, "sleeping", "Normal preview must preserve sleeping base");
+    assert.equal(S.current, "sleeping");
+
+    S.pet.sleeping = false;
+    F.previewExpressionFromSkins("happy", { closePanel: false });
+    assert.equal(S.lastSkinPreviewMood, undefined, "lastSkinPreviewMood must not be stored");
+    S.current = "curious";
+    F.renderExprPreviewStrip(els.exprPreviewStrip);
+    const activeChip = els.exprPreviewStrip.querySelector(".is-active");
+    assert.equal(activeChip?.dataset?.previewMood, "curious", "active preview chip must reflect S.current");
+  } finally {
+    env.cleanup();
+  }
+});
+
+test("T-149: every data-ui-icon and data-settings-icon in index.html exists in MEKA_ICONS", () => {
+  const env = bootEnv();
+  try {
+    const html = fs.readFileSync(INDEX_HTML_PATH, "utf8");
+    const lib = env.sandbox.MEKA_ICONS;
+    assert.ok(lib?.UI_ICONS && lib?.SETTINGS_ICONS, "MEKA_ICONS tables must be loaded");
+    assert.ok(lib.UI_ICONS.music, "UI_ICONS.music must exist for Audíf. música toggle");
+
+    for (const [, key] of html.matchAll(/data-ui-icon=["']([^"']+)["']/g)) {
+      if (key === "battery") {
+        assert.equal(typeof lib.getBatteryIcon, "function");
+      } else {
+        assert.ok(lib.UI_ICONS[key], `Missing UI_ICONS.${key} referenced in index.html`);
+      }
+    }
+    for (const [, key] of html.matchAll(/data-settings-icon=["']([^"']+)["']/g)) {
+      if (key === "theme") {
+        assert.ok(lib.SETTINGS_ICONS.themeLight && lib.SETTINGS_ICONS.themeDark);
+      } else if (key === "settings") {
+        assert.ok(lib.UI_ICONS.settings);
+      } else {
+        assert.ok(lib.SETTINGS_ICONS[key], `Missing SETTINGS_ICONS.${key} referenced in index.html`);
+      }
+    }
   } finally {
     env.cleanup();
   }

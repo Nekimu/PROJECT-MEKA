@@ -296,3 +296,56 @@ test("T-123: recurring task creation (strict repeat keys, no due/remind), task.c
     assert.equal(endBtn.title, "Terminar serie recurrente");
   } finally { env.cleanup(); }
 });
+
+test("T-144: offline snooze updates remind_at & alarm immediately, resists stale snapshots, and replays on reconnect", async () => {
+  const env = bootEnv();
+  try {
+    const { M: { state: S, fn: F } } = env;
+    const oldDue = Math.floor(Date.now() / 1000) + 120;
+    const task5 = { id: 5, core_id: 5, title: "Tomar agua", status: "pending", due_at: oldDue, remind_at: oldDue, reminded_at: oldDue - 10, synced_core: true };
+    S.core.connected = false;
+    S.pendingTasks = [task5];
+    await F.saveTaskToLocalStore(task5);
+    env.setFetch(async () => { throw new Error("offline"); });
+
+    const beforeSec = Date.now() / 1000;
+    await F.sendTaskAction(5, "snooze", 60);
+
+    // 1) In-memory task updated immediately + reminded_at cleared + absolute tombstone stored
+    assert.equal(task5.reminded_at, null, "offline snooze must clear reminded_at");
+    assert.ok(task5.remind_at >= beforeSec + 3590 && task5.remind_at <= beforeSec + 3620, `remind_at expected ~+60m, got ${task5.remind_at - beforeSec}s`);
+    assert.ok(S.taskAlarmTimer, "local alarm must be rescheduled for new snoozed remind_at");
+
+    const tombs = F.loadTaskTombstones();
+    assert.equal(tombs["5"]?.action, "snooze");
+    assert.ok(Math.abs(tombs["5"].remind_at - task5.remind_at) < 2, "tombstone must store absolute remind_at");
+    assert.equal(await F.hasPendingLocalTaskChanges(), true, "bootstrap must detect pending offline snooze");
+
+    // 2) Stale snapshot arriving while snooze is still pending must NOT overwrite remind_at
+    await F.applyTasksSnapshotData({ tasks: [{ id: 5, title: "Tomar agua", status: "pending", due_at: oldDue, remind_at: oldDue, reminded_at: oldDue - 10 }] });
+    const afterStale = S.pendingTasks.find((t) => Number(t.id) === 5);
+    assert.ok(afterStale, "snoozed task must remain visible in snapshot");
+    assert.ok(Math.abs(afterStale.remind_at - tombs["5"].remind_at) < 1, "stale snapshot must not clobber pending snooze remind_at");
+    assert.equal(afterStale.reminded_at, null);
+
+    // 3) On reconnect, snooze replays BEFORE fetching fresh server list and clears tombstone
+    const calls = [];
+    env.setFetch(async (url, opts) => {
+      const m = opts.method || "GET";
+      const body = opts.body ? JSON.parse(opts.body) : null;
+      calls.push({ m, url, body });
+      if (m === "POST" && url.endsWith("/tasks/5")) {
+        return { ok: true, status: 200, json: async () => ({ done: true, task: { id: 5, title: "Tomar agua", status: "pending", remind_at: tombs["5"].remind_at } }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ tasks: [{ id: 5, title: "Tomar agua", status: "pending", remind_at: tombs["5"].remind_at }] }) };
+    });
+
+    await F.fetchPendingTasks("ws://127.0.0.1:8765/v1/events", "tok");
+    const postIdx = calls.findIndex((c) => c.m === "POST" && c.url.endsWith("/tasks/5"));
+    const getIdx = calls.findIndex((c) => c.m === "GET" && c.url.includes("/tasks?status=pending"));
+    assert.ok(postIdx !== -1 && getIdx !== -1 && postIdx < getIdx, "snooze POST must replay before GET /tasks");
+    assert.equal(calls[postIdx].body?.action, "snooze");
+    assert.ok(calls[postIdx].body?.minutes >= 59 && calls[postIdx].body?.minutes <= 61, `expected ~60 min, got ${calls[postIdx].body?.minutes}`);
+    assert.equal(Object.keys(F.loadTaskTombstones()).length, 0, "snooze tombstone cleared after replay");
+  } finally { env.cleanup(); }
+});

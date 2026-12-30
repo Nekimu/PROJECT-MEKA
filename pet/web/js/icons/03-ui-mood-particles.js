@@ -205,6 +205,7 @@
     ),
     sparkleMini: svg('<path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5L10 13l-5.5-2L10 9l2-5.5Z"/>'),
     gamepadDown: BRAND_ICONS.game_update.svg,
+    music: svg('<path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13.5" width="3.5" height="6" rx="1.6"/><rect x="17" y="13.5" width="3.5" height="6" rx="1.6"/>'),
     trayHide: svg('<path d="M5 12h14" stroke-width="2.2"/>'),
   });
 

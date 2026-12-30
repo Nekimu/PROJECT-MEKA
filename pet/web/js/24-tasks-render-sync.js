@@ -312,11 +312,19 @@
 
   async function applyTasksSnapshotData(data) {
     const remainingTombstones = F.loadTaskTombstones?.() || {};
-    const coreTasks = (Array.isArray(data?.tasks) ? data.tasks : []).filter((ct) => {
-      if (!ct || ct.id == null) return false;
-      const t = remainingTombstones[String(Number(ct.id))];
-      return !(t && (t.action === "delete" || !ct.repeat));
-    });
+    const coreTasks = (Array.isArray(data?.tasks) ? data.tasks : [])
+      .filter((ct) => {
+        if (!ct || ct.id == null) return false;
+        const t = remainingTombstones[String(Number(ct.id))];
+        return !(t && (t.action === "delete" || (t.action === "done" && !ct.repeat)));
+      })
+      .map((ct) => {
+        const t = remainingTombstones[String(Number(ct.id))];
+        if (t?.action === "snooze" && Number.isFinite(Number(t.remind_at))) {
+          return { ...ct, status: "pending", remind_at: Number(t.remind_at), reminded_at: null };
+        }
+        return ct;
+      });
     const serverIds = new Set(coreTasks.map((ct) => Number(ct.id)).filter(Number.isFinite));
     const localBefore = await F.loadPendingTasksFromLocalStore();
     for (const lt of localBefore) {
@@ -413,6 +421,18 @@
       if (action === "done" || action === "delete") F.setTaskTombstone?.(numId, action);
       if (action === "delete" || (action === "done" && !isRecurring)) S.pendingTasks = S.pendingTasks.filter((t) => Number(t.id) !== numId);
       else if (action === "done" && isRecurring && existing) existing.reminded_at = Date.now() / 1000;
+      else if (action === "snooze") {
+        const snoozeMins = Math.max(1, Number(minutes) || 10);
+        const absRemindAt = Date.now() / 1000 + snoozeMins * 60;
+        F.setTaskTombstone?.(numId, "snooze", { remind_at: absRemindAt });
+        if (existing) {
+          existing.remind_at = absRemindAt;
+          existing.reminded_at = null;
+          existing.status = "pending";
+        }
+        S.firedTaskReminderKeys?.delete?.(`id:${numId}`);
+        S.pendingTasks = F.sortTasksByDue(S.pendingTasks);
+      }
       F.renderPendingTasks();
       F.schedulePendingTaskAlarm();
       return;

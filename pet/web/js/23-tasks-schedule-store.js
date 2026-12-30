@@ -263,14 +263,23 @@
     } catch (_) {}
   }
 
-  function setTaskTombstone(id, action) {
+  function setTaskTombstone(id, action, extra = null) {
     const numId = Number(id);
     if (!Number.isFinite(numId) || numId <= 0) return false;
-    if (action !== "done" && action !== "delete") return false;
+    if (action !== "done" && action !== "delete" && action !== "snooze") return false;
     const map = loadTaskTombstones();
     const key = String(numId);
     const prev = map[key];
-    const nextAction = prev?.action === "delete" ? "delete" : action;
+    if (prev?.action === "delete") return true;
+    if (action === "snooze") {
+      if (prev?.action === "done") return true;
+      const absRemindAt = Number(extra?.remind_at);
+      if (!Number.isFinite(absRemindAt) || absRemindAt <= 0) return false;
+      map[key] = { id: numId, action: "snooze", remind_at: absRemindAt, at: Date.now() };
+      saveTaskTombstones(map);
+      return true;
+    }
+    const nextAction = action === "delete" ? "delete" : action;
     map[key] = { id: numId, action: nextAction, at: Date.now() };
     saveTaskTombstones(map);
     return true;
@@ -299,14 +308,28 @@
     for (const [key, entry] of Object.entries(tombstones)) {
       const numId = Number(entry?.id ?? key);
       const action = entry?.action;
-      if (!Number.isFinite(numId) || numId <= 0 || (action !== "done" && action !== "delete")) {
+      if (!Number.isFinite(numId) || numId <= 0 || (action !== "done" && action !== "delete" && action !== "snooze")) {
         clearTaskTombstone(key);
         continue;
+      }
+      let payload = { action };
+      if (action === "snooze") {
+        const targetSec = Number(entry?.remind_at);
+        if (!Number.isFinite(targetSec) || targetSec <= 0) {
+          clearTaskTombstone(numId);
+          continue;
+        }
+        const remainingSec = targetSec - (Date.now() / 1000);
+        if (remainingSec <= 0) {
+          clearTaskTombstone(numId);
+          continue;
+        }
+        payload = { action: "snooze", minutes: Math.max(1, Math.min(10080, Math.round(remainingSec / 60))) };
       }
       try {
         const res = await fetch(
           `${cfg.baseUrl}/v1/users/${encodeURIComponent(S.proactiveUser)}/tasks/${encodeURIComponent(numId)}`,
-          { method: "POST", headers: { ...cfg.headers, "Content-Type": "application/json" }, body: JSON.stringify({ action }) }
+          { method: "POST", headers: { ...cfg.headers, "Content-Type": "application/json" }, body: JSON.stringify(payload) }
         );
         if (res.status === 401) { F.handleCoreUnauthorized?.("Token inválido o ausente (401)"); break; }
         if (res.ok || res.status === 404 || res.status === 422) clearTaskTombstone(numId);
@@ -348,19 +371,27 @@
       if (!t) return true;
       if (t.pendingAction === "done" || t.pendingAction === "delete") return true;
       const cid = Number(t.core_id || t.id);
-      if (Number.isFinite(cid) && cid > 0 && tombstones[String(cid)]) {
-        if (tombstones[String(cid)].action === "delete" || !t.repeat) return true;
-      }
+      const entry = Number.isFinite(cid) && cid > 0 ? tombstones[String(cid)] : null;
+      if (entry && (entry.action === "delete" || (entry.action === "done" && !t.repeat))) return true;
       return false;
+    };
+    const applyPendingSnooze = (t) => {
+      const cid = Number(t?.core_id || t?.id);
+      const entry = Number.isFinite(cid) && cid > 0 ? tombstones[String(cid)] : null;
+      if (entry?.action === "snooze" && Number.isFinite(Number(entry.remind_at))) {
+        return { ...t, status: "pending", remind_at: Number(entry.remind_at), reminded_at: null };
+      }
+      return t;
     };
     const byId = new Map();
     for (const r of mirror) {
-      if (r?.id != null && !isTombstoned(r)) byId.set(Number(r.id), r);
+      if (r?.id != null && !isTombstoned(r)) byId.set(Number(r.id), applyPendingSnooze(r));
     }
     for (const r of fromNative) {
       if (r?.id != null && !isTombstoned(r)) {
         const prev = byId.get(Number(r.id));
-        byId.set(Number(r.id), prev ? { ...prev, ...r, repeat: r.repeat ?? prev.repeat ?? null, syncRejected: Boolean(r.syncRejected ?? prev.syncRejected), syncError: r.syncError ?? prev.syncError ?? "" } : r);
+        const merged = prev ? { ...prev, ...r, repeat: r.repeat ?? prev.repeat ?? null, syncRejected: Boolean(r.syncRejected ?? prev.syncRejected), syncError: r.syncError ?? prev.syncError ?? "" } : r;
+        byId.set(Number(r.id), applyPendingSnooze(merged));
       }
     }
     return Array.from(byId.values()).sort((a, b) => {
