@@ -25,8 +25,21 @@ inline Look look_from(const char* name, Look fallback = Look::Idle, Look last = 
   return fallback;
 }
 
-// Color (0xRRGGBB) de los ojos y de la luz del pecho.
+// Color (0xRRGGBB) de los ojos y de las luces. El mecha va sobrio: blanco cálido y bronce, y el
+// rojo solo para los errores.
 inline uint32_t color_of(Look look) {
+#ifdef MEKA_MECHA
+  switch (look) {
+    case Look::Happy: return 0xFFE3BC;
+    case Look::Thinking: case Look::Eating: return 0xD9A566;
+    case Look::Sleeping: return 0x6E6455;
+    case Look::Error: return 0xE0493A;
+    case Look::Celebrate: return 0xFFC873;
+    case Look::Sad: return 0x9AA9B8;
+    case Look::Offline: return 0x737880;
+    default: return 0xF4EEE3;
+  }
+#else
   switch (look) {
     case Look::Happy: return 0xFF7AC8;
     case Look::Working: return 0x7BA8FF;
@@ -40,6 +53,7 @@ inline uint32_t color_of(Look look) {
     case Look::Offline: return 0x808890;
     default: return 0x7BE8FF;
   }
+#endif
 }
 
 }  // namespace meka

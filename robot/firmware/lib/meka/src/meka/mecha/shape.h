@@ -28,6 +28,6 @@ struct FaceLayout {
   int mouth_y;
   float size;           // Escala de ojos, boca y adornos
 };
-constexpr FaceLayout kFace = {320, 170, 82, 74, 134, 0.75f};
+constexpr FaceLayout kFace = {320, 170, 76, 76, 130, 1.0f};
 
 }  // namespace meka

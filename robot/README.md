@@ -108,7 +108,7 @@ Los dos robots comparten el código. Lo propio de cada cuerpo está en `bot/` y 
 | `lib/meka/src/meka/brain.h` | Qué cara poner, cuándo escuchar, qué avisos decir |
 | `motion.h` · `face.h` · `test_mode.h` | Movimientos de uno en uno; las caras; la pantalla de pruebas |
 | `audio.h` · `client.h` | WAV, fin de la frase, HTTP con MEKA Core |
-| `bot/` y `mecha/` | Articulaciones, gestos y la última palabra sobre las ruedas |
+| `bot/` y `mecha/` | Articulaciones, gestos, cara y la última palabra sobre las ruedas |
 | `mecha/power.h` · `link.h` · `base.h` | Corte de los servos y batería; cable entre placas; la base |
 | `src/*.cpp` | Hardware común: pantalla, voz, red, sensores I2C y consola |
 | `src/bot` · `src/mecha` · `src/mecha_base` | Hardware de cada cuerpo y programa de la placa de la base |

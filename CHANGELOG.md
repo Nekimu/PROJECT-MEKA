@@ -4,6 +4,11 @@ Todos los cambios relevantes del proyecto. Formato basado en [Keep a Changelog](
 
 ## [Sin publicar]
 
+### Cara nueva del mecha
+- **Más sobria**: dos trazos de luz en blanco cálido y bronce, sin boca. Al hablar o escuchar salen barras de sonido; el rojo queda solo para los errores. Las luces usan los mismos colores.
+- Cada cuerpo tiene su cara (`bot/face.h` y `mecha/face.h`); la de MEKA Bot no cambia.
+- El simulador enseña la cara nueva y cambia el rosa por bronce y grafito.
+
 ### Agenda, arranque y auditoría de diciembre (T-115, T-116, T-120, T-122; contrato 1.20)
 - **Tareas recurrentes**: «cada día a las 9», «cada lunes y jueves», «de lunes a viernes», «el día 1 de cada mes», desde el chat, MCP y la API (`repeat`). «Hecho» cierra solo esa vez; «deja de recordarme…» o borrarla termina la serie. Tras una ausencia, un único aviso. La base se migra al arrancar; la versión anterior no puede leerla después.
 - **Ollama se arranca solo** (`ai.ollama_autostart`) si es de este equipo y no responde; si falta o falla, el chat lo explica.

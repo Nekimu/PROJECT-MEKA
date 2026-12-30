@@ -53,7 +53,7 @@ Sin servos, motores ni batería. De táctil sirve un cable suelto en el pin 2, y
 | `eco` | Escucha, y al callar repite tu voz: prueba el micrófono sin WiFi ni MEKA Core |
 | `sensores` | Distancia, inclinación y táctil. `bateria=0.00 V NO` y `base=NO CONTESTA` son normales aquí |
 
-Toca el táctil y háblale: debe contestar moviendo la boca.
+Toca el táctil y háblale: debe contestar, y las barras de bronce de la pantalla siguen su voz.
 
 **La placa de la base** se prueba igual, con su propio USB: escribe el estado cada medio segundo y su luz es roja si algún sensor ve un borde, azul si no le llegan órdenes y verde si todo va bien. Desconecta los sensores uno a uno: el suyo debe pasar a `1`.
 
