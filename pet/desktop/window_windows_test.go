@@ -389,3 +389,61 @@ func TestRedactUserPathGDrive(t *testing.T) {
 		t.Fatalf("sanitizeTextPaths(%q) = %q, want %q", msg, got, wantMsg)
 	}
 }
+
+func TestMultiMonitorAndMixedDpiPositioning(t *testing.T) {
+	cases := []struct {
+		name   string
+		wa     winRect
+		scale  float64
+		dodged bool
+	}{
+		{"primary-100", winRect{Left: 0, Top: 0, Right: 1920, Bottom: 1040}, 1.0, false},
+		{"primary-125", winRect{Left: 0, Top: 0, Right: 1920, Bottom: 1040}, 1.25, false},
+		{"left-neg-125-center", winRect{Left: -1920, Top: 0, Right: 0, Bottom: 1040}, 1.25, false},
+		{"left-neg-125-dodge", winRect{Left: -1920, Top: 0, Right: 0, Bottom: 1040}, 1.25, true},
+		{"right-4k-150-center", winRect{Left: 1920, Top: 0, Right: 5760, Bottom: 2100}, 1.5, false},
+		{"right-4k-200-dodge", winRect{Left: 1920, Top: 0, Right: 5760, Bottom: 2100}, 2.0, true},
+		{"top-taskbar-125", winRect{Left: 0, Top: 48, Right: 1920, Bottom: 1080}, 1.25, false},
+		{"narrow-portrait-200-center", winRect{Left: 0, Top: 0, Right: 600, Bottom: 1080}, 2.0, false},
+		{"narrow-portrait-200-dodge", winRect{Left: 0, Top: 0, Right: 600, Bottom: 1080}, 2.0, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			x, y, w, h := computeFixedWindowPosition(tc.wa, tc.dodged, tc.scale)
+			if y != int(tc.wa.Top) {
+				t.Fatalf("y=%d debe coincidir con wa.Top=%d", y, tc.wa.Top)
+			}
+			if w <= 0 || h <= 0 {
+				t.Fatalf("dimensiones inválidas: %dx%d", w, h)
+			}
+			if x < int(tc.wa.Left) || x+w > int(tc.wa.Right) {
+				t.Fatalf("ventana [%d..%d] fuera del monitor [%d..%d]", x, x+w, tc.wa.Left, tc.wa.Right)
+			}
+			if y+h > int(tc.wa.Bottom) {
+				t.Fatalf("alto %d+%d excede wa.Bottom=%d", y, h, tc.wa.Bottom)
+			}
+		})
+	}
+}
+
+func TestMixedDpiRegionAndClickThroughScale(t *testing.T) {
+	// Transición DPI: GetDpiForWindow=1.5 pero cliente aún a 125% (500x750) -> usa escala real 1.25
+	if got := deriveEffectiveDpiScale(500, 750, 1.5); got < 1.24 || got > 1.26 {
+		t.Fatalf("deriveEffectiveDpiScale(500,750,1.5) = %.3f, want ~1.25", got)
+	}
+	if got := deriveEffectiveDpiScale(0, 0, 1.5); got != 1.5 {
+		t.Fatalf("deriveEffectiveDpiScale(0,0,1.5) = %.3f, want 1.5", got)
+	}
+	r := rectF{Left: 24, Top: 8, Right: 376, Bottom: 448}
+	for _, sc := range []float64{1.0, 1.25, 1.5, 2.0} {
+		cw, ch := int(float64(FixedWindowWidth)*sc), int(float64(FixedWindowHeight)*sc)
+		l, top, ri, b, ell, ok := computeIslandRegionBounds(r, cw, ch, sc)
+		if !ok || l < 0 || top < 0 || ri > cw || b > ch || ell <= 0 {
+			t.Fatalf("región inválida a escala %.2f: (%d,%d,%d,%d) ell=%d ok=%v", sc, l, top, ri, b, ell, ok)
+		}
+		near := computeClickThroughInterval(point{X: int32(200 * sc), Y: int32(100 * sc)}, r, sc, true)
+		if near != 24*time.Millisecond {
+			t.Fatalf("intervalo click-through cercano a %.2f = %v, want 24ms", sc, near)
+		}
+	}
+}

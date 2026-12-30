@@ -191,6 +191,42 @@ func getDesktopWorkArea() winRect {
 	return rc
 }
 
+// getWorkAreaForWindow devuelve el área de trabajo del monitor que contiene `hwnd`
+// (soporta monitores secundarios con coordenadas negativas o resoluciones/DPI distintos).
+func getWorkAreaForWindow(hwnd uintptr) winRect {
+	if hwnd != 0 && procAvailable(procMonitorFromWindow) && procAvailable(procGetMonitorInfoW) {
+		mon, _, _ := procMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
+		if mon != 0 {
+			var mi monitorInfo
+			mi.cbSize = uint32(unsafe.Sizeof(mi))
+			if ret, _, _ := procGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi))); ret != 0 {
+				if mi.rcWork.Right > mi.rcWork.Left && mi.rcWork.Bottom > mi.rcWork.Top {
+					return mi.rcWork
+				}
+			}
+		}
+	}
+	return getDesktopWorkArea()
+}
+
+// deriveEffectiveDpiScale deriva la escala real CSS->física a partir del área cliente
+// de WebView2 cuando está disponible, manteniendo 1:1 el hit-testing y SetWindowRgn en DPI mixto.
+func deriveEffectiveDpiScale(clientW, clientH int, dpiScale float64) float64 {
+	scale := dpiScale
+	if scale <= 0 {
+		scale = 1.0
+	}
+	if clientW >= 100 && clientH >= 100 && FixedWindowWidth > 0 && FixedWindowHeight > 0 {
+		scaleX := float64(clientW) / float64(FixedWindowWidth)
+		scaleY := float64(clientH) / float64(FixedWindowHeight)
+		derived := (scaleX + scaleY) * 0.5
+		if derived >= 0.5 && derived <= 4.0 {
+			return derived
+		}
+	}
+	return scale
+}
+
 func initDpiAwareness() {
 	if procSetProcessDpiAwarenessContext.Find() == nil {
 		// DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4 (^uintptr(3))
@@ -223,19 +259,42 @@ func computeFixedWindowPosition(wa winRect, dodged bool, scale float64) (x, y, w
 		scale = 1.0
 	}
 	screenWidth := int(wa.Right - wa.Left)
+	screenHeight := int(wa.Bottom - wa.Top)
+	if screenWidth <= 0 {
+		screenWidth = 1920
+	}
 	w = int(float64(FixedWindowWidth) * scale)
+	if w > screenWidth {
+		w = screenWidth
+	}
 	h = int(float64(FixedWindowHeight) * scale)
-	if maxH := int(wa.Bottom-wa.Top) - int(24.0*scale); maxH > 0 && h > maxH {
+	if maxH := screenHeight - int(24.0*scale); maxH > 0 && h > maxH {
 		h = maxH
 	}
 	y = int(wa.Top)
-	centerX := int(wa.Left) + (screenWidth-w)/2
+	minX := int(wa.Left)
+	maxAllowedX := int(wa.Right) - w
+	if maxAllowedX < minX {
+		maxAllowedX = minX
+	}
+	centerX := minX + (screenWidth-w)/2
+	if centerX < minX {
+		centerX = minX
+	} else if centerX > maxAllowedX {
+		centerX = maxAllowedX
+	}
 
 	if dodged {
-		dodgeX := int(wa.Left) + (screenWidth / 2) + int(180.0*scale)
-		maxX := int(wa.Right) - w - int(16.0*scale)
+		dodgeX := minX + (screenWidth / 2) + int(180.0*scale)
+		maxX := maxAllowedX - int(16.0*scale)
+		if maxX < minX {
+			maxX = minX
+		}
 		if dodgeX > maxX {
 			dodgeX = maxX
+		}
+		if dodgeX < minX {
+			dodgeX = minX
 		}
 		x = dodgeX
 	} else {

@@ -141,7 +141,7 @@ func bindNativeWindowHandlers(
 				return
 			}
 			scale := getDpiScaleForWindow(hwnd)
-			x, y, targetW, targetH := computeFixedWindowPosition(getDesktopWorkArea(), nextDodge, scale)
+			x, y, targetW, targetH := computeFixedWindowPosition(getWorkAreaForWindow(hwnd), nextDodge, scale)
 			_, _, _ = procSetWindowPos.Call(
 				hwnd,
 				hwndTopmost,

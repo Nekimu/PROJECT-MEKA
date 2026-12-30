@@ -390,12 +390,17 @@ html[data-theme="light"] .notif-media-badge[data-media-kind="call"] { --media-ac
 
 .notif-filter-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
   padding: 2px 2px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.notif-filter-bar::-webkit-scrollbar { display: none; }
 .notif-filter-chip {
+  flex: none;
+  white-space: nowrap;
   appearance: none;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.045);

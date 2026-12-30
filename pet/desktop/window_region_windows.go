@@ -19,18 +19,7 @@ var (
 // computeIslandRegionBounds calcula los límites físicos de SetWindowRgn derivando la escala
 // real del área cliente de WebView2 y agregando un margen suave para sombras, pulsos y partículas.
 func computeIslandRegionBounds(r rectF, clientW, clientH int, dpiScale float64) (left, top, right, bottom, ell int, ok bool) {
-	scale := dpiScale
-	if scale <= 0 {
-		scale = 1.0
-	}
-	if clientW >= 100 && clientH >= 100 && FixedWindowWidth > 0 && FixedWindowHeight > 0 {
-		scaleX := float64(clientW) / float64(FixedWindowWidth)
-		scaleY := float64(clientH) / float64(FixedWindowHeight)
-		derived := (scaleX + scaleY) * 0.5
-		if derived >= 0.5 && derived <= 4.0 {
-			scale = derived
-		}
-	}
+	scale := deriveEffectiveDpiScale(clientW, clientH, dpiScale)
 
 	maxW := clientW
 	if maxW <= 0 {
@@ -218,7 +207,7 @@ func applyFramelessTransparentWindow(hwnd uintptr, visible bool) {
 
 	// Posicionar centrado en la parte superior del monitor con tamaño fijo (400x600 escalado por DPI)
 	scale := getDpiScaleForWindow(hwnd)
-	x, y, w, h := computeFixedWindowPosition(getDesktopWorkArea(), false, scale)
+	x, y, w, h := computeFixedWindowPosition(getWorkAreaForWindow(hwnd), false, scale)
 	flags := uintptr(swpFrameChanged | swpNoActivate | swpHideWindow)
 	if visible {
 		flags = uintptr(swpFrameChanged | swpNoActivate | swpShowWindow)
@@ -295,7 +284,7 @@ func recenterIslandWindow(hwnd uintptr, showWin bool) {
 	isDodgedState.Store(dodged)
 	ensureNoTaskbarWindowStyle(hwnd)
 	scale := getDpiScaleForWindow(hwnd)
-	x, y, targetW, targetH := computeFixedWindowPosition(getDesktopWorkArea(), dodged, scale)
+	x, y, targetW, targetH := computeFixedWindowPosition(getWorkAreaForWindow(hwnd), dodged, scale)
 	flags := uintptr(swpFrameChanged | swpNoActivate)
 	if showWin {
 		flags |= swpShowWindow

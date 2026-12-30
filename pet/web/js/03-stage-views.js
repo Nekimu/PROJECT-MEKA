@@ -146,10 +146,12 @@
       F.exitCompactNotifState();
     }
     S.stageView = view;
+    const viewSeq = (S.stageViewSeq = (S.stageViewSeq || 0) + 1);
     if (view !== "hero" && S.heroMoodDrawerOpen) {
       F.setHeroMoodDrawerOpen(false);
     }
     const applyView = () => {
+      if (viewSeq !== S.stageViewSeq) return;
       if (els.stage) els.stage.setAttribute("data-stage-view", view);
       if (els.stageShelf) els.stageShelf.setAttribute("data-stage-view", view);
       S.skinsCardOpen = (view === "skins");

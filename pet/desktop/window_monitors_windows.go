@@ -112,7 +112,15 @@ func startClickThroughMonitor(ctx context.Context, hwnd uintptr, dispatch func(f
 			lastPt = pt
 			hasLastPt = true
 
-			scale := getDpiScaleForWindow(hwnd)
+			var clientW, clientH int
+			if procAvailable(procGetClientRect) {
+				var cr winRect
+				if ret, _, _ := procGetClientRect.Call(hwnd, uintptr(unsafe.Pointer(&cr))); ret != 0 {
+					clientW = int(cr.Right - cr.Left)
+					clientH = int(cr.Bottom - cr.Top)
+				}
+			}
+			scale := deriveEffectiveDpiScale(clientW, clientH, getDpiScaleForWindow(hwnd))
 
 			// Margen de tolerancia de 8 px para evitar parpadeos en los límites de interacción
 			physLeft := int32((r.Left - 8) * scale)
@@ -251,7 +259,7 @@ func startSnippingToolMonitor(ctx context.Context, w webview2.WebView, hwnd uint
 						return
 					}
 					scale := getDpiScaleForWindow(hwnd)
-					x, y, targetW, targetH := computeFixedWindowPosition(getDesktopWorkArea(), isDodgedState.Load(), scale)
+					x, y, targetW, targetH := computeFixedWindowPosition(getWorkAreaForWindow(hwnd), isDodgedState.Load(), scale)
 					_, _, _ = procSetWindowPos.Call(
 						hwnd,
 						hwndTopmost,
